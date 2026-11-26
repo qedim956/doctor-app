@@ -19,3 +19,15 @@ export type LabResult = {
   takenAt: string;
   createdAt: string;
 };
+
+export type Egfr = {
+  value: number;
+  formula: string;
+  basedOnLabId: string;
+  takenAt: string; // JSON-da tarix string gəlir
+};
+
+export type LabsSummary = {
+  latest: LabResult[];
+  egfr: Egfr | null;
+};

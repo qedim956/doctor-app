@@ -27,4 +27,17 @@ export class DrizzleLabResultRepository implements LabResultRepository {
       .orderBy(desc(labResultsTable.takenAt), desc(labResultsTable.createdAt));
     return rows.map((row) => LabResult.restore(row));
   }
+
+  async latestByPatient(patientId: string): Promise<LabResult[]> {
+    const rows = await this.db
+      .selectDistinctOn([labResultsTable.type])
+      .from(labResultsTable)
+      .where(eq(labResultsTable.patientId, patientId))
+      .orderBy(
+        labResultsTable.type,
+        desc(labResultsTable.takenAt),
+        desc(labResultsTable.createdAt),
+      );
+    return rows.map((row) => LabResult.restore(row));
+  }
 }
