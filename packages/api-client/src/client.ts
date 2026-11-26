@@ -4,7 +4,7 @@ import type {
   LabType,
 } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
-import type { LabResult, Patient } from "./types.js";
+import type { LabResult, LabsSummary, Patient } from "./types.js";
 
 export function createApiClient(baseUrl: string) {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -62,6 +62,8 @@ export function createApiClient(baseUrl: string) {
           method: "POST",
           body: JSON.stringify(input),
         }),
+      summary: (patientId: string, init?: RequestInit) =>
+        request<LabsSummary>(`/patients/${patientId}/labs/summary`, init),
     },
   };
 }

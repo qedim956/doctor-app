@@ -41,4 +41,9 @@ export class LabsController {
   ) {
     return this.labs.list(patientId, type);
   }
+
+  @Get('summary')
+  summary(@Param('patientId', ParseUUIDPipe) patientId: string) {
+    return this.labs.summary(patientId);
+  }
 }
