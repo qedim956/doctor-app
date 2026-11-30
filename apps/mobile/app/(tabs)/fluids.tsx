@@ -1,22 +1,161 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
-import { AppText, Screen } from '../../src/components/ui';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { createFluidIntakeSchema } from '@clinic/domain';
+import type { FluidsToday } from '@clinic/api-client';
+import { api } from '../../src/lib/api';
+import { PATIENT_ID } from '../../src/lib/dev-patient';
+import { errorMessage } from '../../src/lib/errors';
+import {
+  AppText,
+  Button,
+  Card,
+  Chip,
+  ErrorBanner,
+  Screen,
+  TextField,
+} from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 
-// Placeholder until the fluid intake module (handoff §7) is built.
+// Common cup/bottle sizes for one-tap entry. Convenience only, not a clinical value.
+const QUICK_AMOUNTS_ML = [150, 200, 250, 330, 500];
+
+function timeOf(iso: string) {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 export default function FluidsScreen() {
   const { colors } = useTheme();
+  const [today, setToday] = useState<FluidsToday | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState<number | 'custom' | null>(null);
+  const [customAmount, setCustomAmount] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setToday(await api.fluids.today(PATIENT_ID));
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(errorMessage(e));
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  // "I just drank": no consumedAt, the server uses its own clock.
+  async function add(amountMl: number, source: number | 'custom') {
+    setSubmitError(null);
+    const parsed = createFluidIntakeSchema.safeParse({ amountMl });
+    if (!parsed.success) {
+      setSubmitError(parsed.error.issues.map((i) => i.message).join('\n'));
+      return;
+    }
+
+    setSubmitting(source);
+    try {
+      await api.fluids.add(PATIENT_ID, parsed.data);
+      if (source === 'custom') setCustomAmount('');
+      await load();
+    } catch (e) {
+      setSubmitError(errorMessage(e));
+    } finally {
+      setSubmitting(null);
+    }
+  }
+
+  // Form model (text) → API model (integer ml)
+  function addCustom() {
+    const text = customAmount.trim().replace(',', '.');
+    const amountMl = text === '' ? Number.NaN : Number(text);
+    if (Number.isNaN(amountMl)) {
+      setSubmitError('Miqdarı rəqəmlə yaz (ml), məs. 180');
+      return;
+    }
+    void add(amountMl, 'custom');
+  }
+
+  const busy = submitting !== null;
+
   return (
     <Screen>
-      <View className="items-center gap-3 py-16">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-soft">
-          <Ionicons name="water" size={32} color={colors.primary} />
+      {loadError && <ErrorBanner message={loadError} />}
+
+      <Card tone="primary">
+        <AppText variant="label">Bu gün içdiyin maye</AppText>
+        {today ? (
+          <AppText variant="value">
+            {today.totalMl} <AppText variant="caption">ml</AppText>
+          </AppText>
+        ) : (
+          !loadError && <ActivityIndicator color={colors.primary} className="self-start py-2" />
+        )}
+        {today && (
+          <AppText variant="caption">
+            {today.entries.length === 0 ? 'Hələ qeyd yoxdur' : `${today.entries.length} qeyd`}
+          </AppText>
+        )}
+      </Card>
+
+      <Card className="gap-4">
+        <AppText variant="heading">İçdim</AppText>
+
+        <View className="gap-1.5">
+          <AppText variant="label">Tez əlavə et</AppText>
+          <View className="flex-row flex-wrap gap-2">
+            {QUICK_AMOUNTS_ML.map((ml) => (
+              <Chip
+                key={ml}
+                label={submitting === ml ? '...' : `${ml} ml`}
+                selected={false}
+                onPress={() => {
+                  if (!busy) void add(ml, ml);
+                }}
+              />
+            ))}
+          </View>
         </View>
-        <AppText variant="heading">Maye izləmə</AppText>
-        <AppText variant="caption" className="text-center">
-          Tezliklə: gün ərzində içdiyin mayeni buradan qeyd edəcəksən.
-        </AppText>
-      </View>
+
+        <TextField
+          label="Başqa miqdar (ml)"
+          value={customAmount}
+          onChangeText={setCustomAmount}
+          keyboardType="number-pad"
+          placeholder="məs. 180"
+          returnKeyType="done"
+          onSubmitEditing={addCustom}
+        />
+
+        {submitError && <ErrorBanner message={submitError} />}
+
+        <Button
+          title="Əlavə et"
+          loading={submitting === 'custom'}
+          disabled={busy}
+          onPress={addCustom}
+        />
+      </Card>
+
+      {today && today.entries.length > 0 && (
+        <>
+          <AppText variant="heading" className="mt-2">
+            Bugünkü qeydlər
+          </AppText>
+          <Card className="gap-3">
+            {today.entries.map((e) => (
+              <View key={e.id} className="flex-row items-center justify-between">
+                <AppText variant="caption">{timeOf(e.consumedAt)}</AppText>
+                <AppText className="font-semibold">{e.amountMl} ml</AppText>
+              </View>
+            ))}
+          </Card>
+        </>
+      )}
     </Screen>
   );
 }
