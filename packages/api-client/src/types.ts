@@ -49,6 +49,7 @@ export type FluidIntake = {
   id: string;
   patientId: string;
   amountMl: number;
+  source: 'drink' | 'food';
   consumedAt: string; // ISO, UTC
   createdAt: string;
 };

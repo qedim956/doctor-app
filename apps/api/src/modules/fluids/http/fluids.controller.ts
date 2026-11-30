@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { type CreateFluidIntakeInput, createFluidIntakeSchema } from '@clinic/domain';
-import { OwnPatient } from '../../../common/auth/decorators.js';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { createFluidIntakeSchema, type ParsedFluidIntakeInput } from '@clinic/domain';
+import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { FluidsService } from '../application/fluids.service.js';
 
@@ -12,16 +12,28 @@ export class FluidsController {
   @Post()
   create(
     @Param('patientId', ParseUUIDPipe) patientId: string,
-    @Body(new ZodValidationPipe(createFluidIntakeSchema)) body: CreateFluidIntakeInput,
+    @Body(new ZodValidationPipe(createFluidIntakeSchema)) body: ParsedFluidIntakeInput,
   ) {
     return this.fluids.add(
       patientId,
       {
         amountMl: body.amountMl,
+        source: body.source,
         consumedAt: body.consumedAt === undefined ? undefined : new Date(body.consumedAt),
       },
       new Date(),
     );
+  }
+
+  /** Undo (not delete): the entry stays in the history but stops counting. */
+  @Post(':intakeId/void')
+  @HttpCode(204)
+  async void(
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('intakeId', ParseUUIDPipe) intakeId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.fluids.void(patientId, intakeId, user.userId, new Date());
   }
 
   @Get('today')

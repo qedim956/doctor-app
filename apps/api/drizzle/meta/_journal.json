@@ -43,6 +43,13 @@
       "when": 1796070296688,
       "tag": "0005_nice_dagger",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796070801344,
+      "tag": "0006_superb_turbo",
+      "breakpoints": true
     }
   ]
 }

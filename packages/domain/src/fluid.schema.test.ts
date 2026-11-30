@@ -13,6 +13,12 @@ describe('createFluidIntakeSchema', () => {
     },
   );
 
+  it('defaults source to "drink" and accepts "food"', () => {
+    expect(createFluidIntakeSchema.parse({ amountMl: 250 }).source).toBe('drink');
+    expect(createFluidIntakeSchema.parse({ amountMl: 250, source: 'food' }).source).toBe('food');
+    expect(createFluidIntakeSchema.safeParse({ amountMl: 250, source: 'iv' }).success).toBe(false);
+  });
+
   it.each([1, 2000])('accepts boundary amount %i', (amountMl) => {
     expect(createFluidIntakeSchema.safeParse({ amountMl }).success).toBe(true);
   });

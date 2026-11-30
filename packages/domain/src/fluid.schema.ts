@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FLUID_AMOUNT_MAX_ML, FLUID_AMOUNT_MIN_ML } from './fluids.js';
+import { FLUID_AMOUNT_MAX_ML, FLUID_AMOUNT_MIN_ML, FLUID_SOURCES } from './fluids.js';
 
 export const createFluidIntakeSchema = z.object({
   amountMl: z
@@ -11,6 +11,10 @@ export const createFluidIntakeSchema = z.object({
   consumedAt: z.iso
     .datetime({ offset: true, error: 'İçmə vaxtı tam tarix və saat olmalıdır (ISO 8601, saat qurşağı ilə)' })
     .optional(),
+  source: z.enum(FLUID_SOURCES, { error: 'Mənbə: içki və ya qida' }).default('drink'),
 });
 
-export type CreateFluidIntakeInput = z.infer<typeof createFluidIntakeSchema>;
+/** Request body as sent: `source` may be omitted (defaults to "drink"). */
+export type CreateFluidIntakeInput = z.input<typeof createFluidIntakeSchema>;
+/** After validation: `source` is always set. */
+export type ParsedFluidIntakeInput = z.output<typeof createFluidIntakeSchema>;

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
 import type { FluidsToday } from '@clinic/api-client';
@@ -68,6 +68,28 @@ export default function FluidsScreen() {
     } finally {
       setSubmitting(null);
     }
+  }
+
+  /** Undo (plan §8.2): asks first, then records a void; the entry stays in the history. */
+  function confirmVoid(intakeId: string, amountMl: number) {
+    Alert.alert('Qeydi geri al', `${amountMl} ml qeydi bugünkü cəmdən çıxarılsın?`, [
+      { text: 'Xeyr', style: 'cancel' },
+      {
+        text: 'Geri al',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            setSubmitError(null);
+            try {
+              await api.fluids.void(patientId, intakeId);
+              await load();
+            } catch (e) {
+              setSubmitError(errorMessage(e));
+            }
+          })();
+        },
+      },
+    ]);
   }
 
   // Form model (text) → API model (integer ml)
@@ -149,9 +171,18 @@ export default function FluidsScreen() {
           </AppText>
           <Card className="gap-3">
             {today.entries.map((e) => (
-              <View key={e.id} className="flex-row items-center justify-between">
+              <View key={e.id} className="flex-row items-center justify-between gap-3">
                 <AppText variant="caption">{timeOf(e.consumedAt)}</AppText>
-                <AppText className="font-semibold">{e.amountMl} ml</AppText>
+                <AppText className="flex-1 text-right font-semibold">{e.amountMl} ml</AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${e.amountMl} ml qeydi geri al`}
+                  onPress={() => confirmVoid(e.id, e.amountMl)}
+                  hitSlop={8}
+                  className="rounded-full px-2 py-1 active:opacity-60"
+                >
+                  <AppText className="text-sm font-semibold text-primary">Geri al</AppText>
+                </Pressable>
               </View>
             ))}
           </Card>

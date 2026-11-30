@@ -192,6 +192,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<FluidIntake>(`/patients/${patientId}/fluids`, post(input)),
       today: (patientId: string, init?: RequestInit) =>
         request<FluidsToday>(`/patients/${patientId}/fluids/today`, init),
+      /** Undo an entry: it stays in the history but stops counting. Idempotent. */
+      void: (patientId: string, intakeId: string) =>
+        request<void>(`/patients/${patientId}/fluids/${intakeId}/void`, { method: 'POST' }),
     },
   };
 }
