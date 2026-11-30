@@ -1,0 +1,24 @@
+# Hər iki OS-da (Windows + macOS) repoda və işçi qovluqda LF.
+# Windows-da core.autocrlf=true olsa belə bu fayl onu üstələyir.
+* text=auto eol=lf
+
+# Shell skriptləri və git hook-ları: mütləq LF (CRLF ilə "/bin/sh^M: bad interpreter")
+*.sh       text eol=lf
+.githooks/* text eol=lf
+
+# Yalnız Windows-da işləyən skriptlər CRLF qalsın
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binar fayllar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.ttf  binary
+*.otf  binary
+*.woff binary
+*.woff2 binary
