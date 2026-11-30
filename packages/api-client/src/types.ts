@@ -27,6 +27,20 @@ export type Egfr = {
   takenAt: string; // JSON-da tarix string gəlir
 };
 
+export type FluidIntake = {
+  id: string;
+  patientId: string;
+  amountMl: number;
+  consumedAt: string; // ISO, UTC
+  createdAt: string;
+};
+
+export type FluidsToday = {
+  date: string; // 'YYYY-MM-DD', local day in Asia/Baku
+  totalMl: number;
+  entries: FluidIntake[]; // newest first
+};
+
 export type LabsSummary = {
   latest: LabResult[];
   egfr: Egfr | null;
