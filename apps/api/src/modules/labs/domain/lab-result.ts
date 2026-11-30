@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { LAB_UNITS, LabType, toCanonical } from '@clinic/domain';
+import {
+  DEFAULT_TIME_ZONE,
+  LAB_MAX_AGE_MONTHS,
+  LAB_UNITS,
+  LabType,
+  labDateWindow,
+  toCanonical,
+} from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 
 type LabResultProps = {
@@ -22,12 +29,23 @@ export class LabResult {
       type: LabType;
       value: number;
       unit: string;
-      takenAt: Date;
+      takenAt: Date; // calendar date, parsed from 'YYYY-MM-DD' (UTC midnight)
     },
-    now = new Date(),
+    now: Date,
   ) {
-    if (Number.isNaN(input.takenAt.getTime()) || input.takenAt > now) {
+    if (Number.isNaN(input.takenAt.getTime())) {
       throw new DomainError('Analiz tarixi düzgün deyil');
+    }
+    // Compare calendar dates; "today" is the Baku date, not the UTC date.
+    const takenOn = input.takenAt.toISOString().slice(0, 10);
+    const { earliest, latest } = labDateWindow(now, DEFAULT_TIME_ZONE);
+    if (takenOn > latest) {
+      throw new DomainError('Analiz tarixi gələcəkdə ola bilməz');
+    }
+    if (takenOn < earliest) {
+      throw new DomainError(
+        `Analiz tarixi son ${LAB_MAX_AGE_MONTHS} ay içində olmalıdır (${earliest} və sonra)`,
+      );
     }
 
     let canonicalValue: number;
