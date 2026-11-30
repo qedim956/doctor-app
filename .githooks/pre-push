@@ -1,0 +1,8 @@
+#!/bin/sh
+# Push-dan əvvəl CI ilə eyni yoxlama (lint + test + build, mobil xaric).
+# macOS (zsh/sh) və Windows (Git Bash-ın sh) üçün eyni fayl. LF olmalıdır (.gitattributes).
+# Aktivləşdirmə: pnpm install (root "prepare" skripti core.hooksPath=.githooks qoyur).
+# Təcili halda keçmək: git push --no-verify
+set -e
+echo "pre-push: pnpm check ..."
+pnpm check
