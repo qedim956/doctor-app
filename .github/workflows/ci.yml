@@ -20,4 +20,4 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint test build --filter=!@clinic/mobile
+      - run: pnpm check
