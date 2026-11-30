@@ -4,7 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
 import type { LabResult, LabsSummary } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
-import { PATIENT_ID } from '../../src/lib/dev-patient';
+import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { LAB_LABELS } from '../../src/lib/labs';
 import { EgfrCard } from '../../src/components/EgfrCard';
 import {
@@ -30,6 +30,7 @@ function today() {
 }
 
 export default function LabsScreen() {
+  const patientId = usePatientId();
   const { colors } = useTheme();
   const [results, setResults] = useState<LabResult[] | null>(null);
   const [summary, setSummary] = useState<LabsSummary | null>(null);
@@ -40,8 +41,8 @@ export default function LabsScreen() {
   const load = useCallback(async () => {
     try {
       const [list, sum] = await Promise.all([
-        api.labs.list(PATIENT_ID),
-        api.labs.summary(PATIENT_ID),
+        api.labs.list(patientId),
+        api.labs.summary(patientId),
       ]);
       setResults(list);
       setSummary(sum);
@@ -49,7 +50,7 @@ export default function LabsScreen() {
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e));
     }
-  }, []);
+  }, [patientId]);
 
   useEffect(() => {
     load();
@@ -85,7 +86,7 @@ export default function LabsScreen() {
 
     setSubmitting(true);
     try {
-      await api.labs.create(PATIENT_ID, parsed.data);
+      await api.labs.create(patientId, parsed.data);
       reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt });
       await load(); // siyahı və eGFR kartı yenilənir
     } catch (e) {

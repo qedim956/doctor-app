@@ -29,6 +29,13 @@
       "when": 1796064670512,
       "tag": "0003_useful_scorpion",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796066997769,
+      "tag": "0004_windy_red_hulk",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import type { LabsSummary, Patient } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
-import { PATIENT_ID } from '../../src/lib/dev-patient';
+import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
+import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
 import { EgfrCard } from '../../src/components/EgfrCard';
 import { AppText, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
@@ -11,24 +12,22 @@ import { useTheme } from '../../src/theme/useTheme';
 
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const { signOut } = useAuth();
+  const patientId = usePatientId();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [summary, setSummary] = useState<LabsSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      // MÜVƏQQƏTİ: tək pasiyent endpoint-i və auth yoxdur, siyahıdan tapırıq.
-      const [patients, sum] = await Promise.all([
-        api.patients.list(),
-        api.labs.summary(PATIENT_ID),
-      ]);
-      setPatient(patients.find((p) => p.id === PATIENT_ID) ?? null);
+      const [me, sum] = await Promise.all([api.patients.get(patientId), api.labs.summary(patientId)]);
+      setPatient(me);
       setSummary(sum);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
-  }, []);
+  }, [patientId]);
 
   // Refresh every time the tab gets focus (e.g. after adding a lab).
   useFocusEffect(
@@ -78,6 +77,8 @@ export default function HomeScreen() {
           />
         </>
       )}
+
+      <Button title="Çıxış" variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );
 }

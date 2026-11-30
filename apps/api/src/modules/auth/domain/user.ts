@@ -1,0 +1,106 @@
+import { randomUUID } from 'node:crypto';
+import type { UserRole } from '@clinic/domain';
+import { DomainError } from '../../../common/errors.js';
+import { canAccessPatient } from './access.js';
+
+type UserProps = {
+  id: string;
+  email: string; // trimmed + lowercased (emailSchema)
+  passwordHash: string;
+  role: UserRole;
+  patientId: string | null; // set only for role 'patient'
+  mustChangePassword: boolean; // true while the doctor-issued temporary password is in use
+  createdAt: Date;
+  passwordChangedAt: Date;
+};
+
+function assertEmail(email: string) {
+  if (email !== email.trim().toLowerCase() || !email.includes('@')) {
+    throw new DomainError('Email düzgün deyil');
+  }
+}
+
+function assertHash(hash: string) {
+  if (hash.length === 0) throw new DomainError('Parol hash-i boşdur');
+}
+
+export class User {
+  private constructor(private readonly props: UserProps) {}
+
+  static createDoctor(input: { email: string; passwordHash: string }, now: Date): User {
+    assertEmail(input.email);
+    assertHash(input.passwordHash);
+    return new User({
+      id: randomUUID(),
+      email: input.email,
+      passwordHash: input.passwordHash,
+      role: 'doctor',
+      patientId: null,
+      mustChangePassword: false,
+      createdAt: now,
+      passwordChangedAt: now,
+    });
+  }
+
+  /** Account opened by a doctor with a one-time temporary password the patient must replace. */
+  static createPatientAccount(
+    input: { email: string; patientId: string; temporaryPasswordHash: string },
+    now: Date,
+  ): User {
+    assertEmail(input.email);
+    assertHash(input.temporaryPasswordHash);
+    return new User({
+      id: randomUUID(),
+      email: input.email,
+      passwordHash: input.temporaryPasswordHash,
+      role: 'patient',
+      patientId: input.patientId,
+      mustChangePassword: true,
+      createdAt: now,
+      passwordChangedAt: now,
+    });
+  }
+
+  static restore(props: UserProps): User {
+    return new User(props);
+  }
+
+  /** Password set by the user (change or reset): clears the temporary-password flag. */
+  withNewPassword(passwordHash: string, now: Date): User {
+    assertHash(passwordHash);
+    return new User({ ...this.props, passwordHash, mustChangePassword: false, passwordChangedAt: now });
+  }
+
+  canAccessPatient(patientId: string): boolean {
+    return canAccessPatient(this.props, patientId);
+  }
+
+  get id() {
+    return this.props.id;
+  }
+  get email() {
+    return this.props.email;
+  }
+  get role() {
+    return this.props.role;
+  }
+  get patientId() {
+    return this.props.patientId;
+  }
+  get passwordHash() {
+    return this.props.passwordHash;
+  }
+  get mustChangePassword() {
+    return this.props.mustChangePassword;
+  }
+
+  toSnapshot(): UserProps {
+    return { ...this.props };
+  }
+
+  /** Never exposes the password hash. */
+  toJSON() {
+    const { passwordHash: _hidden, ...rest } = this.props;
+    return rest;
+  }
+}

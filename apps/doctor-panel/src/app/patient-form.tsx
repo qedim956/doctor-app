@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createPatientSchema, type CreatePatientInput } from "@clinic/domain";
@@ -8,12 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { createPatientAction } from "./actions";
 
-type ApiValidationError = { field: string; message: string };
+const FIELDS = ["fullName", "birthDate", "sex"] as const;
+const isField = (f: string): f is (typeof FIELDS)[number] => FIELDS.some((x) => x === f);
 
 export function PatientForm() {
-  const router = useRouter();
-
   const form = useForm<CreatePatientInput>({
     resolver: zodResolver(createPatientSchema),
     defaultValues: {
@@ -26,39 +25,16 @@ export function PatientForm() {
   const { handleSubmit, control, formState: { errors, isSubmitting } } = form;
 
   const onSubmit = async (values: CreatePatientInput) => {
-    let res: Response;
-    try {
-      res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/patients`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-    } catch {
-      form.setError("root", {
-        message: "Serverə qoşulmaq olmadı. Bir az sonra yenidən cəhd edin.",
-      });
+    const result = await createPatientAction(values); // the action refreshes the list
+    if (result.ok) {
+      form.reset();
       return;
     }
-
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      const apiErrors: ApiValidationError[] = body?.errors ?? [];
-      if (apiErrors.length > 0) {
-        apiErrors.forEach((e) =>
-          form.setError(e.field as keyof CreatePatientInput, {
-            message: e.message,
-          }),
-        );
-      } else {
-        form.setError("root", {
-          message: "Xəta baş verdi. Yenidən cəhd edin.",
-        });
-      }
-      return;
+    const fieldErrors = Object.entries(result.fieldErrors ?? {});
+    for (const [field, message] of fieldErrors) {
+      if (isField(field)) form.setError(field, { message });
     }
-
-    form.reset();
-    router.refresh();
+    if (fieldErrors.length === 0) form.setError("root", { message: result.message });
   };
 
   return (

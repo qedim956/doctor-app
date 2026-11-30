@@ -5,6 +5,8 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly fieldErrors: FieldError[] = [],
+    /** Machine-readable code from the API, e.g. PASSWORD_CHANGE_REQUIRED. */
+    public readonly code?: string,
   ) {
     super(message);
   }

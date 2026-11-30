@@ -1,63 +1,180 @@
 import type {
+  ChangePasswordInput,
   CreateFluidIntakeInput,
   CreateLabInput,
+  CreatePatientAccountInput,
   CreatePatientInput,
   LabType,
+  LoginInput,
+  ResetPasswordInput,
 } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
+  AuthTokens,
+  AuthUser,
   FluidIntake,
   FluidsToday,
   LabResult,
   LabsSummary,
   Patient,
+  PatientAccount,
+  Session,
 } from "./types.js";
 
-export function createApiClient(baseUrl: string) {
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    let response: Response;
+/** Where the app keeps tokens: SecureStore on mobile, httpOnly cookies in the panel. */
+export interface TokenStore {
+  get(): Promise<AuthTokens | null>;
+  set(tokens: AuthTokens): Promise<void>;
+  clear(): Promise<void>;
+}
+
+export type ApiClientOptions = {
+  tokens?: TokenStore;
+  /** Called once the refresh token is rejected: the app should show the login screen. */
+  onSessionExpired?: () => void;
+  /**
+   * Default true. Set false where rotated tokens can't be stored (e.g. a Next.js Server
+   * Component render): refreshing there would burn the refresh token. A 401 is then
+   * thrown as is and the caller decides (usually: redirect to login).
+   */
+  autoRefresh?: boolean;
+};
+
+type RequestOptions = RequestInit & {
+  /** false for login/refresh/reset: a 401 there is a real answer, not an expired token. */
+  auth?: boolean;
+};
+
+type ErrorBody = { message?: unknown; errors?: unknown; code?: unknown };
+
+function toApiError(status: number, body: ErrorBody | null): ApiError {
+  const message = typeof body?.message === "string" ? body.message : "Unknown error";
+  const fieldErrors: FieldError[] = Array.isArray(body?.errors)
+    ? body.errors.filter(
+        (e: unknown): e is FieldError =>
+          typeof e === "object" && e !== null && "field" in e && "message" in e &&
+          typeof e.field === "string" && typeof e.message === "string",
+      )
+    : [];
+  const code = typeof body?.code === "string" ? body.code : undefined;
+  return new ApiError(status, message, fieldErrors, code);
+}
+
+export function createApiClient(baseUrl: string, options: ApiClientOptions = {}) {
+  const { tokens, onSessionExpired, autoRefresh = true } = options;
+
+  /**
+   * Single-flight refresh: parallel 401s share one refresh call. Two refreshes with the
+   * same token would look like token theft to the server and revoke the whole session.
+   */
+  let refreshing: Promise<boolean> | null = null;
+
+  async function send(path: string, init: RequestOptions, accessToken?: string): Promise<Response> {
+    const { auth: _auth, ...rest } = init;
     try {
-      response = await fetch(`${baseUrl}${path}`, {
-        ...init,
+      return await fetch(`${baseUrl}${path}`, {
+        ...rest,
         headers: {
           "Content-Type": "application/json",
-          ...init?.headers,
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          ...rest.headers,
         },
       });
-    } catch (error) {
+    } catch {
       throw new NetworkError("Serverə qoşulmaq olmadı");
     }
-    if (!response.ok) {
-      const errorData = (await response.json().catch(() => null)) as {
-        message: string;
-        errors?: FieldError[];
-      } | null;
-      throw new ApiError(
-        response.status,
-        errorData?.message || "Unknown error",
-        errorData?.errors,
-      );
-    }
-    if (response.status === 204) {
-      return undefined as unknown as T;
-    }
-    return (await response.json()) as T;
   }
 
+  async function refreshTokens(): Promise<boolean> {
+    refreshing ??= (async () => {
+      try {
+        const current = await tokens?.get();
+        if (!current) return false;
+        const res = await send("/auth/refresh", {
+          method: "POST",
+          body: JSON.stringify({ refreshToken: current.refreshToken }),
+        });
+        if (!res.ok) return false;
+        const session = (await res.json()) as Session;
+        await tokens?.set({ accessToken: session.accessToken, refreshToken: session.refreshToken });
+        return true;
+      } catch (e) {
+        if (e instanceof NetworkError) throw e; // offline is not "logged out"
+        return false;
+      } finally {
+        refreshing = null;
+      }
+    })();
+    return refreshing;
+  }
+
+  async function request<T>(path: string, init: RequestOptions = {}): Promise<T> {
+    const store = init.auth === false ? undefined : tokens;
+    let res = await send(path, init, (await store?.get())?.accessToken);
+
+    if (res.status === 401 && store && autoRefresh) {
+      if (await refreshTokens()) {
+        res = await send(path, init, (await store.get())?.accessToken);
+      } else {
+        await store.clear();
+        onSessionExpired?.();
+      }
+    }
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as ErrorBody | null;
+      throw toApiError(res.status, body);
+    }
+    if (res.status === 204) {
+      return undefined as unknown as T;
+    }
+    return (await res.json()) as T;
+  }
+
+  async function startSession(promise: Promise<Session>): Promise<Session> {
+    const session = await promise;
+    await tokens?.set({ accessToken: session.accessToken, refreshToken: session.refreshToken });
+    return session;
+  }
+
+  const post = (body: unknown, extra: RequestOptions = {}): RequestOptions => ({
+    method: "POST",
+    body: JSON.stringify(body),
+    ...extra,
+  });
+
   return {
+    auth: {
+      login: (input: LoginInput) =>
+        startSession(request<Session>("/auth/login", post(input, { auth: false }))),
+      me: () => request<AuthUser>("/auth/me"),
+      /** Also replaces the temporary password; returns a fresh session. */
+      changePassword: (input: ChangePasswordInput) =>
+        startSession(request<Session>("/auth/change-password", post(input))),
+      forgotPassword: (email: string) =>
+        request<void>("/auth/forgot-password", post({ email }, { auth: false })),
+      resetPassword: (input: ResetPasswordInput) =>
+        startSession(request<Session>("/auth/reset-password", post(input, { auth: false }))),
+      /** Revokes the session on the server (best effort) and always clears local tokens. */
+      logout: async () => {
+        const current = await tokens?.get();
+        try {
+          if (current) {
+            await request<void>("/auth/logout", post({ refreshToken: current.refreshToken }, { auth: false }));
+          }
+        } finally {
+          await tokens?.clear();
+        }
+      },
+    },
     patients: {
       list: (init?: RequestInit) => request<Patient[]>("/patients", init),
-      create: (input: CreatePatientInput) => {
-        return request<Patient>("/patients", {
-          method: "POST",
-          body: JSON.stringify(input),
-        });
-      },
-      remove: (id: string) => {
-        return request<void>(`/patients/${id}`, {
-          method: "DELETE",
-        });
-      },
+      get: (id: string) => request<Patient>(`/patients/${id}`),
+      create: (input: CreatePatientInput) => request<Patient>("/patients", post(input)),
+      remove: (id: string) => request<void>(`/patients/${id}`, { method: "DELETE" }),
+      /** Doctor only. The temporary password is returned once. */
+      openAccount: (patientId: string, input: CreatePatientAccountInput) =>
+        request<PatientAccount>(`/patients/${patientId}/account`, post(input)),
     },
     labs: {
       list: (patientId: string, type?: LabType) => {
@@ -65,20 +182,14 @@ export function createApiClient(baseUrl: string) {
         return request<LabResult[]>(`/patients/${patientId}/labs${query}`);
       },
       create: (patientId: string, input: CreateLabInput) =>
-        request<LabResult>(`/patients/${patientId}/labs`, {
-          method: "POST",
-          body: JSON.stringify(input),
-        }),
+        request<LabResult>(`/patients/${patientId}/labs`, post(input)),
       summary: (patientId: string, init?: RequestInit) =>
         request<LabsSummary>(`/patients/${patientId}/labs/summary`, init),
     },
     fluids: {
       /** Omit `consumedAt` for "I just drank": the server uses its own clock. */
       add: (patientId: string, input: CreateFluidIntakeInput) =>
-        request<FluidIntake>(`/patients/${patientId}/fluids`, {
-          method: "POST",
-          body: JSON.stringify(input),
-        }),
+        request<FluidIntake>(`/patients/${patientId}/fluids`, post(input)),
       today: (patientId: string, init?: RequestInit) =>
         request<FluidsToday>(`/patients/${patientId}/fluids/today`, init),
     },
