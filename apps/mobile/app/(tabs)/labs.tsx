@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
-import { LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
+import { LAB_STALE_AFTER_MONTHS, LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
 import type { LabResult } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
+import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
 import {
   AppText,
+  Badge,
   Button,
   Card,
   Chip,
   ErrorBanner,
+  NoticeBanner,
   Screen,
   TextField,
 } from '../../src/components/ui';
@@ -34,6 +37,7 @@ export default function LabsScreen() {
   const [results, setResults] = useState<LabResult[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
@@ -41,7 +45,7 @@ export default function LabsScreen() {
       setResults(await api.labs.list(patientId));
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
+      setLoadError(errorMessage(e));
     }
   }, [patientId]);
 
@@ -64,6 +68,7 @@ export default function LabsScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
+    setNotice(null);
 
     // forma modeli (mətn) → API modeli (rəqəm): vergülü nöqtəyə çevir
     const parsed = createLabSchema.safeParse({
@@ -79,11 +84,16 @@ export default function LabsScreen() {
 
     setSubmitting(true);
     try {
-      await api.labs.create(patientId, parsed.data);
+      const created = await api.labs.create(patientId, parsed.data);
+      if (created.stale) {
+        setNotice(
+          `Analiz yadda saxlanıldı, amma ${LAB_STALE_AFTER_MONTHS} aydan köhnədir. Mümkünsə, daha yeni analiz əlavə edin.`,
+        );
+      }
       reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt });
-      await load(); // siyahı və eGFR kartı yenilənir
+      await load();
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : String(e));
+      setSubmitError(errorMessage(e));
     } finally {
       setSubmitting(false);
     }
@@ -154,6 +164,7 @@ export default function LabsScreen() {
         />
 
         {submitError && <ErrorBanner message={submitError} />}
+        {notice && <NoticeBanner message={notice} />}
 
         <Button
           title={submitting ? 'Göndərilir...' : 'Əlavə et'}
@@ -174,6 +185,7 @@ export default function LabsScreen() {
           <View className="gap-0.5">
             <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
             <AppText variant="caption">{r.takenAt.slice(0, 10)}</AppText>
+            {r.stale && <Badge label="Köhnə" />}
           </View>
           <View className="items-end">
             <AppText className="font-semibold">

@@ -33,7 +33,7 @@ export class LabsController {
     return this.labs.add(patientId, {
       ...body,
       takenAt: new Date(body.takenAt),
-    });
+    }, new Date());
   }
 
   @Get()
@@ -41,11 +41,11 @@ export class LabsController {
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Query('type', new ZodValidationPipe(labTypeQuerySchema)) type?: LabType,
   ) {
-    return this.labs.list(patientId, type);
+    return this.labs.list(patientId, new Date(), type);
   }
 
   @Get('summary')
   summary(@Param('patientId', ParseUUIDPipe) patientId: string, @CurrentUser() user: AuthUser) {
-    return this.labs.summary(patientId, user);
+    return this.labs.summary(patientId, user, new Date());
   }
 }

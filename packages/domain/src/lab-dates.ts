@@ -1,7 +1,11 @@
 import { localDateOf } from './day.js';
 
-/** Product rule (user decision 2026-11-30): a new lab may be at most 3 months old. Not clinical. */
-export const LAB_MAX_AGE_MONTHS = 3;
+/**
+ * A lab older than this is accepted but flagged as old (plan §12: warning, not rejection).
+ * TODO(K3): the period is the nephrologist's decision (possibly per lab type); 3 months is
+ * the product owner's provisional value from 2026-11-30.
+ */
+export const LAB_STALE_AFTER_MONTHS = 3;
 
 /**
  * 'YYYY-MM-DD' minus `months` calendar months. If the target month is shorter,
@@ -21,11 +25,12 @@ export function subtractMonths(date: string, months: number): string {
   return `${y}-${pad(mo + 1)}-${pad(Math.min(day, lastDay))}`;
 }
 
-/**
- * Allowed `takenAt` dates for a new lab, inclusive, as local dates in `timeZone`:
- * from today − LAB_MAX_AGE_MONTHS up to today.
- */
-export function labDateWindow(now: Date, timeZone: string): { earliest: string; latest: string } {
-  const today = localDateOf(now, timeZone);
-  return { earliest: subtractMonths(today, LAB_MAX_AGE_MONTHS), latest: today };
+/** True if a lab taken on `takenOn` ('YYYY-MM-DD') counts as old on the local date of `now`. */
+export function isLabStale(
+  takenOn: string,
+  now: Date,
+  timeZone: string,
+  months: number = LAB_STALE_AFTER_MONTHS,
+): boolean {
+  return takenOn < subtractMonths(localDateOf(now, timeZone), months);
 }

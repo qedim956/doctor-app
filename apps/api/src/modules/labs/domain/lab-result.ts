@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_TIME_ZONE,
-  LAB_MAX_AGE_MONTHS,
+  isLabStale,
   LAB_UNITS,
   LabType,
-  labDateWindow,
+  localDateOf,
   toCanonical,
 } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
@@ -37,15 +37,9 @@ export class LabResult {
       throw new DomainError('Analiz tarixi düzgün deyil');
     }
     // Compare calendar dates; "today" is the Baku date, not the UTC date.
-    const takenOn = input.takenAt.toISOString().slice(0, 10);
-    const { earliest, latest } = labDateWindow(now, DEFAULT_TIME_ZONE);
-    if (takenOn > latest) {
+    // An old lab is accepted and flagged as stale when read (plan §12), only the future is rejected.
+    if (input.takenAt.toISOString().slice(0, 10) > localDateOf(now, DEFAULT_TIME_ZONE)) {
       throw new DomainError('Analiz tarixi gələcəkdə ola bilməz');
-    }
-    if (takenOn < earliest) {
-      throw new DomainError(
-        `Analiz tarixi son ${LAB_MAX_AGE_MONTHS} ay içində olmalıdır (${earliest} və sonra)`,
-      );
     }
 
     let canonicalValue: number;
@@ -77,6 +71,14 @@ export class LabResult {
     return {
       ...this.props,
       canonicalUnit: LAB_UNITS[this.props.type].canonical,
+    };
+  }
+
+  /** API view at time `now`: `stale` is derived on read, never stored (plan §12). */
+  toView(now: Date) {
+    return {
+      ...this.toJSON(),
+      stale: isLabStale(this.props.takenAt.toISOString().slice(0, 10), now, DEFAULT_TIME_ZONE),
     };
   }
 }

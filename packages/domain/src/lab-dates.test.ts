@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labDateWindow, subtractMonths } from './lab-dates.js';
+import { isLabStale, LAB_STALE_AFTER_MONTHS, subtractMonths } from './lab-dates.js';
 
 describe('subtractMonths', () => {
   it.each([
@@ -18,20 +18,22 @@ describe('subtractMonths', () => {
   });
 });
 
-describe('labDateWindow (Asia/Baku)', () => {
-  it('is today back to 3 months ago, inclusive', () => {
-    const now = new Date('2026-11-30T10:00:00Z'); // 14:00 Baku
-    expect(labDateWindow(now, 'Asia/Baku')).toEqual({
-      earliest: '2026-08-30',
-      latest: '2026-11-30',
-    });
+describe('isLabStale (Asia/Baku)', () => {
+  const NOW = new Date('2026-11-30T10:00:00Z'); // 14:00 Baku
+
+  it(`uses ${LAB_STALE_AFTER_MONTHS} months by default: the boundary day is still fresh`, () => {
+    expect(isLabStale('2026-08-30', NOW, 'Asia/Baku')).toBe(false);
+    expect(isLabStale('2026-08-29', NOW, 'Asia/Baku')).toBe(true);
+    expect(isLabStale('2026-11-30', NOW, 'Asia/Baku')).toBe(false);
   });
 
-  it('uses the Baku date, not the UTC date, right after local midnight', () => {
-    const now = new Date('2026-11-30T21:00:00Z'); // 01:00 on 1 Dec in Baku
-    expect(labDateWindow(now, 'Asia/Baku')).toEqual({
-      earliest: '2026-09-01',
-      latest: '2026-12-01',
-    });
+  it('counts from the Baku date, not the UTC date', () => {
+    const afterBakuMidnight = new Date('2026-11-30T21:00:00Z'); // 01:00 on 1 Dec in Baku
+    expect(isLabStale('2026-08-31', afterBakuMidnight, 'Asia/Baku')).toBe(true);
+    expect(isLabStale('2026-09-01', afterBakuMidnight, 'Asia/Baku')).toBe(false);
+  });
+
+  it('accepts another period (per lab type, once the nephrologist sets it)', () => {
+    expect(isLabStale('2026-10-29', NOW, 'Asia/Baku', 1)).toBe(true);
   });
 });

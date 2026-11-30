@@ -6,7 +6,7 @@ import { api } from '../../src/lib/api';
 import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
-import { AppText, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
+import { AppText, Badge, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 
 export default function HomeScreen() {
@@ -58,7 +58,10 @@ export default function HomeScreen() {
             <Card className="gap-3">
               {summary.latest.map((r) => (
                 <View key={r.id} className="flex-row items-center justify-between">
-                  <AppText>{LAB_LABELS[r.type]}</AppText>
+                  <View className="flex-row items-center gap-2">
+                    <AppText>{LAB_LABELS[r.type]}</AppText>
+                    {r.stale && <Badge label="Köhnə" />}
+                  </View>
                   <AppText className="font-semibold">
                     {r.value} <AppText variant="caption">{r.unit}</AppText>
                   </AppText>

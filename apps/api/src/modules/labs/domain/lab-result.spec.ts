@@ -10,14 +10,9 @@ const create = (takenAt: string, now = NOW) =>
     now,
   );
 
-describe('LabResult.create: takenAt window (last 3 months)', () => {
-  it.each(['2026-11-30', '2026-10-15', '2026-08-30'])('accepts %s', (takenAt) => {
+describe('LabResult.create: takenAt (plan §12: old labs are flagged, not rejected)', () => {
+  it.each(['2026-11-30', '2026-10-15', '2026-08-30', '2025-01-10'])('accepts %s', (takenAt) => {
     expect(() => create(takenAt)).not.toThrow();
-  });
-
-  it('rejects a date older than 3 months', () => {
-    expect(() => create('2026-08-29')).toThrow(DomainError);
-    expect(() => create('2026-08-29')).toThrow(/son 3 ay/);
   });
 
   it('rejects a future date', () => {
@@ -31,5 +26,22 @@ describe('LabResult.create: takenAt window (last 3 months)', () => {
 
   it('rejects an invalid date', () => {
     expect(() => create('nope')).toThrow(DomainError);
+  });
+});
+
+describe('LabResult.toView: stale flag is derived at read time', () => {
+  it.each([
+    ['2026-11-30', false],
+    ['2026-08-30', false], // exactly 3 months: still fresh
+    ['2026-08-29', true],
+    ['2025-01-10', true],
+  ])('%s → stale %s', (takenAt, stale) => {
+    expect(create(takenAt).toView(NOW).stale).toBe(stale);
+  });
+
+  it('the same record becomes stale as time passes (nothing stored)', () => {
+    const lab = create('2026-11-30');
+    expect(lab.toView(NOW).stale).toBe(false);
+    expect(lab.toView(new Date('2027-03-15T10:00:00Z')).stale).toBe(true);
   });
 });

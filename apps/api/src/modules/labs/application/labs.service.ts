@@ -19,32 +19,33 @@ export class LabsService {
   async add(
     patientId: string,
     input: { type: LabType; value: number; unit: string; takenAt: Date },
+    now: Date,
   ) {
     await this.patients.get(patientId); // yoxdursa NotFoundError → 404
 
-    const result = LabResult.create({ ...input, patientId }, new Date());
+    const result = LabResult.create({ ...input, patientId }, now);
     await this.repo.save(result);
-    return result;
+    return result.toView(now); // stale: accepted, but the client shows a warning
   }
 
-  async list(patientId: string, type?: LabType) {
+  async list(patientId: string, now: Date, type?: LabType) {
     await this.patients.get(patientId);
-    return this.repo.listByPatient(patientId, type);
+    return (await this.repo.listByPatient(patientId, type)).map((r) => r.toView(now));
   }
 
   /**
    * Latest result per lab type + eGFR. Patients don't get eGFR until gate K4 is
    * approved; doctors get it with `egfrApproved: false`.
    */
-  async summary(patientId: string, viewer: { role: UserRole }) {
-    const full = await this.computeSummary(patientId);
+  async summary(patientId: string, viewer: { role: UserRole }, now: Date) {
+    const full = await this.computeSummary(patientId, now);
     if (viewer.role === 'patient' && !EGFR_APPROVED_FOR_PATIENTS) {
       return { latest: full.latest, egfr: null, egfrHiddenReason: 'pending_clinical_approval' as const };
     }
     return { ...full, egfrApproved: EGFR_APPROVED_FOR_PATIENTS };
   }
 
-  private async computeSummary(patientId: string) {
+  private async computeSummary(patientId: string, now: Date) {
     // 1. xəstə: yoxdursa, add()-dəki kimi eyni xəta
     const patient = await this.patients.get(patientId);
     const { birthDate, sex } = patient.toSnapshot();
@@ -84,6 +85,6 @@ export class LabsService {
     }
 
     // 5.
-    return { latest: latest.map((r) => r.toJSON()), egfr };
+    return { latest: latest.map((r) => r.toView(now)), egfr };
   }
 }

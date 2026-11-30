@@ -18,6 +18,8 @@ export type LabResult = {
   canonicalUnit: string;
   takenAt: string;
   createdAt: string;
+  /** Older than the allowed period (plan §12): accepted, but show a warning. */
+  stale: boolean;
 };
 
 export type Egfr = {
