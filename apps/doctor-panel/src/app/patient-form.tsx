@@ -67,7 +67,7 @@ export function PatientForm() {
         <CardTitle>Yeni xəstə</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
           <div className="grid gap-2">
             <Label htmlFor="fullName">Ad, soyad</Label>
             <Input id="fullName" {...form.register('fullName')} aria-invalid={!!errors.fullName} />
@@ -83,7 +83,7 @@ export function PatientForm() {
           <div className="grid gap-2">
             <Label htmlFor="sex">Cins</Label>
             <Controller
-              control={form.control}
+              control={control}
               name="sex"
               render={({ field }) => (
                 <Select value={field.value ?? ''} onValueChange={field.onChange}>
