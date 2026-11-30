@@ -159,6 +159,19 @@ describe('api-client auth', () => {
     expect(store2.tokens).toBeNull();
   });
 
+  it('autoRefresh: false sends the token but never refreshes or clears it', async () => {
+    const { calls } = fakeApi({ validAccess: 2 });
+    const store = new MemoryStore({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    const onSessionExpired = vi.fn();
+    const api = createApiClient(BASE, { tokens: store, autoRefresh: false, onSessionExpired });
+
+    await expect(api.fluids.today(P)).rejects.toMatchObject({ status: 401 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].auth).toBe('Bearer access-1');
+    expect(store.tokens).not.toBeNull();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
   it('without a token store it behaves like before (no auth header, no refresh)', async () => {
     const { calls } = fakeApi({ validAccess: 1 });
     await expect(createApiClient(BASE).fluids.today(P)).rejects.toMatchObject({ status: 401 });

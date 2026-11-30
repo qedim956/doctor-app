@@ -32,6 +32,12 @@ export type ApiClientOptions = {
   tokens?: TokenStore;
   /** Called once the refresh token is rejected: the app should show the login screen. */
   onSessionExpired?: () => void;
+  /**
+   * Default true. Set false where rotated tokens can't be stored (e.g. a Next.js Server
+   * Component render): refreshing there would burn the refresh token. A 401 is then
+   * thrown as is and the caller decides (usually: redirect to login).
+   */
+  autoRefresh?: boolean;
 };
 
 type RequestOptions = RequestInit & {
@@ -55,7 +61,7 @@ function toApiError(status: number, body: ErrorBody | null): ApiError {
 }
 
 export function createApiClient(baseUrl: string, options: ApiClientOptions = {}) {
-  const { tokens, onSessionExpired } = options;
+  const { tokens, onSessionExpired, autoRefresh = true } = options;
 
   /**
    * Single-flight refresh: parallel 401s share one refresh call. Two refreshes with the
@@ -106,7 +112,7 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
     const store = init.auth === false ? undefined : tokens;
     let res = await send(path, init, (await store?.get())?.accessToken);
 
-    if (res.status === 401 && store) {
+    if (res.status === 401 && store && autoRefresh) {
       if (await refreshTokens()) {
         res = await send(path, init, (await store.get())?.accessToken);
       } else {
