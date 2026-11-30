@@ -4,9 +4,10 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PatientsModule } from './modules/patients/patients.module.js';
 import { LabsModule } from './modules/labs/labs.module.js';
+import { FluidsModule } from './modules/fluids/fluids.module.js';
 
 @Module({
-  imports: [DbModule, PatientsModule, LabsModule],
+  imports: [DbModule, PatientsModule, LabsModule, FluidsModule],
   controllers: [AppController],
   providers: [AppService],
 })
