@@ -7,7 +7,8 @@
     "lint": "turbo run lint",
     "dev": "turbo run dev --filter=!@clinic/mobile",
     "dev:mobile": "pnpm --filter @clinic/mobile dev",
-    "check": "turbo run lint test build --filter=!@clinic/mobile"
+    "check": "turbo run lint test build --filter=!@clinic/mobile",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "turbo": "^2.11.9",
