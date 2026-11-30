@@ -1,12 +1,15 @@
 import { BadRequestException, Controller, Get, ParseFloatPipe, Query } from '@nestjs/common';
 import { calcBmi } from '@clinic/domain';
 import { AppService } from './app.service.js';
+import { Public } from './common/auth/decorators.js';
 
 @Controller()
 export class AppController {
   constructor(private readonly appService: AppService) {}
 
+  /** Health check: stays public. */
   @Get()
+  @Public()
   getHello(): string {
     return this.appService.getHello();
   }

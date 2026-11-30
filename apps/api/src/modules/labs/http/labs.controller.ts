@@ -9,6 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { LabsService } from '../application/labs.service.js';
+import { OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import {
   type CreateLabInput,
@@ -20,6 +21,7 @@ import {
 const labTypeQuerySchema = z.enum(LAB_TYPES).optional();
 
 @Controller('patients/:patientId/labs')
+@OwnPatient()
 export class LabsController {
   constructor(private readonly labs: LabsService) {}
 

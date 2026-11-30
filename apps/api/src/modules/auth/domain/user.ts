@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
+import { canAccessPatient } from './access.js';
 
 type UserProps = {
   id: string;
@@ -70,9 +71,8 @@ export class User {
     return new User({ ...this.props, passwordHash, mustChangePassword: false, passwordChangedAt: now });
   }
 
-  /** Authorization rule: doctors see every patient, a patient only their own record. */
   canAccessPatient(patientId: string): boolean {
-    return this.props.role === 'doctor' || this.props.patientId === patientId;
+    return canAccessPatient(this.props, patientId);
   }
 
   get id() {
