@@ -1,0 +1,83 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import type { LabsSummary, Patient } from '@clinic/api-client';
+import { api } from '../../src/lib/api';
+import { PATIENT_ID } from '../../src/lib/dev-patient';
+import { LAB_LABELS } from '../../src/lib/labs';
+import { EgfrCard } from '../../src/components/EgfrCard';
+import { AppText, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
+import { useTheme } from '../../src/theme/useTheme';
+
+export default function HomeScreen() {
+  const { colors } = useTheme();
+  const [patient, setPatient] = useState<Patient | null>(null);
+  const [summary, setSummary] = useState<LabsSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      // MÜVƏQQƏTİ: tək pasiyent endpoint-i və auth yoxdur, siyahıdan tapırıq.
+      const [patients, sum] = await Promise.all([
+        api.patients.list(),
+        api.labs.summary(PATIENT_ID),
+      ]);
+      setPatient(patients.find((p) => p.id === PATIENT_ID) ?? null);
+      setSummary(sum);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  // Refresh every time the tab gets focus (e.g. after adding a lab).
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const firstName = patient?.fullName.split(' ')[0];
+
+  return (
+    <Screen>
+      <View className="gap-1">
+        <AppText variant="title">{firstName ? `Salam, ${firstName}` : 'Salam'}</AppText>
+        <AppText variant="caption">Bugünkü vəziyyətin</AppText>
+      </View>
+
+      {error && <ErrorBanner message={error} />}
+      {!summary && !error && <ActivityIndicator color={colors.primary} />}
+
+      {summary && (
+        <>
+          <EgfrCard egfr={summary.egfr} />
+
+          <AppText variant="heading" className="mt-2">
+            Son analizlər
+          </AppText>
+          {summary.latest.length === 0 ? (
+            <AppText variant="caption">Hələ analiz yoxdur</AppText>
+          ) : (
+            <Card className="gap-3">
+              {summary.latest.map((r) => (
+                <View key={r.id} className="flex-row items-center justify-between">
+                  <AppText>{LAB_LABELS[r.type]}</AppText>
+                  <AppText className="font-semibold">
+                    {r.value} <AppText variant="caption">{r.unit}</AppText>
+                  </AppText>
+                </View>
+              ))}
+            </Card>
+          )}
+
+          <Button
+            title="Analiz əlavə et"
+            variant="secondary"
+            onPress={() => router.navigate('/labs')}
+          />
+        </>
+      )}
+    </Screen>
+  );
+}
