@@ -175,7 +175,7 @@ export default function LabsScreen() {
 
         <Pressable
           style={[styles.button, submitting && styles.buttonDisabled]}
-          onPress={onSubmit}
+          onPress={() => void onSubmit()}
           disabled={submitting}
         >
           <Text style={styles.buttonText}>{submitting ? 'Göndərilir...' : 'Əlavə et'}</Text>
