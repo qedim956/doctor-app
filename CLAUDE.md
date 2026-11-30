@@ -62,7 +62,7 @@ pnpm --filter @clinic/domain build && pnpm --filter @clinic/api-client build
 
 pnpm dev          # API :3000 + panel :3001
 pnpm dev:mobile   # Expo
-pnpm check        # lint + test + build (same as CI and pre-push)
+pnpm check        # lint + typecheck (mobile) + test + build (same as CI and pre-push)
 curl http://localhost:3000/patients
 ```
 
