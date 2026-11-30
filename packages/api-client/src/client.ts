@@ -1,10 +1,17 @@
 import type {
+  CreateFluidIntakeInput,
   CreateLabInput,
   CreatePatientInput,
   LabType,
 } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
-import type { LabResult, LabsSummary, Patient } from "./types.js";
+import type {
+  FluidIntake,
+  FluidsToday,
+  LabResult,
+  LabsSummary,
+  Patient,
+} from "./types.js";
 
 export function createApiClient(baseUrl: string) {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -64,6 +71,16 @@ export function createApiClient(baseUrl: string) {
         }),
       summary: (patientId: string, init?: RequestInit) =>
         request<LabsSummary>(`/patients/${patientId}/labs/summary`, init),
+    },
+    fluids: {
+      /** Omit `consumedAt` for "I just drank": the server uses its own clock. */
+      add: (patientId: string, input: CreateFluidIntakeInput) =>
+        request<FluidIntake>(`/patients/${patientId}/fluids`, {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
+      today: (patientId: string, init?: RequestInit) =>
+        request<FluidsToday>(`/patients/${patientId}/fluids/today`, init),
     },
   };
 }

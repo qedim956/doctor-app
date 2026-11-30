@@ -21,7 +21,7 @@ export class LabsService {
   ) {
     await this.patients.get(patientId); // yoxdursa NotFoundError → 404
 
-    const result = LabResult.create({ ...input, patientId });
+    const result = LabResult.create({ ...input, patientId }, new Date());
     await this.repo.save(result);
     return result;
   }
