@@ -27,6 +27,22 @@ export type Egfr = {
   takenAt: string; // JSON-da tarix string gəlir
 };
 
+export type AuthUser = {
+  id: string;
+  email: string;
+  role: 'doctor' | 'patient';
+  patientId: string | null;
+  mustChangePassword: boolean;
+  createdAt: string;
+  passwordChangedAt: string;
+};
+
+export type AuthTokens = { accessToken: string; refreshToken: string };
+
+export type Session = AuthTokens & { user: AuthUser };
+
+export type PatientAccount = { user: AuthUser; temporaryPassword: string };
+
 export type FluidIntake = {
   id: string;
   patientId: string;
