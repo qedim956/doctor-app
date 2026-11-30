@@ -2,11 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
-import type { LabResult, LabsSummary } from '@clinic/api-client';
+import type { LabResult } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { LAB_LABELS } from '../../src/lib/labs';
-import { EgfrCard } from '../../src/components/EgfrCard';
 import {
   AppText,
   Button,
@@ -33,19 +32,13 @@ export default function LabsScreen() {
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [results, setResults] = useState<LabResult[] | null>(null);
-  const [summary, setSummary] = useState<LabsSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [list, sum] = await Promise.all([
-        api.labs.list(patientId),
-        api.labs.summary(patientId),
-      ]);
-      setResults(list);
-      setSummary(sum);
+      setResults(await api.labs.list(patientId));
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e));
@@ -100,11 +93,7 @@ export default function LabsScreen() {
     <Screen>
       {loadError && <ErrorBanner message={loadError} />}
 
-      {summary ? (
-        <EgfrCard egfr={summary.egfr} />
-      ) : (
-        !loadError && <ActivityIndicator color={colors.primary} />
-      )}
+      {!results && !loadError && <ActivityIndicator color={colors.primary} />}
 
       {/* Forma */}
       <Card className="gap-4">

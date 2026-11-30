@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { LabType } from '@clinic/domain';
+import type { LabType, UserRole } from '@clinic/domain';
+import { EGFR_APPROVED_FOR_PATIENTS } from '../domain/clinical-gates.js';
 import { calcAge, calcEgfrCkdEpi2021 } from '@clinic/domain';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { LabResult } from '../domain/lab-result.js';
@@ -31,7 +32,19 @@ export class LabsService {
     return this.repo.listByPatient(patientId, type);
   }
 
-  async summary(patientId: string) {
+  /**
+   * Latest result per lab type + eGFR. Patients don't get eGFR until gate K4 is
+   * approved; doctors get it with `egfrApproved: false`.
+   */
+  async summary(patientId: string, viewer: { role: UserRole }) {
+    const full = await this.computeSummary(patientId);
+    if (viewer.role === 'patient' && !EGFR_APPROVED_FOR_PATIENTS) {
+      return { latest: full.latest, egfr: null, egfrHiddenReason: 'pending_clinical_approval' as const };
+    }
+    return { ...full, egfrApproved: EGFR_APPROVED_FOR_PATIENTS };
+  }
+
+  private async computeSummary(patientId: string) {
     // 1. xəstə: yoxdursa, add()-dəki kimi eyni xəta
     const patient = await this.patients.get(patientId);
     const { birthDate, sex } = patient.toSnapshot();

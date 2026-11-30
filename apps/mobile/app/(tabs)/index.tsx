@@ -6,7 +6,6 @@ import { api } from '../../src/lib/api';
 import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
-import { EgfrCard } from '../../src/components/EgfrCard';
 import { AppText, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 
@@ -50,8 +49,6 @@ export default function HomeScreen() {
 
       {summary && (
         <>
-          <EgfrCard egfr={summary.egfr} />
-
           <AppText variant="heading" className="mt-2">
             Son analizlər
           </AppText>

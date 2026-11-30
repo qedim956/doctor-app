@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { LabsService } from '../application/labs.service.js';
-import { OwnPatient } from '../../../common/auth/decorators.js';
+import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import {
   type CreateLabInput,
@@ -45,7 +45,7 @@ export class LabsController {
   }
 
   @Get('summary')
-  summary(@Param('patientId', ParseUUIDPipe) patientId: string) {
-    return this.labs.summary(patientId);
+  summary(@Param('patientId', ParseUUIDPipe) patientId: string, @CurrentUser() user: AuthUser) {
+    return this.labs.summary(patientId, user);
   }
 }

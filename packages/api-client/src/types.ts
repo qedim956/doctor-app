@@ -59,5 +59,10 @@ export type FluidsToday = {
 
 export type LabsSummary = {
   latest: LabResult[];
+  /** null for patients until clinical gate K4 is approved (see egfrHiddenReason). */
   egfr: Egfr | null;
+  /** Patients only: why eGFR is not included. */
+  egfrHiddenReason?: 'pending_clinical_approval';
+  /** Doctors only: false while the formula awaits the nephrologist's approval (K4). */
+  egfrApproved?: boolean;
 };
