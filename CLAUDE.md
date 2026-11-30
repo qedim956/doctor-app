@@ -48,8 +48,8 @@ The project is developed on two machines: Intel iMac (macOS 13, zsh) and Windows
 
 ## Env files (gitignored; copy from `.env.example`)
 
-- `.env` (root): `DATABASE_URL`, read by API and `drizzle.config.ts` via `process.loadEnvFile('../../.env')`.
-- `apps/mobile/.env.local`: `EXPO_PUBLIC_API_URL` (machine's Wi-Fi IP, not localhost), `EXPO_PUBLIC_DEV_PATIENT_ID` (temporary until auth). Expo reads only its own project dir.
+- `.env` (root): `DATABASE_URL`, `JWT_SECRET`, `RESET_CODE_PEPPER` (each secret ≥ 32 chars, generate per machine), read by API and `drizzle.config.ts` via `process.loadEnvFile('../../.env')`.
+- `apps/mobile/.env.local`: `EXPO_PUBLIC_API_URL` (machine's Wi-Fi IP, not localhost). Expo reads only its own project dir.
 - `apps/doctor-panel/.env.local`: `API_URL`, `NEXT_PUBLIC_API_URL`.
 
 ## Commands

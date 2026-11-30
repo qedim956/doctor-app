@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
 import type { FluidsToday } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
-import { PATIENT_ID } from '../../src/lib/dev-patient';
+import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
 import {
   AppText,
@@ -26,6 +26,7 @@ function timeOf(iso: string) {
 }
 
 export default function FluidsScreen() {
+  const patientId = usePatientId();
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -35,12 +36,12 @@ export default function FluidsScreen() {
 
   const load = useCallback(async () => {
     try {
-      setToday(await api.fluids.today(PATIENT_ID));
+      setToday(await api.fluids.today(patientId));
       setLoadError(null);
     } catch (e) {
       setLoadError(errorMessage(e));
     }
-  }, []);
+  }, [patientId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +60,7 @@ export default function FluidsScreen() {
 
     setSubmitting(source);
     try {
-      await api.fluids.add(PATIENT_ID, parsed.data);
+      await api.fluids.add(patientId, parsed.data);
       if (source === 'custom') setCustomAmount('');
       await load();
     } catch (e) {
