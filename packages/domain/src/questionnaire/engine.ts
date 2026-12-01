@@ -174,7 +174,14 @@ export function activeProfiles(schema: QuestionnaireSchema, answers: Answers, kn
   return [...active];
 }
 
-export type VisiblePage = { moduleKey: string; moduleTitle: string; title?: string; fields: Field[] };
+export type VisiblePage = {
+  moduleKey: string;
+  moduleTitle: string;
+  title?: string;
+  /** Stable position in the definition (module order, page order): survives pages hiding. */
+  position: { module: number; page: number };
+  fields: Field[];
+};
 
 /**
  * Pages the patient must see now, in order. Hidden: modules/fields whose condition is
@@ -185,15 +192,17 @@ export function visiblePages(schema: QuestionnaireSchema, answers: Answers, know
   const fields = new Map(schema.fields.map((f) => [f.key, f]));
   const pages: VisiblePage[] = [];
 
-  for (const m of schema.modules) {
+  for (const [mi, m] of schema.modules.entries()) {
     if (m.when && !evaluate(m.when, answers, known, profiles)) continue;
-    for (const p of m.pages) {
+    for (const [pi, p] of m.pages.entries()) {
       const visible = p.fields
         .map((fk) => fields.get(fk))
         .filter((f): f is Field => f !== undefined)
         .filter((f) => !(f.kind === 'lab' && known[f.key]))
         .filter((f) => !f.when || evaluate(f.when, answers, known, profiles));
-      if (visible.length > 0) pages.push({ moduleKey: m.key, moduleTitle: m.title, title: p.title, fields: visible });
+      if (visible.length > 0) {
+        pages.push({ moduleKey: m.key, moduleTitle: m.title, title: p.title, position: { module: mi, page: pi }, fields: visible });
+      }
     }
   }
   return pages;

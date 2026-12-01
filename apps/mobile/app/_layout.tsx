@@ -42,6 +42,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn && !mustChange}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="questionnaire" options={{ headerShown: true, title: 'Anket' }} />
       </Stack.Protected>
       <Stack.Protected guard={mustChange}>
         <Stack.Screen name="change-password" />

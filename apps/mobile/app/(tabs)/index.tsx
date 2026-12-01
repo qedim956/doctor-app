@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import type { LabsSummary, Patient } from '@clinic/api-client';
+import { ApiError, type LabsSummary, type Patient, type QuestionnaireState } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
+import { INTAKE_KEY } from '../../src/lib/questionnaire';
 import { AppText, Badge, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 
@@ -15,6 +16,7 @@ export default function HomeScreen() {
   const patientId = usePatientId();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [summary, setSummary] = useState<LabsSummary | null>(null);
+  const [intake, setIntake] = useState<QuestionnaireState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -22,6 +24,13 @@ export default function HomeScreen() {
       const [me, sum] = await Promise.all([api.patients.get(patientId), api.labs.summary(patientId)]);
       setPatient(me);
       setSummary(sum);
+      // No servable questionnaire (404) → no card; other errors are shown.
+      setIntake(
+        await api.questionnaires.get(patientId, INTAKE_KEY).catch((e: unknown) => {
+          if (e instanceof ApiError && e.status === 404) return null;
+          throw e;
+        }),
+      );
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -46,6 +55,24 @@ export default function HomeScreen() {
 
       {error && <ErrorBanner message={error} />}
       {!summary && !error && <ActivityIndicator color={colors.primary} />}
+
+      {intake && (
+        <Card tone="primary" className="gap-3">
+          <AppText variant="heading">{intake.version.title}</AppText>
+          <AppText variant="caption">
+            {intake.progress.complete
+              ? 'Tamamlanıb. Cavabları dəyişə bilərsiniz.'
+              : `${intake.progress.answered} / ${intake.progress.total} sual cavablandırılıb`}
+          </AppText>
+          {intake.progress.stops.map((s) => (
+            <AppText key={s.key}>{s.message}</AppText>
+          ))}
+          <Button
+            title={intake.progress.answered === 0 ? 'Başla' : intake.progress.complete ? 'Bax' : 'Davam et'}
+            onPress={() => router.push('/questionnaire')}
+          />
+        </Card>
+      )}
 
       {summary && (
         <>

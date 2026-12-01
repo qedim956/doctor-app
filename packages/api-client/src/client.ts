@@ -7,6 +7,7 @@ import type {
   LabType,
   LoginInput,
   ResetPasswordInput,
+  SaveAnswersInput,
 } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
@@ -18,6 +19,7 @@ import type {
   LabsSummary,
   Patient,
   PatientAccount,
+  QuestionnaireState,
   Session,
 } from "./types.js";
 
@@ -195,6 +197,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Undo an entry: it stays in the history but stops counting. Idempotent. */
       void: (patientId: string, intakeId: string) =>
         request<void>(`/patients/${patientId}/fluids/${intakeId}/void`, { method: 'POST' }),
+    },
+    questionnaires: {
+      /** 404 when no version the server may serve exists (drafts only in development). */
+      get: (patientId: string, key: string, init?: RequestInit) =>
+        request<QuestionnaireState>(`/patients/${patientId}/questionnaires/${key}`, init),
+      /** Draft save of some answers. 409 QUESTIONNAIRE_VERSION_CHANGED → reload. */
+      save: (patientId: string, key: string, input: SaveAnswersInput) =>
+        request<QuestionnaireState>(`/patients/${patientId}/questionnaires/${key}/answers`, post(input)),
     },
   };
 }

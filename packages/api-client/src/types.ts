@@ -1,4 +1,12 @@
-import type { LabFreshness, LabType } from "@clinic/domain";
+import type {
+  Answers,
+  KnownValues,
+  LabFreshness,
+  LabType,
+  Progress,
+  QuestionnaireSchema,
+  VisiblePage,
+} from "@clinic/domain";
 
 export type Patient = {
   id: string;
@@ -70,4 +78,23 @@ export type LabsSummary = {
   egfrHiddenReason?: 'pending_clinical_approval';
   /** Doctors only: false while the formula awaits the nephrologist's approval (K4). */
   egfrApproved?: boolean;
+};
+/** GET/POST /patients/:id/questionnaires/:key */
+export type QuestionnaireState = {
+  version: {
+    id: string;
+    key: string;
+    version: number;
+    title: string;
+    /** `draft`: content not clinically approved yet; the app must say so. */
+    status: "draft" | "approved";
+    source: string;
+  };
+  definition: QuestionnaireSchema;
+  /** Current answer per field. */
+  answers: Answers;
+  /** Not asked: from the patient record (sex, age) and fresh labs. */
+  known: KnownValues;
+  pages: VisiblePage[];
+  progress: Progress;
 };
