@@ -5,6 +5,7 @@ import { createClinicalNoteSchema } from '@clinic/domain';
 import {
   ApiError,
   type ClinicalNote,
+  type FluidTarget,
   type FluidsToday,
   type LabResult,
   type Patient,
@@ -17,12 +18,14 @@ import { LAB_LABELS } from '../../src/lib/labs';
 import { INTAKE_KEY } from '../../src/lib/questionnaire';
 import { AppText, Badge, Button, Card, ErrorBanner, NoticeBanner, Screen, TextField } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
+import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 
 type Data = {
   patient: Patient;
   intake: QuestionnaireState | null;
   labs: LabResult[];
   fluids: FluidsToday;
+  fluidTarget: FluidTarget;
   notes: ClinicalNote[];
 };
 
@@ -43,7 +46,7 @@ export default function PatientDetailScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [patient, intake, labs, fluids, notes] = await Promise.all([
+      const [patient, intake, labs, fluids, notes, fluidTarget] = await Promise.all([
         api.patients.get(id),
         api.questionnaires.get(id, INTAKE_KEY).catch((e: unknown) => {
           if (e instanceof ApiError && e.status === 404) return null; // no questionnaire served
@@ -52,8 +55,9 @@ export default function PatientDetailScreen() {
         api.labs.list(id),
         api.fluids.today(id),
         api.notes.list(id),
+        api.nutrition.fluidTarget(id),
       ]);
-      setData({ patient, intake, labs, fluids, notes });
+      setData({ patient, intake, labs, fluids, notes, fluidTarget });
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -105,7 +109,7 @@ export default function PatientDetailScreen() {
     );
   }
 
-  const { patient, intake, labs, fluids, notes } = data;
+  const { patient, intake, labs, fluids, notes, fluidTarget } = data;
   const profileTitles = intake
     ? intake.progress.profiles.map((p) => intake.definition.profiles.find((x) => x.key === p)?.title ?? p)
     : [];
@@ -196,10 +200,12 @@ export default function PatientDetailScreen() {
 
       {/* Fluids */}
       <AppText variant="heading">Maye (bu gün)</AppText>
+      <FluidTargetCard target={fluidTarget} totalMl={fluids.totalMl} />
       <Card>
         <AppText>
           {fluids.totalMl} ml · {fluids.entries.length} qeyd
         </AppText>
+        {fluidTarget.target && <AppText variant="caption">Qayda: {fluidTarget.target.ruleId} · {fluidTarget.target.source.section}</AppText>}
       </Card>
 
       {/* Notes */}

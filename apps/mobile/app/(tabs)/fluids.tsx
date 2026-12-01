@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
-import type { FluidsToday } from '@clinic/api-client';
+import type { FluidTarget, FluidsToday } from '@clinic/api-client';
+import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
@@ -29,6 +30,7 @@ export default function FluidsScreen() {
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
+  const [target, setTarget] = useState<FluidTarget | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<number | 'custom' | null>(null);
@@ -36,7 +38,9 @@ export default function FluidsScreen() {
 
   const load = useCallback(async () => {
     try {
-      setToday(await api.fluids.today(patientId));
+      const [t, goal] = await Promise.all([api.fluids.today(patientId), api.nutrition.fluidTarget(patientId)]);
+      setToday(t);
+      setTarget(goal);
       setLoadError(null);
     } catch (e) {
       setLoadError(errorMessage(e));
@@ -108,6 +112,7 @@ export default function FluidsScreen() {
   return (
     <Screen>
       {loadError && <ErrorBanner message={loadError} />}
+      {today && target && <FluidTargetCard target={target} totalMl={today.totalMl} />}
 
       <Card tone="primary">
         <AppText variant="label">Bu gün içdiyin maye</AppText>

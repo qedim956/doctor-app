@@ -22,6 +22,7 @@ import type {
   ClinicalNote,
   DoctorProfile,
   DoctorSummary,
+  FluidTarget,
   IncomingLinkRequest,
   LinkRequest,
   FluidIntake,
@@ -243,6 +244,11 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       list: (init?: RequestInit) => request<IncomingLinkRequest[]>("/doctor/requests", init),
       accept: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/accept`, { method: "POST" }),
       decline: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/decline`, { method: "POST" }),
+    },
+    nutrition: {
+      /** Daily fluid target from the versioned rules, with its source. */
+      fluidTarget: (patientId: string, init?: RequestInit) =>
+        request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-target`, init),
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */

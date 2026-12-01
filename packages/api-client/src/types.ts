@@ -1,5 +1,8 @@
 import type {
   Answers,
+  FluidTargetKind,
+  FluidTargetStatus,
+  RuleSource,
   CareTeamStatus,
   DoctorApprovalStatus,
   LinkRequestStatus,
@@ -164,4 +167,16 @@ export type ClinicalNote = {
   createdAt: string;
   /** fullName is null if the author has no profile. */
   author: { id: string; fullName: string | null };
+};
+
+/** GET /patients/:id/nutrition/fluid-target */
+export type FluidTarget = {
+  status: FluidTargetStatus;
+  /** Only when status is `ready`. */
+  target: { kind: FluidTargetKind; ml: number; ruleId: string; source: RuleSource } | null;
+  relevantProfiles: string[];
+  inputs: { questionnaireVersion: number; profiles: string[] } | null;
+  ruleset: { key: string; version: number; status: "draft" | "approved" };
+  engineVersion: number;
+  calculatedAt: string;
 };

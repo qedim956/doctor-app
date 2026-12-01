@@ -123,7 +123,7 @@ Pin dependency versions. Do not add a library without a clear need and say why.
 /packages
   /domain           # @clinic/domain: framework-free Zod schemas, domain types, pure functions
   /api-client       # @clinic/api-client: createApiClient(baseUrl), shared by mobile and panel
-/apps/api/content   # versioned clinical content as data (e.g. questionnaires/intake.v1.json)
+/apps/api/content   # versioned clinical content as data (e.g. questionnaires/intake.v3.json)
 (planned) /docs     # architecture, clinical, api, security, testing, adr
 ```
 
@@ -489,7 +489,7 @@ pnpm dev:mobile   # Expo
 pnpm check        # lint + typecheck + test + build (same as CI and pre-push)
 pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
 pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
-pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v1.json
+pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v3.json
 ```
 
 ### Completion report (every task)
@@ -504,7 +504,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 | Code | Decision | Used in |
 |---|---|---|
-| K2 | Questionnaire content: questions, options, allergen list, medication list (ATC), stone types | `apps/api/content/questionnaires/intake.v1.json` |
+| K2 | Questionnaire content: questions, options, allergen list, medication list (ATC), stone types | `apps/api/content/questionnaires/intake.v3.json` |
 | K2a | Stop/exclusion texts and thresholds (age limit, pregnancy, lactation, "abnormal kidney test → DKD") | intake stops |
 | K2b | Diagnosis options and the "not sure" path. **Decided 2026-12-01:** multiple diagnoses, glomerulonephritis is its own pathway, no combination counts as conflicting (only "none" is exclusive) | intake `dx.*` |
 | K3 | Lab freshness windows. **Decided 2026-12-01:** max 3 months for every current type; a new type needs its own value | `packages/domain/src/lab-dates.ts` |
@@ -523,7 +523,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 ## 26. Implementation status vs this spec
 
-Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire; lab source/verification/reference range; self-registration in the app (patient or doctor; doctors pending until approved via CLI); patient chooses a doctor, doctor accepts in the app or panel (consent); doctor area in the mobile app with a patient detail screen (questionnaire answers, labs + verify, today's fluids, clinical notes visible to linked doctors only). The web panel is kept as a fallback.
+Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire; lab source/verification/reference range; self-registration in the app (patient or doctor; doctors pending until approved via CLI); patient chooses a doctor, doctor accepts in the app or panel (consent); doctor area in the mobile app with a patient detail screen (questionnaire answers, labs + verify, today's fluids, clinical notes visible to linked doctors only); 14 lab types; approximate lab answers in the questionnaire (intake v3); fluid rules engine (`apps/api/content/rules/fluid.v1.json`, draft) with a per-patient daily target and its source — only the kidney stone rule (EAU 2026) so far. The web panel is kept as a fallback.
 
 Known gaps (fix in this order unless decided otherwise):
 1. ~~Lab freshness~~ — done 2026-12-01: per-type windows, 3 months each (K3 decided).
