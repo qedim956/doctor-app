@@ -1,6 +1,15 @@
 export const LAB_TYPES = ['creatinine', 'potassium', 'phosphorus', 'albumin'] as const;
 export type LabType = (typeof LAB_TYPES)[number];
 
+/**
+ * Who entered a lab result (CLAUDE.md §6). Set by the server from the user's role, never
+ * by the client. `imported_report` is reserved for report import (OCR, P2).
+ */
+export const LAB_SOURCES = ['manual_entry', 'clinician_entry', 'imported_report'] as const;
+export type LabSource = (typeof LAB_SOURCES)[number];
+
+export type LabVerificationStatus = 'verified' | 'unverified';
+
 type UnitConfig = {
   canonical: string;                  // standart vahid (DB-də hesablama üçün)
   factors: Record<string, number>;    // vahid → standarta vurma əmsalı

@@ -187,6 +187,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<LabResult>(`/patients/${patientId}/labs`, post(input)),
       summary: (patientId: string, init?: RequestInit) =>
         request<LabsSummary>(`/patients/${patientId}/labs/summary`, init),
+      /** Doctor only. Idempotent. */
+      verify: (patientId: string, labId: string) =>
+        request<LabResult>(`/patients/${patientId}/labs/${labId}/verify`, { method: "POST" }),
     },
     fluids: {
       /** Omit `consumedAt` for "I just drank": the server uses its own clock. */

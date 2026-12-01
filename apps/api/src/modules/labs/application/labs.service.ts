@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { LabType, UserRole } from '@clinic/domain';
 import { EGFR_APPROVED_FOR_PATIENTS } from '../domain/clinical-gates.js';
 import { calcAge, calcEgfrCkdEpi2021, LAB_FRESHNESS_MONTHS, type LabFreshness } from '@clinic/domain';
+import { NotFoundError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { LabResult } from '../domain/lab-result.js';
 import {
@@ -24,16 +25,38 @@ export class LabsService {
     this.windows = windows ?? LAB_FRESHNESS_MONTHS;
   }
 
+  /**
+   * Store a new result. The source comes from the role of the user who entered it
+   * (CLAUDE.md §6); a doctor's entry is verified by that doctor at once.
+   */
   async add(
     patientId: string,
-    input: { type: LabType; value: number; unit: string; takenAt: Date },
+    input: { type: LabType; value: number; unit: string; takenAt: Date; referenceLow?: number; referenceHigh?: number },
+    actor: { userId: string; role: UserRole },
     now: Date,
   ) {
     await this.patients.get(patientId); // yoxdursa NotFoundError → 404
-
-    const result = LabResult.create({ ...input, patientId }, now);
+    const result = LabResult.create(
+      {
+        ...input,
+        patientId,
+        source: actor.role === 'doctor' ? 'clinician_entry' : 'manual_entry',
+        enteredBy: actor.userId,
+      },
+      now,
+    );
     await this.repo.save(result);
     return result.toView(now, this.windows); // old labs are accepted; the client shows freshness
+  }
+
+  /** A doctor confirms a result. Idempotent: a verified result stays as it was. */
+  async verify(patientId: string, labResultId: string, doctorUserId: string, now: Date) {
+    const result = await this.repo.findById(labResultId);
+    if (!result || result.patientId !== patientId) throw new NotFoundError('Analiz tapılmadı');
+    const verification = result.verify(doctorUserId, now);
+    if (!verification) return result.toView(now, this.windows);
+    await this.repo.saveVerification(verification);
+    return LabResult.restore(result.toSnapshot(), verification).toView(now, this.windows);
   }
 
   async list(patientId: string, now: Date, type?: LabType) {

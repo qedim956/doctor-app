@@ -2,7 +2,9 @@ import type {
   Answers,
   KnownValues,
   LabFreshness,
+  LabSource,
   LabType,
+  LabVerificationStatus,
   Progress,
   QuestionnaireSchema,
   VisiblePage,
@@ -25,6 +27,15 @@ export type LabResult = {
   canonicalValue: number;
   canonicalUnit: string;
   takenAt: string;
+  /** Reference range from the report, in `unit`. null = not supplied. */
+  referenceLow: number | null;
+  referenceHigh: number | null;
+  /** Set by the server from who entered it. */
+  source: LabSource;
+  enteredBy: string | null;
+  verificationStatus: LabVerificationStatus;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
   createdAt: string;
   /** Per lab type (CLAUDE.md §6, gate K3). `unknown` until the window is approved; only `fresh` is current. */
   freshness: LabFreshness;

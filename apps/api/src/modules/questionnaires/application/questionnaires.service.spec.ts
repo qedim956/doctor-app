@@ -3,6 +3,7 @@ import { DomainError, NotFoundError } from '../../../common/errors.js';
 import { LabsService } from '../../labs/application/labs.service.js';
 import { LabResult } from '../../labs/domain/lab-result.js';
 import type { LabResultRepository } from '../../labs/domain/lab-result.repository.js';
+import { InMemoryLabResultRepository } from '../../labs/infrastructure/in-memory-lab-result.repository.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { InMemoryPatientRepository } from '../../patients/infrastructure/in-memory-patient.repository.js';
 import {
@@ -27,11 +28,7 @@ async function setup(options: { allowDraft?: boolean; labs?: Array<{ type: 'crea
   const labResults = (options.labs ?? []).map((l) =>
     LabResult.create({ patientId: patient.id, type: l.type, value: 1.2, unit: l.type === 'creatinine' ? 'mg/dL' : 'mmol/L', takenAt: new Date(l.takenAt) }, NOW),
   );
-  const labRepo: LabResultRepository = {
-    save: async () => {},
-    listByPatient: async () => labResults,
-    latestByPatient: async () => labResults,
-  };
+  const labRepo: LabResultRepository = new InMemoryLabResultRepository(labResults);
   const answers = new InMemoryQuestionnaireAnswerRepository();
   const service = new QuestionnairesService(
     new InMemoryQuestionnaireVersionRepository(),

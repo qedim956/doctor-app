@@ -1,43 +1,61 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, desc } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
+import type { LabType } from '@clinic/domain';
 import { type Db, DB } from '../../../db/db.module.js';
-import { LabResult } from '../domain/lab-result.js';
-import { LabResultRepository } from '../domain/lab-result.repository.js';
-import { LabType } from '@clinic/domain';
+import { LabResult, type LabVerification } from '../domain/lab-result.js';
+import type { LabResultRepository } from '../domain/lab-result.repository.js';
+import { labResultVerificationsTable } from './lab-result-verifications.table.js';
 import { labResultsTable } from './lab-results.table.js';
+
+type Row = { result: typeof labResultsTable.$inferSelect; verification: LabVerification | null };
+
+const toEntity = (r: Row) => LabResult.restore(r.result, r.verification);
 
 @Injectable()
 export class DrizzleLabResultRepository implements LabResultRepository {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async save(result: LabResult): Promise<void> {
-    await this.db.insert(labResultsTable).values(result.toSnapshot());
+    await this.db.transaction(async (tx) => {
+      await tx.insert(labResultsTable).values(result.toSnapshot());
+      if (result.verification) await tx.insert(labResultVerificationsTable).values(result.verification);
+    });
+  }
+
+  async findById(id: string): Promise<LabResult | null> {
+    const [row] = await this.select().where(eq(labResultsTable.id, id)).limit(1);
+    return row ? toEntity(row) : null;
+  }
+
+  async saveVerification(verification: LabVerification): Promise<void> {
+    await this.db.insert(labResultVerificationsTable).values(verification).onConflictDoNothing();
   }
 
   async listByPatient(patientId: string, type?: LabType): Promise<LabResult[]> {
-    const rows = await this.db
-      .select()
-      .from(labResultsTable)
-      .where(
-        and(
-          eq(labResultsTable.patientId, patientId),
-          type ? eq(labResultsTable.type, type) : undefined,
-        ),
-      )
+    const rows = await this.select()
+      .where(and(eq(labResultsTable.patientId, patientId), type ? eq(labResultsTable.type, type) : undefined))
       .orderBy(desc(labResultsTable.takenAt), desc(labResultsTable.createdAt));
-    return rows.map((row) => LabResult.restore(row));
+    return rows.map(toEntity);
   }
 
   async latestByPatient(patientId: string): Promise<LabResult[]> {
     const rows = await this.db
-      .selectDistinctOn([labResultsTable.type])
+      .selectDistinctOn([labResultsTable.type], {
+        result: labResultsTable,
+        verification: labResultVerificationsTable,
+      })
       .from(labResultsTable)
+      .leftJoin(labResultVerificationsTable, eq(labResultVerificationsTable.labResultId, labResultsTable.id))
       .where(eq(labResultsTable.patientId, patientId))
-      .orderBy(
-        labResultsTable.type,
-        desc(labResultsTable.takenAt),
-        desc(labResultsTable.createdAt),
-      );
-    return rows.map((row) => LabResult.restore(row));
+      .orderBy(labResultsTable.type, desc(labResultsTable.takenAt), desc(labResultsTable.createdAt));
+    return rows.map(toEntity);
+  }
+
+  private select() {
+    return this.db
+      .select({ result: labResultsTable, verification: labResultVerificationsTable })
+      .from(labResultsTable)
+      .leftJoin(labResultVerificationsTable, eq(labResultVerificationsTable.labResultId, labResultsTable.id))
+      .$dynamic();
   }
 }

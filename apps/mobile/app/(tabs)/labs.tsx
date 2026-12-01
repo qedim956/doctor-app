@@ -22,7 +22,7 @@ import { useTheme } from '../../src/theme/useTheme';
 
 const LAB_TYPE_LIST = Object.keys(LAB_LABELS) as LabType[];
 
-type FormValues = { type: LabType; value: string; unit: string; takenAt: string };
+type FormValues = { type: LabType; value: string; unit: string; takenAt: string; referenceLow: string; referenceHigh: string };
 
 function today() {
   const d = new Date();
@@ -59,6 +59,8 @@ export default function LabsScreen() {
       value: '',
       unit: LAB_UNITS.creatinine.canonical,
       takenAt: today(),
+      referenceLow: '',
+      referenceHigh: '',
     },
   });
 
@@ -76,6 +78,9 @@ export default function LabsScreen() {
       value: Number(values.value.replace(',', '.')),
       unit: values.unit,
       takenAt: values.takenAt,
+      // Optional: empty → not supplied (never 0)
+      referenceLow: values.referenceLow.trim() === '' ? undefined : Number(values.referenceLow.replace(',', '.')),
+      referenceHigh: values.referenceHigh.trim() === '' ? undefined : Number(values.referenceHigh.replace(',', '.')),
     });
     if (!parsed.success) {
       setSubmitError(parsed.error.issues.map((i) => i.message).join('\n'));
@@ -88,7 +93,7 @@ export default function LabsScreen() {
       if (created.freshness === 'stale') {
         setNotice('Analiz yadda saxlanıldı, amma köhnədir. Mümkünsə, daha yeni analiz əlavə edin.');
       }
-      reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt });
+      reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt, referenceLow: '', referenceHigh: '' });
       await load();
     } catch (e) {
       setSubmitError(errorMessage(e));
@@ -161,6 +166,30 @@ export default function LabsScreen() {
           )}
         />
 
+        <View className="gap-1.5">
+          <AppText variant="label">Norma (analiz vərəqində yazılıbsa, eyni vahidlə)</AppText>
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="referenceLow"
+                render={({ field: { value, onChange } }) => (
+                  <TextField label="Aşağı hədd" value={value} onChangeText={onChange} keyboardType="decimal-pad" />
+                )}
+              />
+            </View>
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="referenceHigh"
+                render={({ field: { value, onChange } }) => (
+                  <TextField label="Yuxarı hədd" value={value} onChangeText={onChange} keyboardType="decimal-pad" />
+                )}
+              />
+            </View>
+          </View>
+        </View>
+
         {submitError && <ErrorBanner message={submitError} />}
         {notice && <NoticeBanner message={notice} />}
 
@@ -183,6 +212,12 @@ export default function LabsScreen() {
           <View className="gap-0.5">
             <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
             <AppText variant="caption">{r.takenAt.slice(0, 10)}</AppText>
+            {(r.referenceLow !== null || r.referenceHigh !== null) && (
+              <AppText variant="caption">
+                Norma: {r.referenceLow ?? '…'} – {r.referenceHigh ?? '…'} {r.unit}
+              </AppText>
+            )}
+            {r.verificationStatus === 'verified' && <AppText variant="caption">Həkim təsdiqləyib ✓</AppText>}
             {r.freshness === 'stale' && <Badge label="Köhnə" />}
           </View>
           <View className="items-end">
