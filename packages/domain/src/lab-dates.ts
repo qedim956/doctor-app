@@ -1,7 +1,31 @@
 import { localDateOf } from './day.js';
+import type { LabType } from './labs.js';
 
-/** Product rule (user decision 2026-11-30): a new lab may be at most 3 months old. Not clinical. */
-export const LAB_MAX_AGE_MONTHS = 3;
+/**
+ * Freshness window per lab type, in calendar months (CLAUDE.md §6: kept per parameter).
+ * Gate K3, product owner decision 2026-12-01: "a lab is current for at most 3 months",
+ * applied to every type. A new lab type must get its own explicit value; `null` → `unknown`.
+ */
+export const LAB_FRESHNESS_MONTHS: Record<LabType, number | null> = {
+  creatinine: 3,
+  potassium: 3,
+  phosphorus: 3,
+  albumin: 3,
+  urea: 3,
+  sodium: 3,
+  calcium: 3,
+  bicarbonate: 3,
+  hemoglobin: 3,
+  hba1c: 3,
+  fasting_glucose: 3,
+  uacr: 3,
+  uric_acid: 3,
+  pth: 3,
+};
+
+/** `unknown` is not `fresh`: callers must not treat it as current data. */
+export const LAB_FRESHNESS = ['fresh', 'stale', 'unknown'] as const;
+export type LabFreshness = (typeof LAB_FRESHNESS)[number];
 
 /**
  * 'YYYY-MM-DD' minus `months` calendar months. If the target month is shorter,
@@ -22,10 +46,17 @@ export function subtractMonths(date: string, months: number): string {
 }
 
 /**
- * Allowed `takenAt` dates for a new lab, inclusive, as local dates in `timeZone`:
- * from today − LAB_MAX_AGE_MONTHS up to today.
+ * Freshness of a lab taken on `takenOn` ('YYYY-MM-DD') on the local date of `now`.
+ * The boundary day (exactly `months` ago) still counts as fresh.
  */
-export function labDateWindow(now: Date, timeZone: string): { earliest: string; latest: string } {
-  const today = localDateOf(now, timeZone);
-  return { earliest: subtractMonths(today, LAB_MAX_AGE_MONTHS), latest: today };
+export function labFreshness(
+  type: LabType,
+  takenOn: string,
+  now: Date,
+  timeZone: string,
+  windows: Record<LabType, number | null> = LAB_FRESHNESS_MONTHS,
+): LabFreshness {
+  const months = windows[type];
+  if (months === null) return 'unknown';
+  return takenOn < subtractMonths(localDateOf(now, timeZone), months) ? 'stale' : 'fresh';
 }

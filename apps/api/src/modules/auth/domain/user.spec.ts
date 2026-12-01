@@ -4,7 +4,6 @@ import { User } from './user.js';
 const NOW = new Date('2026-11-30T10:00:00.000Z');
 const LATER = new Date('2026-12-01T10:00:00.000Z');
 const PATIENT_ID = '737a2711-a82e-4414-ae6c-abfcc1f95d44';
-const OTHER_PATIENT_ID = '11111111-1111-1111-1111-111111111111';
 
 const patientAccount = () =>
   User.createPatientAccount(
@@ -53,20 +52,6 @@ describe('User.withNewPassword', () => {
     });
     expect(original.mustChangePassword).toBe(true);
     expect(original.passwordHash).toBe('temp-hash');
-  });
-});
-
-describe('User.canAccessPatient', () => {
-  it('lets a doctor access any patient', () => {
-    const doctor = User.createDoctor({ email: 'hekim@klinika.az', passwordHash: 'hash' }, NOW);
-    expect(doctor.canAccessPatient(PATIENT_ID)).toBe(true);
-    expect(doctor.canAccessPatient(OTHER_PATIENT_ID)).toBe(true);
-  });
-
-  it('lets a patient access only their own record', () => {
-    const patient = patientAccount();
-    expect(patient.canAccessPatient(PATIENT_ID)).toBe(true);
-    expect(patient.canAccessPatient(OTHER_PATIENT_ID)).toBe(false);
   });
 });
 

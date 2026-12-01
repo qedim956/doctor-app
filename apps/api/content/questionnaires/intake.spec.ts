@@ -1,0 +1,201 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  type Answer,
+  type Answers,
+  defineQuestionnaire,
+  progress,
+  validateAnswers,
+  visiblePages,
+} from '@clinic/domain';
+
+// Flow tests for the DRAFT intake content: multiple concurrent diagnoses (CLAUDE.md §1.8),
+// out-of-scope profiles stop with a safety state (§2, §7),
+// no irrelevant question and no question asked twice.
+
+const raw: unknown = JSON.parse(
+  readFileSync(fileURLToPath(new URL('./intake.v4.json', import.meta.url)), 'utf8'),
+);
+const { schema, warnings } = defineQuestionnaire(raw);
+
+const v = (value: string | number | boolean | string[]): Answer => ({ value });
+const DIAGNOSES = schema.fields.find((f) => f.key === 'dx.conditions');
+const diagnosisValues = DIAGNOSES?.kind === 'multi_choice' ? DIAGNOSES.options.map((o) => o.value) : [];
+const dx = (...values: string[]): Answers => ({ 'dx.conditions': v(values) });
+
+function visibleKeys(answers: Answers, known: Answers) {
+  return visiblePages(schema, answers, known).flatMap((p) => p.fields.map((f) => f.key));
+}
+
+const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
+
+describe('intake v4 (draft) definition', () => {
+  it('is a valid definition and is still a draft (gates K2/K2a/K2b/K20 open)', () => {
+    expect(schema.status).toBe('draft');
+    expect(schema.approvedBy).toBeUndefined();
+  });
+
+  it('warns for every asked field: no rules engine yet, so used_by_rules is empty (§6.1.1)', () => {
+    const asked = schema.fields.filter((f) => f.kind !== 'system');
+    for (const f of asked) expect(warnings).toContain(`field "${f.key}" is not used by any rule (§6.1.1)`);
+  });
+
+  it('asks diagnoses as one multi-choice question (CLAUDE.md §1.8)', () => {
+    expect(DIAGNOSES?.kind).toBe('multi_choice');
+    expect(diagnosisValues).toEqual([
+      'ckd',
+      'hemodialysis',
+      'peritoneal_dialysis',
+      'stones',
+      'glomerular',
+      'transplant',
+      'none',
+      'unsure',
+    ]);
+  });
+
+  it('every stop carries a safety state', () => {
+    for (const st of schema.stops) {
+      expect(['out_of_scope', 'conflicting_data', 'requires_clinician_review', 'blocked']).toContain(st.status);
+    }
+  });
+});
+
+/** Every non-empty subset of the diagnosis options. */
+function subsets(values: string[]): string[][] {
+  const out: string[][] = [];
+  for (let mask = 1; mask < 1 << values.length; mask++) out.push(values.filter((_, i) => mask & (1 << i)));
+  return out;
+}
+
+describe('intake v4: every combination of diabetes × diagnoses', () => {
+  const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
+  const combos = subsets(diagnosisValues);
+
+  for (const sex of ['male', 'female'] as const) {
+    for (const dm of diabetesAnswers) {
+      const label = `${sex}, diabetes=${'value' in dm ? String(dm.value) : 'unknown'}`;
+      it(`${label}: all diagnosis combinations, no question twice, no irrelevant module`, () => {
+        for (const combo of combos) {
+          const answers: Answers = { 'core.has_diabetes': dm, ...dx(...combo), 'dx.kidney_tests': v(true) };
+          const keys = visibleKeys(answers, adult(sex));
+          const at = `dx=${combo.join('+')}`;
+          expect(new Set(keys).size, at).toBe(keys.length);
+
+          const isDiabetic = 'value' in dm && dm.value === true;
+          if (!isDiabetic) expect(keys.filter((k) => k.startsWith('dm.')), at).toEqual([]);
+          if (!combo.includes('stones')) expect(keys.filter((k) => k.startsWith('stones.')), at).toEqual([]);
+          if (!combo.includes('glomerular')) expect(keys.filter((k) => k.startsWith('gn.')), at).toEqual([]);
+          if (!combo.includes('ckd')) expect(keys, at).not.toContain('ckd.stage');
+          if (sex === 'male') expect(keys, at).not.toContain('core.pregnant');
+        }
+      });
+    }
+  }
+});
+
+describe('intake v4: profile matrix', () => {
+  const step1 = (diabetes: boolean): Answers => ({
+    'core.height': v(170),
+    'core.weight': v(70),
+    'core.allergies': { unknown: true },
+    'core.activity': v('moderate'),
+    'core.has_diabetes': v(diabetes),
+  });
+
+  it('non-diabetic kidney stones: core + stones only (+ calcium)', () => {
+    const keys = visibleKeys({ ...step1(false), ...dx('stones') }, adult('male'));
+    expect(keys.filter((k) => !k.startsWith('core.') && !k.startsWith('dx.'))).toEqual([
+      'lab.calcium',
+      'stones.last_episode',
+      'stones.type',
+      'stones.urine_24h',
+      'stones.urine_ph',
+      'stones.urate',
+      'stones.fluid_intake',
+    ]);
+  });
+
+  it('non-diabetic CKD: creatinine and potassium are required', () => {
+    const p = progress(schema, { ...step1(false), ...dx('ckd') }, adult('male'));
+    expect(p.profiles).toEqual(['ckd']);
+    expect(p.requiredMissing).toEqual(['lab.creatinine', 'lab.potassium']);
+  });
+
+  it('glomerulonephritis: proteinuria becomes required, unlike in CKD', () => {
+    const gn = progress(schema, { ...step1(false), ...dx('glomerular') }, adult('female'));
+    const ckd = progress(schema, { ...step1(false), ...dx('ckd') }, adult('female'));
+    expect(gn.requiredMissing).toContain('lab.proteinuria');
+    expect(ckd.requiredMissing).not.toContain('lab.proteinuria');
+  });
+
+  it('a creatinine already in the labs module is not asked', () => {
+    const known = { ...adult('male'), 'lab.creatinine': v(150) };
+    const p = progress(schema, { ...step1(false), ...dx('ckd') }, known);
+    expect(p.requiredMissing).toEqual(['lab.potassium']);
+  });
+
+  it('diabetes without kidney disease: kidney labs appear only after "Böyrək analiziniz var? — Bəli"', () => {
+    const base = { ...step1(true), ...dx('none') };
+    expect(visibleKeys({ ...base, 'dx.kidney_tests': v(false) }, adult('male'))).not.toContain('lab.creatinine');
+    expect(visibleKeys({ ...base, 'dx.kidney_tests': v(true) }, adult('male'))).toContain('lab.creatinine');
+  });
+
+  it('diabetes + CKD = DKD profile; its module is not ready yet, so it stops with a message', () => {
+    const p = progress(schema, { ...step1(true), ...dx('ckd') }, adult('male'));
+    expect(p.profiles).toEqual(['diabetes', 'ckd', 'dkd']);
+    expect(p.stops.map((s) => s.key)).toEqual(['module_not_ready']);
+  });
+
+  it('CKD + kidney stones: both profiles and modules, no question twice (CLAUDE.md §7)', () => {
+    const answers = { ...step1(false), ...dx('ckd', 'stones') };
+    const p = progress(schema, answers, adult('female'));
+    expect(p.profiles).toEqual(['ckd', 'stones']);
+    expect(p.stops).toEqual([]);
+    const keys = visibleKeys(answers, adult('female'));
+    expect(keys).toContain('ckd.stage');
+    expect(keys).toContain('stones.type');
+    expect(keys.filter((k) => k === 'lab.calcium')).toHaveLength(1);
+  });
+
+  it.each([
+    [['transplant'], 'transplant', 'out_of_scope'],
+    [['peritoneal_dialysis'], 'peritoneal_dialysis', 'out_of_scope'],
+    [['unsure'], 'unsure_diagnosis', 'requires_clinician_review'],
+    [['stones', 'transplant'], 'transplant', 'out_of_scope'],
+  ])('%j → stop %s (%s), no plan', (combo, key, status) => {
+    const p = progress(schema, { ...step1(false), ...dx(...combo) }, adult('male'));
+    expect(p.stops).toContainEqual(expect.objectContaining({ key, status }));
+    expect(p.complete).toBe(false);
+  });
+
+  it.each([[['ckd', 'hemodialysis']], [['hemodialysis', 'peritoneal_dialysis']], [['ckd', 'stones', 'glomerular']]])(
+    '%j → no combination is a conflict (K2b, owner 2026-12-01)',
+    (combo) => {
+      const p = progress(schema, { ...step1(true), ...dx(...combo) }, adult('male'));
+      expect(p.stops.map((st) => st.status)).not.toContain('conflicting_data');
+    },
+  );
+
+  it('"Böyrək xəstəliyim yoxdur" cannot be picked with another diagnosis', () => {
+    expect(validateAnswers(schema, dx('none', 'ckd'))).toEqual([
+      { field: 'dx.conditions', message: '"Böyrək xəstəliyim yoxdur" başqa variantla birlikdə seçilə bilməz' },
+    ]);
+    expect(validateAnswers(schema, dx('ckd', 'stones', 'hemodialysis'))).toEqual([]);
+  });
+
+  it('no kidney disease and no diabetes → out_of_scope; with diabetes → no stop', () => {
+    const p = progress(schema, { ...step1(false), ...dx('none') }, adult('male'));
+    expect(p.stops.map((st) => st.key)).toEqual(['no_supported_pathway']);
+    const dm = progress(schema, { ...step1(true), ...dx('none'), 'dx.kidney_tests': v(false) }, adult('male'));
+    expect(dm.stops).toEqual([]);
+    expect(dm.profiles).toEqual(['diabetes']);
+  });
+
+  it('pregnancy, lactation and children → no plan (CLAUDE.md §2)', () => {
+    const answers = { ...step1(false), ...dx('stones') };
+    expect(progress(schema, { ...answers, 'core.pregnant': v(true) }, adult('female')).stops[0]?.key).toBe('pregnancy');
+    expect(progress(schema, { ...answers, 'core.lactating': v(true) }, adult('female')).stops[0]?.key).toBe('lactation');
+    expect(progress(schema, answers, { 'core.sex': v('male'), 'core.age': v(15) }).stops[0]?.key).toBe('child');
+  });
+});

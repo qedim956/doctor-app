@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
-import { canAccessPatient } from './access.js';
 
 type UserProps = {
   id: string;
@@ -61,6 +60,22 @@ export class User {
     });
   }
 
+  /** Patient who signed up in the app with their own password. */
+  static registerPatient(input: { email: string; patientId: string; passwordHash: string }, now: Date): User {
+    assertEmail(input.email);
+    assertHash(input.passwordHash);
+    return new User({
+      id: randomUUID(),
+      email: input.email,
+      passwordHash: input.passwordHash,
+      role: 'patient',
+      patientId: input.patientId,
+      mustChangePassword: false,
+      createdAt: now,
+      passwordChangedAt: now,
+    });
+  }
+
   static restore(props: UserProps): User {
     return new User(props);
   }
@@ -69,10 +84,6 @@ export class User {
   withNewPassword(passwordHash: string, now: Date): User {
     assertHash(passwordHash);
     return new User({ ...this.props, passwordHash, mustChangePassword: false, passwordChangedAt: now });
-  }
-
-  canAccessPatient(patientId: string): boolean {
-    return canAccessPatient(this.props, patientId);
   }
 
   get id() {

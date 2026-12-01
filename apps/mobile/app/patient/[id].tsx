@@ -1,0 +1,234 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { createClinicalNoteSchema } from '@clinic/domain';
+import {
+  ApiError,
+  type ClinicalNote,
+  type FluidTarget,
+  type IdwgMonitor,
+  type FluidsToday,
+  type LabResult,
+  type Patient,
+  type QuestionnaireState,
+} from '@clinic/api-client';
+import { api } from '../../src/lib/api';
+import { formatAnswer } from '../../src/lib/answers';
+import { errorMessage } from '../../src/lib/errors';
+import { LAB_LABELS } from '../../src/lib/labs';
+import { INTAKE_KEY } from '../../src/lib/questionnaire';
+import { AppText, Badge, Button, Card, ErrorBanner, NoticeBanner, Screen, TextField } from '../../src/components/ui';
+import { useTheme } from '../../src/theme/useTheme';
+import { FluidTargetCard } from '../../src/components/FluidTargetCard';
+import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
+import { IdwgList } from '../../src/components/IdwgList';
+
+type Data = {
+  patient: Patient;
+  intake: QuestionnaireState | null;
+  labs: LabResult[];
+  fluids: FluidsToday;
+  fluidTarget: FluidTarget;
+  idwg: IdwgMonitor;
+  notes: ClinicalNote[];
+};
+
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString('az-AZ');
+
+/**
+ * Doctor's view of one patient (CLAUDE.md §13). The API lets a doctor in only with an
+ * accepted link; anything else is 403.
+ */
+export default function PatientDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors } = useTheme();
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [patient, intake, labs, fluids, notes, fluidTarget, idwg] = await Promise.all([
+        api.patients.get(id),
+        api.questionnaires.get(id, INTAKE_KEY).catch((e: unknown) => {
+          if (e instanceof ApiError && e.status === 404) return null; // no questionnaire served
+          throw e;
+        }),
+        api.labs.list(id),
+        api.fluids.today(id),
+        api.notes.list(id),
+        api.nutrition.fluidTarget(id),
+        api.nutrition.idwg(id),
+      ]);
+      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg });
+      setError(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const verify = async (labId: string) => {
+    setBusy(labId);
+    try {
+      await api.labs.verify(id, labId);
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const addNote = async () => {
+    const parsed = createClinicalNoteSchema.safeParse({ text: note });
+    if (!parsed.success) {
+      setNoteError(parsed.error.issues[0]?.message ?? 'Qeyd düzgün deyil');
+      return;
+    }
+    setNoteError(null);
+    setBusy('note');
+    try {
+      await api.notes.add(id, parsed.data);
+      setNote('');
+      await load();
+    } catch (e) {
+      setNoteError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (!data) {
+    return (
+      <Screen>
+        {error ? <ErrorBanner message={error} /> : <ActivityIndicator color={colors.primary} />}
+      </Screen>
+    );
+  }
+
+  const { patient, intake, labs, fluids, notes, fluidTarget, idwg } = data;
+  const profileTitles = intake
+    ? intake.progress.profiles.map((p) => intake.definition.profiles.find((x) => x.key === p)?.title ?? p)
+    : [];
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: patient.fullName }} />
+      {error && <ErrorBanner message={error} />}
+
+      <Card>
+        <AppText variant="heading">{patient.fullName}</AppText>
+        <AppText variant="caption">
+          {patient.age} yaş, {patient.sex === 'female' ? 'qadın' : 'kişi'} · doğum tarixi {patient.birthDate.slice(0, 10)}
+        </AppText>
+      </Card>
+
+      {/* Questionnaire */}
+      <AppText variant="heading">Anket</AppText>
+      {!intake ? (
+        <AppText variant="caption">Anket yoxdur.</AppText>
+      ) : (
+        <Card className="gap-3">
+          {intake.version.status === 'draft' && (
+            <AppText variant="caption">Anketin məzmunu hələ klinik təsdiqdən keçməyib (qaralama).</AppText>
+          )}
+          <AppText>
+            {intake.progress.answered} / {intake.progress.total} sual ·{' '}
+            {intake.progress.complete ? 'tamamlanıb' : `${intake.progress.requiredMissing.length} məcburi sual cavabsız`}
+          </AppText>
+          {profileTitles.length > 0 && <AppText>Profillər: {profileTitles.join(', ')}</AppText>}
+          {intake.progress.stops.map((s) => (
+            <NoticeBanner key={s.key} message={s.message} />
+          ))}
+          {intake.pages.map((page) => (
+            <View key={`${page.position.module}.${page.position.page}`} className="gap-1">
+              <AppText variant="label">
+                {page.moduleTitle}
+                {page.title ? ` · ${page.title}` : ''}
+              </AppText>
+              {page.fields.map((f) => (
+                <View key={f.key} className="flex-row justify-between gap-3">
+                  <AppText variant="caption" className="flex-1">
+                    {f.label}
+                  </AppText>
+                  <AppText className="flex-1 text-right">
+                    {f.kind === 'lab' && intake.answers[f.key] === undefined
+                      ? 'Analizlərə bax'
+                      : formatAnswer(f, intake.answers[f.key])}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          ))}
+        </Card>
+      )}
+
+      {/* Labs */}
+      <AppText variant="heading">Analizlər</AppText>
+      {labs.length === 0 && <AppText variant="caption">Hələ analiz yoxdur.</AppText>}
+      {labs.map((r) => (
+        <Card key={r.id} className="gap-2">
+          <View className="flex-row items-start justify-between gap-2">
+            <View className="flex-1 gap-0.5">
+              <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
+              <AppText variant="caption">
+                {r.takenAt.slice(0, 10)} · {r.source === 'clinician_entry' ? 'həkim daxil edib' : 'pasiyent daxil edib'}
+              </AppText>
+              {(r.referenceLow !== null || r.referenceHigh !== null) && (
+                <AppText variant="caption">
+                  Norma: {r.referenceLow ?? '…'} – {r.referenceHigh ?? '…'} {r.unit}
+                </AppText>
+              )}
+            </View>
+            <View className="items-end gap-1">
+              <AppText className="font-semibold">
+                {r.value} {r.unit}
+              </AppText>
+              {r.freshness === 'stale' && <Badge label="Köhnə" />}
+            </View>
+          </View>
+          {r.verificationStatus === 'verified' ? (
+            <AppText variant="caption">Təsdiqlənib ✓</AppText>
+          ) : (
+            <Button title="Təsdiqlə" variant="secondary" loading={busy === r.id} onPress={() => void verify(r.id)} />
+          )}
+        </Card>
+      ))}
+
+      {/* Fluids */}
+      <AppText variant="heading">Maye (bu gün)</AppText>
+      <FluidTargetCard target={fluidTarget} totalMl={fluids.totalMl} />
+      <Card>
+        <AppText>
+          {fluids.totalMl} ml · {fluids.entries.length} qeyd
+        </AppText>
+      </Card>
+      <DoctorFluidPanel patientId={id} target={fluidTarget} onChanged={load} />
+      {(idwg.entries.length > 0 || idwg.currentDryWeightKg !== null) && <IdwgList monitor={idwg} />}
+
+      {/* Notes */}
+      <AppText variant="heading">Həkim qeydləri</AppText>
+      <Card className="gap-3">
+        <AppText variant="caption">Qeydləri yalnız bu pasiyentin həkimləri görür. Yazılan qeyd dəyişdirilmir.</AppText>
+        <TextField label="Yeni qeyd" value={note} onChangeText={setNote} multiline error={noteError ?? undefined} />
+        <Button title="Qeydi əlavə et" loading={busy === 'note'} onPress={() => void addNote()} />
+      </Card>
+      {notes.map((n) => (
+        <Card key={n.id} className="gap-1">
+          <AppText>{n.text}</AppText>
+          <AppText variant="caption">
+            {n.author.fullName ?? 'Həkim'} · {formatDate(n.createdAt)}
+          </AppText>
+        </Card>
+      ))}
+    </Screen>
+  );
+}

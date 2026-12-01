@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { CareTeamModule } from '../care-team/care-team.module.js';
 import { PatientsModule } from '../patients/patients.module.js';
 import { AuthService } from './application/auth.service.js';
 import { EMAIL_SENDER, PASSWORD_HASHER, SECRETS, TOKEN_SIGNER } from './application/ports.js';
@@ -23,7 +24,7 @@ import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.js
 
 @Module({
   // Default throttler; the limits are set per route with @Throttle.
-  imports: [PatientsModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }])],
+  imports: [PatientsModule, CareTeamModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }])],
   controllers: [AuthController, PatientAccountController],
   providers: [
     AuthService,

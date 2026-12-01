@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DEFAULT_TIME_ZONE, dayRange, localDateOf } from '@clinic/domain';
+import { DEFAULT_TIME_ZONE, dayRange, type FluidSource, localDateOf } from '@clinic/domain';
+import { NotFoundError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { FluidIntake } from '../domain/fluid-intake.js';
 import {
@@ -14,12 +15,26 @@ export class FluidsService {
     private readonly patients: PatientsService,
   ) {}
 
-  async add(patientId: string, input: { amountMl: number; consumedAt?: Date }, now: Date) {
+  async add(
+    patientId: string,
+    input: { amountMl: number; consumedAt?: Date; source?: FluidSource },
+    now: Date,
+  ) {
     await this.patients.get(patientId); // missing → NotFoundError → 404
 
     const intake = FluidIntake.create({ ...input, patientId }, now);
     await this.repo.save(intake);
     return intake;
+  }
+
+  /**
+   * Undo an entry (CLAUDE.md §4: insert-only). Recorded as a separate void row; the entry is kept for
+   * the history but no longer counts. Idempotent. An entry of another patient → 404.
+   */
+  async void(patientId: string, intakeId: string, voidedBy: string, now: Date): Promise<void> {
+    const intake = await this.repo.findById(intakeId);
+    if (!intake || intake.patientId !== patientId) throw new NotFoundError('Qeyd tapılmadı');
+    await this.repo.saveVoid({ intakeId, voidedBy, voidedAt: now });
   }
 
   /**

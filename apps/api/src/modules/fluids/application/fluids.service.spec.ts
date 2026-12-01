@@ -59,6 +59,37 @@ describe('FluidsService', () => {
     expect((await svc.today(a.id, NOW)).totalMl).toBe(400);
   });
 
+  it('stores the source; manual entries default to "drink"', async () => {
+    const drink = await service.add(patientId, { amountMl: 200 }, NOW);
+    const food = await service.add(patientId, { amountMl: 150, source: 'food' }, NOW);
+    expect(drink.toSnapshot().source).toBe('drink');
+    expect(food.toSnapshot().source).toBe('food');
+  });
+
+  it('void (undo): the entry stops counting but is not deleted; idempotent', async () => {
+    const keep = await service.add(patientId, { amountMl: 300 }, NOW);
+    const mistake = await service.add(patientId, { amountMl: 2000 }, NOW);
+
+    await service.void(patientId, mistake.id, 'user-1', NOW);
+    await service.void(patientId, mistake.id, 'user-1', NOW);
+
+    const today = await service.today(patientId, NOW);
+    expect(today.totalMl).toBe(300);
+    expect(today.entries.map((e) => e.id)).toEqual([keep.id]);
+  });
+
+  it("cannot void another patient's entry or an unknown one (404)", async () => {
+    const patients = new PatientsService(new InMemoryPatientRepository());
+    const a = await patients.register({ fullName: 'Aysel Məmmədova', birthDate: new Date('1970-05-01'), sex: 'female' });
+    const b = await patients.register({ fullName: 'Kamran Əliyev', birthDate: new Date('1965-03-10'), sex: 'male' });
+    const svc = new FluidsService(new InMemoryFluidIntakeRepository(), patients);
+    const entryOfA = await svc.add(a.id, { amountMl: 250 }, NOW);
+
+    await expect(svc.void(b.id, entryOfA.id, 'user-b', NOW)).rejects.toThrow(NotFoundError);
+    await expect(svc.void(a.id, UNKNOWN_ID, 'user-a', NOW)).rejects.toThrow(NotFoundError);
+    expect((await svc.today(a.id, NOW)).totalMl).toBe(250);
+  });
+
   it('rejects a future consumedAt beyond the tolerance', async () => {
     await expect(
       service.add(patientId, { amountMl: 250, consumedAt: new Date('2026-11-30T10:06:00Z') }, NOW),

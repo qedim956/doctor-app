@@ -1,8 +1,15 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, Switch, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
-import type { FluidsToday } from '@clinic/api-client';
+import type { FluidTarget, FluidsToday } from '@clinic/api-client';
+import { FluidTargetCard } from '../../src/components/FluidTargetCard';
+import {
+  type ReminderState,
+  remindersEnabled,
+  setRemindersEnabled,
+  syncFluidReminders,
+} from '../../src/lib/fluid-reminders';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
@@ -29,19 +36,38 @@ export default function FluidsScreen() {
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
+  const [target, setTarget] = useState<FluidTarget | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<number | 'custom' | null>(null);
   const [customAmount, setCustomAmount] = useState('');
+  const [reminders, setReminders] = useState<ReminderState | null>(null);
+  const [remindersOn, setRemindersOn] = useState(true);
 
+  useEffect(() => {
+    void remindersEnabled().then(setRemindersOn);
+  }, []);
+
+  /** Loads today and the target, then re-plans the reminders. Returns both for checks. */
   const load = useCallback(async () => {
     try {
-      setToday(await api.fluids.today(patientId));
+      const [t, goal] = await Promise.all([api.fluids.today(patientId), api.nutrition.fluidTarget(patientId)]);
+      setToday(t);
+      setTarget(goal);
       setLoadError(null);
+      setReminders(await syncFluidReminders(goal, t.totalMl).catch(() => null));
+      return { today: t, target: goal };
     } catch (e) {
       setLoadError(errorMessage(e));
+      return null;
     }
   }, [patientId]);
+
+  const toggleReminders = async (on: boolean) => {
+    setRemindersOn(on);
+    await setRemindersEnabled(on);
+    await load();
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -60,14 +86,46 @@ export default function FluidsScreen() {
 
     setSubmitting(source);
     try {
+      const before = today?.totalMl ?? 0;
       await api.fluids.add(patientId, parsed.data);
       if (source === 'custom') setCustomAmount('');
-      await load();
+      const after = await load();
+      const goal = after?.target.intakeTarget ?? null;
+      if (goal && after) {
+        const total = after.today.totalMl;
+        if (goal.kind === 'maximum' && total > goal.ml) {
+          Alert.alert('Daha içməyin', `Bugünkü maye həddini (${goal.ml} ml) keçdiniz. Bu gün daha maye qəbul etməyin.`);
+        } else if (goal.kind === 'minimum' && total >= goal.ml && before < goal.ml) {
+          Alert.alert('Afərin!', 'Bugünkü su hədəfinə çatdınız. Bu günün xatırlatmaları dayandırıldı.');
+        }
+      }
     } catch (e) {
       setSubmitError(errorMessage(e));
     } finally {
       setSubmitting(null);
     }
+  }
+
+  /** Undo (CLAUDE.md §4: insert-only): asks first, then records a void; the entry stays in the history. */
+  function confirmVoid(intakeId: string, amountMl: number) {
+    Alert.alert('Qeydi geri al', `${amountMl} ml qeydi bugünkü cəmdən çıxarılsın?`, [
+      { text: 'Xeyr', style: 'cancel' },
+      {
+        text: 'Geri al',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            setSubmitError(null);
+            try {
+              await api.fluids.void(patientId, intakeId);
+              await load();
+            } catch (e) {
+              setSubmitError(errorMessage(e));
+            }
+          })();
+        },
+      },
+    ]);
   }
 
   // Form model (text) → API model (integer ml)
@@ -86,6 +144,20 @@ export default function FluidsScreen() {
   return (
     <Screen>
       {loadError && <ErrorBanner message={loadError} />}
+      {today && target && <FluidTargetCard target={target} totalMl={today.totalMl} />}
+      {reminders !== null && reminders !== 'not_applicable' && (
+        <Card className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">
+            <AppText className="font-semibold">Su xatırlatmaları</AppText>
+            <AppText variant="caption">
+              {reminders === 'permission_denied'
+                ? 'Bildirişlərə icazə verilməyib. Telefonun ayarlarından icazə verin.'
+                : 'Hər saat, 08:00–22:00. Hədəfə çatanda həmin gün dayanır.'}
+            </AppText>
+          </View>
+          <Switch value={remindersOn} onValueChange={(on) => void toggleReminders(on)} />
+        </Card>
+      )}
 
       <Card tone="primary">
         <AppText variant="label">Bu gün içdiyin maye</AppText>
@@ -149,9 +221,18 @@ export default function FluidsScreen() {
           </AppText>
           <Card className="gap-3">
             {today.entries.map((e) => (
-              <View key={e.id} className="flex-row items-center justify-between">
+              <View key={e.id} className="flex-row items-center justify-between gap-3">
                 <AppText variant="caption">{timeOf(e.consumedAt)}</AppText>
-                <AppText className="font-semibold">{e.amountMl} ml</AppText>
+                <AppText className="flex-1 text-right font-semibold">{e.amountMl} ml</AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${e.amountMl} ml qeydi geri al`}
+                  onPress={() => confirmVoid(e.id, e.amountMl)}
+                  hitSlop={8}
+                  className="rounded-full px-2 py-1 active:opacity-60"
+                >
+                  <AppText className="text-sm font-semibold text-primary">Geri al</AppText>
+                </Pressable>
               </View>
             ))}
           </Card>

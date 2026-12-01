@@ -1,5 +1,14 @@
 import type {
   ChangePasswordInput,
+  CreateClinicalNoteInput,
+  CreateDialysisSessionInput,
+  CreateDryWeightInput,
+  CreateLinkRequestInput,
+  CreateUrineOutputInput,
+  FluidPrescriptionInput,
+  DoctorProfileInput,
+  RegisterDoctorInput,
+  RegisterPatientInput,
   CreateFluidIntakeInput,
   CreateLabInput,
   CreatePatientAccountInput,
@@ -7,17 +16,28 @@ import type {
   LabType,
   LoginInput,
   ResetPasswordInput,
+  SaveAnswersInput,
 } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
   AuthTokens,
   AuthUser,
+  CareTeamEntry,
+  ClinicalNote,
+  DoctorProfile,
+  DialysisSummary,
+  DoctorSummary,
+  FluidTarget,
+  IdwgMonitor,
+  IncomingLinkRequest,
+  LinkRequest,
   FluidIntake,
   FluidsToday,
   LabResult,
   LabsSummary,
   Patient,
   PatientAccount,
+  QuestionnaireState,
   Session,
 } from "./types.js";
 
@@ -32,6 +52,8 @@ export type ApiClientOptions = {
   tokens?: TokenStore;
   /** Called once the refresh token is rejected: the app should show the login screen. */
   onSessionExpired?: () => void;
+  /** Give up after this long and throw NetworkError (default 15 s), instead of hanging. */
+  timeoutMs?: number;
   /**
    * Default true. Set false where rotated tokens can't be stored (e.g. a Next.js Server
    * Component render): refreshing there would burn the refresh token. A 401 is then
@@ -61,7 +83,7 @@ function toApiError(status: number, body: ErrorBody | null): ApiError {
 }
 
 export function createApiClient(baseUrl: string, options: ApiClientOptions = {}) {
-  const { tokens, onSessionExpired, autoRefresh = true } = options;
+  const { tokens, onSessionExpired, autoRefresh = true, timeoutMs = 15_000 } = options;
 
   /**
    * Single-flight refresh: parallel 401s share one refresh call. Two refreshes with the
@@ -71,9 +93,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
 
   async function send(path: string, init: RequestOptions, accessToken?: string): Promise<Response> {
     const { auth: _auth, ...rest } = init;
+    // A server that never answers (wrong IP, no Wi-Fi) must not leave the app spinning.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    rest.signal?.addEventListener('abort', () => controller.abort());
     try {
       return await fetch(`${baseUrl}${path}`, {
         ...rest,
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -82,6 +109,8 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       });
     } catch {
       throw new NetworkError("Serverə qoşulmaq olmadı");
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -148,6 +177,12 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       login: (input: LoginInput) =>
         startSession(request<Session>("/auth/login", post(input, { auth: false }))),
       me: () => request<AuthUser>("/auth/me"),
+      /** Self-registration; returns a session like login. */
+      registerPatient: (input: RegisterPatientInput) =>
+        startSession(request<Session>("/auth/register/patient", post(input, { auth: false }))),
+      /** The doctor's profile starts as pending approval. */
+      registerDoctor: (input: RegisterDoctorInput) =>
+        startSession(request<Session>("/auth/register/doctor", post(input, { auth: false }))),
       /** Also replaces the temporary password; returns a fresh session. */
       changePassword: (input: ChangePasswordInput) =>
         startSession(request<Session>("/auth/change-password", post(input))),
@@ -185,6 +220,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<LabResult>(`/patients/${patientId}/labs`, post(input)),
       summary: (patientId: string, init?: RequestInit) =>
         request<LabsSummary>(`/patients/${patientId}/labs/summary`, init),
+      /** Doctor only. Idempotent. */
+      verify: (patientId: string, labId: string) =>
+        request<LabResult>(`/patients/${patientId}/labs/${labId}/verify`, { method: "POST" }),
     },
     fluids: {
       /** Omit `consumedAt` for "I just drank": the server uses its own clock. */
@@ -192,6 +230,70 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<FluidIntake>(`/patients/${patientId}/fluids`, post(input)),
       today: (patientId: string, init?: RequestInit) =>
         request<FluidsToday>(`/patients/${patientId}/fluids/today`, init),
+      /** Undo an entry: it stays in the history but stops counting. Idempotent. */
+      void: (patientId: string, intakeId: string) =>
+        request<void>(`/patients/${patientId}/fluids/${intakeId}/void`, { method: 'POST' }),
+    },
+    doctors: {
+      /** Doctors a patient can choose (name and specialty only). */
+      list: (init?: RequestInit) => request<DoctorSummary[]>("/doctors", init),
+      /** Doctor only. null until the doctor fills it in. */
+      myProfile: (init?: RequestInit) => request<{ profile: DoctorProfile | null }>("/doctors/me/profile", init),
+      setMyProfile: (input: DoctorProfileInput) =>
+        request<DoctorProfile>("/doctors/me/profile", { method: "PUT", body: JSON.stringify(input) }),
+    },
+    careTeam: {
+      /** Patient only: every doctor with this patient's status. */
+      list: (patientId: string, init?: RequestInit) =>
+        request<CareTeamEntry[]>(`/patients/${patientId}/care-team`, init),
+      /** Sending it is the patient's consent to share data with the doctor. */
+      request: (patientId: string, input: CreateLinkRequestInput) =>
+        request<LinkRequest>(`/patients/${patientId}/care-team/requests`, post(input)),
+      cancel: (patientId: string, requestId: string) =>
+        request<LinkRequest>(`/patients/${patientId}/care-team/requests/${requestId}/cancel`, { method: "POST" }),
+      removeDoctor: (patientId: string, doctorUserId: string) =>
+        request<void>(`/patients/${patientId}/care-team/doctors/${doctorUserId}`, { method: "DELETE" }),
+    },
+    doctorRequests: {
+      /** Doctor only: pending requests addressed to them. */
+      list: (init?: RequestInit) => request<IncomingLinkRequest[]>("/doctor/requests", init),
+      accept: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/accept`, { method: "POST" }),
+      decline: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/decline`, { method: "POST" }),
+    },
+    nutrition: {
+      /** Daily fluid target from the versioned rules, with its source. */
+      fluidTarget: (patientId: string, init?: RequestInit) =>
+        request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-target`, init),
+      /** Hemodialysis: IDWG with the monitoring alert. */
+      idwg: (patientId: string, init?: RequestInit) => request<IdwgMonitor>(`/patients/${patientId}/nutrition/idwg`, init),
+      /** Doctor only: individual daily fluid prescription (overrides every calculated value). */
+      prescribe: (patientId: string, input: FluidPrescriptionInput) =>
+        request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, post(input)),
+      clearPrescription: (patientId: string) =>
+        request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, { method: "DELETE" }),
+    },
+    dialysis: {
+      summary: (patientId: string, init?: RequestInit) => request<DialysisSummary>(`/patients/${patientId}/dialysis`, init),
+      addDryWeight: (patientId: string, input: CreateDryWeightInput) =>
+        request<unknown>(`/patients/${patientId}/dialysis/dry-weight`, post(input)),
+      addSession: (patientId: string, input: CreateDialysisSessionInput) =>
+        request<unknown>(`/patients/${patientId}/dialysis/sessions`, post(input)),
+      addUrineOutput: (patientId: string, input: CreateUrineOutputInput) =>
+        request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
+    },
+    notes: {
+      /** Doctors linked to the patient only. Newest first. */
+      list: (patientId: string, init?: RequestInit) => request<ClinicalNote[]>(`/patients/${patientId}/notes`, init),
+      add: (patientId: string, input: CreateClinicalNoteInput) =>
+        request<ClinicalNote>(`/patients/${patientId}/notes`, post(input)),
+    },
+    questionnaires: {
+      /** 404 when no version the server may serve exists (drafts only in development). */
+      get: (patientId: string, key: string, init?: RequestInit) =>
+        request<QuestionnaireState>(`/patients/${patientId}/questionnaires/${key}`, init),
+      /** Draft save of some answers. 409 QUESTIONNAIRE_VERSION_CHANGED → reload. */
+      save: (patientId: string, key: string, input: SaveAnswersInput) =>
+        request<QuestionnaireState>(`/patients/${patientId}/questionnaires/${key}/answers`, post(input)),
     },
   };
 }

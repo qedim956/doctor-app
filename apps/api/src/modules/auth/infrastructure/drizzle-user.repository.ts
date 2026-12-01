@@ -4,7 +4,7 @@ import { ConflictError } from '../../../common/errors.js';
 import { type Db, DB } from '../../../db/db.module.js';
 import type { UserRepository } from '../domain/auth.repositories.js';
 import { User } from '../domain/user.js';
-import { isUniqueViolation } from './pg-errors.js';
+import { isUniqueViolation } from '../../../db/pg-errors.js';
 import { usersTable } from './users.table.js';
 
 @Injectable()

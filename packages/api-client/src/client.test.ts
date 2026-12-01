@@ -57,4 +57,18 @@ describe('api.fluids', () => {
 
     await expect(createApiClient(BASE).fluids.today(PATIENT_ID)).rejects.toBeInstanceOf(NetworkError);
   });
+
+  it('gives up on a server that never answers (wrong IP) instead of hanging', async () => {
+    // A fetch that only ends when it is aborted.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          }),
+      ),
+    );
+    await expect(createApiClient(BASE, { timeoutMs: 20 }).fluids.today(PATIENT_ID)).rejects.toBeInstanceOf(NetworkError);
+  });
 });

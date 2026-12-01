@@ -1,6 +1,8 @@
 export class DomainError extends Error {
   /** Optional machine-readable code for clients (e.g. PASSWORD_CHANGE_REQUIRED). */
   readonly code?: string;
+  /** Optional per-field problems, same shape as validation errors: { field, message }[]. */
+  readonly errors?: Array<{ field: string; message: string }>;
 }
 export class NotFoundError extends DomainError {}
 /** Not authenticated / bad credentials → 401. */

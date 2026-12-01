@@ -1,6 +1,12 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ApiError, type AuthUser, type Session } from '@clinic/api-client';
-import type { ChangePasswordInput, LoginInput, ResetPasswordInput } from '@clinic/domain';
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterDoctorInput,
+  RegisterPatientInput,
+  ResetPasswordInput,
+} from '@clinic/domain';
 import { api, setSessionExpiredListener } from '../api';
 import { secureTokenStore } from './secure-token-store';
 
@@ -12,6 +18,8 @@ type AuthContextValue = {
   /** Shown on the login screen after an automatic sign-out. */
   notice: string | null;
   signIn: (input: LoginInput) => Promise<void>;
+  registerPatient: (input: RegisterPatientInput) => Promise<void>;
+  registerDoctor: (input: RegisterDoctorInput) => Promise<void>;
   signOut: () => Promise<void>;
   changePassword: (input: ChangePasswordInput) => Promise<void>;
   resetPassword: (input: ResetPasswordInput) => Promise<void>;
@@ -19,8 +27,6 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const DOCTOR_NOTICE = 'Bu tətbiq xəstələr üçündür. Həkimlər veb paneldən istifadə edir.';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -34,20 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, []);
 
-  /** Accept a session only for patients; a doctor account is signed out right away. */
-  const accept = useCallback(
-    async (session: Pick<Session, 'user'>) => {
-      if (session.user.role !== 'patient') {
-        await api.auth.logout().catch(() => undefined);
-        signedOut(DOCTOR_NOTICE);
-        return;
-      }
-      setUser(session.user);
-      setNotice(null);
-      setStatus('signedIn');
-    },
-    [signedOut],
-  );
+  /** Patients and doctors both use the app; the navigator picks the area by role. */
+  const accept = useCallback(async (session: Pick<Session, 'user'>) => {
+    setUser(session.user);
+    setNotice(null);
+    setStatus('signedIn');
+  }, []);
 
   // Restore the session on app start.
   useEffect(() => {
@@ -82,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       notice,
       signIn: async (input) => accept(await api.auth.login(input)),
+      registerPatient: async (input) => accept(await api.auth.registerPatient(input)),
+      registerDoctor: async (input) => accept(await api.auth.registerDoctor(input)),
       signOut: async () => {
         await api.auth.logout().catch(() => undefined); // local tokens are cleared anyway
         signedOut();
@@ -110,4 +110,11 @@ export function usePatientId(): string {
   const { user } = useAuth();
   if (!user?.patientId) throw new Error('usePatientId: no signed-in patient');
   return user.patientId;
+}
+
+/** User id of the signed-in doctor. Only use inside screens guarded for doctors. */
+export function useDoctorId(): string {
+  const { user } = useAuth();
+  if (user?.role !== 'doctor') throw new Error('useDoctorId: no signed-in doctor');
+  return user.id;
 }

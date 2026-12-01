@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   FLUID_AMOUNT_MAX_ML,
   FLUID_AMOUNT_MIN_ML,
+  type FluidSource,
   FUTURE_TOLERANCE_MS,
 } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
@@ -17,6 +18,7 @@ type FluidIntakeProps = {
   id: string;
   patientId: string;
   amountMl: number;
+  source: FluidSource;
   consumedAt: Date; // UTC instant
   createdAt: Date;
 };
@@ -30,7 +32,7 @@ export class FluidIntake {
    * a medical fact is not silently rewritten).
    */
   static create(
-    input: { patientId: string; amountMl: number; consumedAt?: Date },
+    input: { patientId: string; amountMl: number; consumedAt?: Date; source?: FluidSource },
     now: Date,
   ): FluidIntake {
     if (
@@ -55,6 +57,7 @@ export class FluidIntake {
       id: randomUUID(),
       patientId: input.patientId,
       amountMl: input.amountMl,
+      source: input.source ?? 'drink',
       consumedAt,
       createdAt: now,
     });
@@ -62,6 +65,14 @@ export class FluidIntake {
 
   static restore(props: FluidIntakeProps): FluidIntake {
     return new FluidIntake(props);
+  }
+
+  get id(): string {
+    return this.props.id;
+  }
+
+  get patientId(): string {
+    return this.props.patientId;
   }
 
   get amountMl(): number {

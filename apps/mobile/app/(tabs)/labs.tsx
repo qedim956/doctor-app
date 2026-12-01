@@ -2,17 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
-import type { LabResult, LabsSummary } from '@clinic/api-client';
+import type { LabResult } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
+import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
-import { EgfrCard } from '../../src/components/EgfrCard';
 import {
   AppText,
+  Badge,
   Button,
   Card,
   Chip,
   ErrorBanner,
+  NoticeBanner,
   Screen,
   TextField,
 } from '../../src/components/ui';
@@ -20,7 +22,7 @@ import { useTheme } from '../../src/theme/useTheme';
 
 const LAB_TYPE_LIST = Object.keys(LAB_LABELS) as LabType[];
 
-type FormValues = { type: LabType; value: string; unit: string; takenAt: string };
+type FormValues = { type: LabType; value: string; unit: string; takenAt: string; referenceLow: string; referenceHigh: string };
 
 function today() {
   const d = new Date();
@@ -33,22 +35,17 @@ export default function LabsScreen() {
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [results, setResults] = useState<LabResult[] | null>(null);
-  const [summary, setSummary] = useState<LabsSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [list, sum] = await Promise.all([
-        api.labs.list(patientId),
-        api.labs.summary(patientId),
-      ]);
-      setResults(list);
-      setSummary(sum);
+      setResults(await api.labs.list(patientId));
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
+      setLoadError(errorMessage(e));
     }
   }, [patientId]);
 
@@ -62,6 +59,8 @@ export default function LabsScreen() {
       value: '',
       unit: LAB_UNITS.creatinine.canonical,
       takenAt: today(),
+      referenceLow: '',
+      referenceHigh: '',
     },
   });
 
@@ -71,6 +70,7 @@ export default function LabsScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
+    setNotice(null);
 
     // forma modeli (mətn) → API modeli (rəqəm): vergülü nöqtəyə çevir
     const parsed = createLabSchema.safeParse({
@@ -78,6 +78,9 @@ export default function LabsScreen() {
       value: Number(values.value.replace(',', '.')),
       unit: values.unit,
       takenAt: values.takenAt,
+      // Optional: empty → not supplied (never 0)
+      referenceLow: values.referenceLow.trim() === '' ? undefined : Number(values.referenceLow.replace(',', '.')),
+      referenceHigh: values.referenceHigh.trim() === '' ? undefined : Number(values.referenceHigh.replace(',', '.')),
     });
     if (!parsed.success) {
       setSubmitError(parsed.error.issues.map((i) => i.message).join('\n'));
@@ -86,11 +89,14 @@ export default function LabsScreen() {
 
     setSubmitting(true);
     try {
-      await api.labs.create(patientId, parsed.data);
-      reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt });
-      await load(); // siyahı və eGFR kartı yenilənir
+      const created = await api.labs.create(patientId, parsed.data);
+      if (created.freshness === 'stale') {
+        setNotice('Analiz yadda saxlanıldı, amma köhnədir. Mümkünsə, daha yeni analiz əlavə edin.');
+      }
+      reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt, referenceLow: '', referenceHigh: '' });
+      await load();
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : String(e));
+      setSubmitError(errorMessage(e));
     } finally {
       setSubmitting(false);
     }
@@ -100,11 +106,7 @@ export default function LabsScreen() {
     <Screen>
       {loadError && <ErrorBanner message={loadError} />}
 
-      {summary ? (
-        <EgfrCard egfr={summary.egfr} />
-      ) : (
-        !loadError && <ActivityIndicator color={colors.primary} />
-      )}
+      {!results && !loadError && <ActivityIndicator color={colors.primary} />}
 
       {/* Forma */}
       <Card className="gap-4">
@@ -164,7 +166,32 @@ export default function LabsScreen() {
           )}
         />
 
+        <View className="gap-1.5">
+          <AppText variant="label">Norma (analiz vərəqində yazılıbsa, eyni vahidlə)</AppText>
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="referenceLow"
+                render={({ field: { value, onChange } }) => (
+                  <TextField label="Aşağı hədd" value={value} onChangeText={onChange} keyboardType="decimal-pad" />
+                )}
+              />
+            </View>
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="referenceHigh"
+                render={({ field: { value, onChange } }) => (
+                  <TextField label="Yuxarı hədd" value={value} onChangeText={onChange} keyboardType="decimal-pad" />
+                )}
+              />
+            </View>
+          </View>
+        </View>
+
         {submitError && <ErrorBanner message={submitError} />}
+        {notice && <NoticeBanner message={notice} />}
 
         <Button
           title={submitting ? 'Göndərilir...' : 'Əlavə et'}
@@ -185,6 +212,13 @@ export default function LabsScreen() {
           <View className="gap-0.5">
             <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
             <AppText variant="caption">{r.takenAt.slice(0, 10)}</AppText>
+            {(r.referenceLow !== null || r.referenceHigh !== null) && (
+              <AppText variant="caption">
+                Norma: {r.referenceLow ?? '…'} – {r.referenceHigh ?? '…'} {r.unit}
+              </AppText>
+            )}
+            {r.verificationStatus === 'verified' && <AppText variant="caption">Həkim təsdiqləyib ✓</AppText>}
+            {r.freshness === 'stale' && <Badge label="Köhnə" />}
           </View>
           <View className="items-end">
             <AppText className="font-semibold">

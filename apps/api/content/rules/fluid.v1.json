@@ -1,0 +1,22 @@
+{
+  "key": "fluid",
+  "version": 1,
+  "status": "draft",
+  "neutralProfiles": ["diabetes"],
+  "rules": [
+    {
+      "id": "fluid.stones.general_minimum",
+      "profiles": ["stones"],
+      "kind": "minimum",
+      "valueMl": 2500,
+      "source": {
+        "guideline": "EAU Guidelines on Urolithiasis",
+        "version": "2026",
+        "section": "Metabolic evaluation and recurrence prevention: general preventive measures",
+        "statement": "Fluid intake 2.5–3.0 L/day, preferably water, aiming at 2.0–2.5 L urine per day; the lower bound is used as the daily minimum.",
+        "url": "https://uroweb.org/guidelines/urolithiasis/chapter/metabolic-evaluation-and-recurrence-prevention"
+      },
+      "todo": "Stone-type specific targets (cystine, uric acid: higher) once stones.type options are approved (K2)."
+    }
+  ]
+}

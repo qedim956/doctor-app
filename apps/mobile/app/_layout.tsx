@@ -8,8 +8,9 @@ import { themeVars } from '../src/theme/theme';
 import { useTheme } from '../src/theme/useTheme';
 
 /**
- * Three mutually exclusive states, enforced by Stack.Protected:
- * signed out → login screens; temporary password → change-password only; signed in → tabs.
+ * Mutually exclusive states, enforced by Stack.Protected: signed out → welcome (patient or
+ * doctor?), login, registration; temporary password → change-password only; patient → tabs;
+ * doctor → doctor area.
  */
 function RootNavigator() {
   const { status, user, retry } = useAuth();
@@ -37,17 +38,29 @@ function RootNavigator() {
 
   const signedIn = status === 'signedIn' && user !== null;
   const mustChange = signedIn && user.mustChangePassword;
+  const isPatient = signedIn && !mustChange && user.role === 'patient';
+  const isDoctor = signedIn && !mustChange && user.role === 'doctor';
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn && !mustChange}>
+      <Stack.Protected guard={isPatient}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="questionnaire" options={{ headerShown: true, title: 'Anket' }} />
+        <Stack.Screen name="doctors" options={{ headerShown: true, title: 'Həkimlər' }} />
+        <Stack.Screen name="dialysis" options={{ headerShown: true, title: 'Dializ' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={isDoctor}>
+        <Stack.Screen name="clinician" />
+        <Stack.Screen name="patient/[id]" options={{ headerShown: true, title: 'Pasiyent' }} />
       </Stack.Protected>
       <Stack.Protected guard={mustChange}>
         <Stack.Screen name="change-password" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" />
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="login" options={{ headerShown: true, title: 'Daxil ol' }} />
+        <Stack.Screen name="register-patient" options={{ headerShown: true, title: 'Pasiyent qeydiyyatı' }} />
+        <Stack.Screen name="register-doctor" options={{ headerShown: true, title: 'Həkim qeydiyyatı' }} />
         <Stack.Screen name="forgot-password" options={{ headerShown: true, title: 'Parolu unutdum' }} />
         <Stack.Screen name="reset-password" options={{ headerShown: true, title: 'Yeni parol' }} />
       </Stack.Protected>

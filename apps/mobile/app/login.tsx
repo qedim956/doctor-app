@@ -36,7 +36,7 @@ export default function LoginScreen() {
     <Screen contentContainerClassName="flex-grow justify-center gap-6 p-6">
       <View className="gap-1">
         <AppText variant="title">Xoş gəldin</AppText>
-        <AppText variant="caption">Həkimin verdiyi email və parolla daxil ol.</AppText>
+        <AppText variant="caption">Email və parolunla daxil ol.</AppText>
       </View>
 
       {notice && <ErrorBanner message={notice} />}
@@ -69,6 +69,9 @@ export default function LoginScreen() {
 
       <Link href="/forgot-password" className="text-center font-semibold text-primary">
         Parolu unutmusan?
+      </Link>
+      <Link href="/welcome" className="text-center text-muted">
+        Hesabın yoxdur? Qeydiyyatdan keç
       </Link>
     </Screen>
   );

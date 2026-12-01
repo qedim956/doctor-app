@@ -1,4 +1,6 @@
 export { AppText } from './AppText';
+export { Badge } from './Badge';
+export { NoticeBanner } from './NoticeBanner';
 export { Button } from './Button';
 export { Card } from './Card';
 export { Chip } from './Chip';

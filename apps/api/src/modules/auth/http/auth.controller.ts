@@ -9,6 +9,10 @@ import {
   loginSchema,
   type RefreshInput,
   refreshSchema,
+  type RegisterDoctorData,
+  registerDoctorSchema,
+  type RegisterPatientInput,
+  registerPatientSchema,
   type ResetPasswordInput,
   resetPasswordSchema,
 } from '@clinic/domain';
@@ -35,6 +39,24 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: MINUTE } })
   login(@Body(new ZodValidationPipe(loginSchema)) body: LoginInput) {
     return this.auth.login(body, new Date());
+  }
+
+  /** Self-registration from the app (patient). Returns a session. */
+  @Post('register/patient')
+  @Public()
+  @HttpCode(201)
+  @Throttle({ default: { limit: 5, ttl: MINUTE } })
+  registerPatient(@Body(new ZodValidationPipe(registerPatientSchema)) body: RegisterPatientInput) {
+    return this.auth.registerPatient({ ...body, birthDate: new Date(body.birthDate) }, new Date());
+  }
+
+  /** Self-registration from the app (doctor, pending approval). Returns a session. */
+  @Post('register/doctor')
+  @Public()
+  @HttpCode(201)
+  @Throttle({ default: { limit: 5, ttl: MINUTE } })
+  registerDoctor(@Body(new ZodValidationPipe(registerDoctorSchema)) body: RegisterDoctorData) {
+    return this.auth.registerDoctor(body, new Date());
   }
 
   @Post('refresh')

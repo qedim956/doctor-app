@@ -8,8 +8,9 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Audit } from '../../../common/audit/audit.decorator.js';
 import { LabsService } from '../application/labs.service.js';
-import { OwnPatient } from '../../../common/auth/decorators.js';
+import { type AuthUser, CurrentUser, OwnPatient, Roles } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import {
   type CreateLabInput,
@@ -26,26 +27,39 @@ export class LabsController {
   constructor(private readonly labs: LabsService) {}
 
   @Post()
+  @Audit('labs.create')
   create(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Body(new ZodValidationPipe(createLabSchema)) body: CreateLabInput,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.labs.add(patientId, {
-      ...body,
-      takenAt: new Date(body.takenAt),
-    });
+    return this.labs.add(patientId, { ...body, takenAt: new Date(body.takenAt) }, user, new Date());
+  }
+
+  /** Doctor confirms a result (CLAUDE.md §6 verification status). */
+  @Post(':labId/verify')
+  @Roles('doctor')
+  @Audit('labs.verify')
+  verify(
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('labId', ParseUUIDPipe) labId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.labs.verify(patientId, labId, user.userId, new Date());
   }
 
   @Get()
+  @Audit('labs.read')
   list(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Query('type', new ZodValidationPipe(labTypeQuerySchema)) type?: LabType,
   ) {
-    return this.labs.list(patientId, type);
+    return this.labs.list(patientId, new Date(), type);
   }
 
   @Get('summary')
-  summary(@Param('patientId', ParseUUIDPipe) patientId: string) {
-    return this.labs.summary(patientId);
+  @Audit('labs.summary.read')
+  summary(@Param('patientId', ParseUUIDPipe) patientId: string, @CurrentUser() user: AuthUser) {
+    return this.labs.summary(patientId, user, new Date());
   }
 }

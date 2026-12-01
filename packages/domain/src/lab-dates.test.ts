@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { labDateWindow, subtractMonths } from './lab-dates.js';
+import { LAB_FRESHNESS_MONTHS, labFreshness, subtractMonths } from './lab-dates.js';
+import { LAB_TYPES } from './labs.js';
 
 describe('subtractMonths', () => {
   it.each([
@@ -18,20 +19,31 @@ describe('subtractMonths', () => {
   });
 });
 
-describe('labDateWindow (Asia/Baku)', () => {
-  it('is today back to 3 months ago, inclusive', () => {
-    const now = new Date('2026-11-30T10:00:00Z'); // 14:00 Baku
-    expect(labDateWindow(now, 'Asia/Baku')).toEqual({
-      earliest: '2026-08-30',
-      latest: '2026-11-30',
-    });
+describe('labFreshness (Asia/Baku)', () => {
+  const NOW = new Date('2026-11-30T10:00:00Z'); // 14:00 Baku
+  const WINDOWS = { ...LAB_FRESHNESS_MONTHS, creatinine: null }; // creatinine without a window
+
+  it('K3 (owner, 2026-12-01): every lab type is current for 3 months', () => {
+    for (const type of LAB_TYPES) {
+      expect(LAB_FRESHNESS_MONTHS[type]).toBe(3);
+      expect(labFreshness(type, '2026-08-30', NOW, 'Asia/Baku')).toBe('fresh');
+      expect(labFreshness(type, '2026-08-29', NOW, 'Asia/Baku')).toBe('stale');
+    }
   });
 
-  it('uses the Baku date, not the UTC date, right after local midnight', () => {
-    const now = new Date('2026-11-30T21:00:00Z'); // 01:00 on 1 Dec in Baku
-    expect(labDateWindow(now, 'Asia/Baku')).toEqual({
-      earliest: '2026-09-01',
-      latest: '2026-12-01',
-    });
+  it('a type without a window is unknown, never fresh', () => {
+    expect(labFreshness('potassium', '2026-08-29', NOW, 'Asia/Baku', WINDOWS)).toBe('stale');
+    expect(labFreshness('creatinine', '2026-08-29', NOW, 'Asia/Baku', WINDOWS)).toBe('unknown');
+  });
+
+  it('the boundary day is still fresh', () => {
+    expect(labFreshness('potassium', '2026-08-30', NOW, 'Asia/Baku', WINDOWS)).toBe('fresh');
+    expect(labFreshness('potassium', '2026-11-30', NOW, 'Asia/Baku', WINDOWS)).toBe('fresh');
+  });
+
+  it('counts from the Baku date, not the UTC date', () => {
+    const afterBakuMidnight = new Date('2026-11-30T21:00:00Z'); // 01:00 on 1 Dec in Baku
+    expect(labFreshness('potassium', '2026-08-31', afterBakuMidnight, 'Asia/Baku', WINDOWS)).toBe('stale');
+    expect(labFreshness('potassium', '2026-09-01', afterBakuMidnight, 'Asia/Baku', WINDOWS)).toBe('fresh');
   });
 });
