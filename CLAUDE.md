@@ -520,11 +520,11 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 ## 26. Implementation status vs this spec
 
-Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown` — `unknown` until K3, eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account).
+Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown` — `unknown` until K3, eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account).
 
 Known gaps (fix in this order unless decided otherwise):
 1. ~~Lab freshness universal 3 months~~ — done 2026-12-01 (per-type windows, all `null` until K3).
-2. Questionnaire allows one main diagnosis (`dx.main`) → must support multiple concurrent diagnoses; peritoneal dialysis/transplant/glomerular → `out_of_scope` routing.
+2. ~~One main diagnosis~~ — done 2026-12-01: `dx.conditions` multi-choice; stops carry a safety state (PD/transplant → `out_of_scope`, contradictory picks → `conflicting_data`). Open: glomerular as separate path or CKD cause (K2b).
 3. Roles: only `doctor`/`patient` → add `admin` and the `clinical_reviewer` capability.
 4. Every doctor sees every patient → `doctor_patient_links` + consent/invitation; doctor sees assigned patients only.
 5. No audit log → `audit_logs` for sensitive reads and all changes.

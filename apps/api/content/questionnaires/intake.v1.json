@@ -3,64 +3,108 @@
   "version": 1,
   "title": "Qeydiyyat anketi",
   "status": "draft",
-  "source": "developer_texniki_plan_v2.0.md §6.2–6.5 (ilkin təklif). Klinik təsdiq gözləyir: K2, K2a, K2b, K11, K20.",
+  "source": "developer_texniki_plan_v2.0.md §6.2–6.5 (ilkin təklif, plan artıq silinib), CLAUDE.md §2, §6, §7 üzrə çoxlu diaqnoza uyğunlaşdırılıb. Klinik təsdiq gözləyir: K2, K2a, K2b, K11, K20.",
   "profiles": [
-    {
-      "key": "diabetes",
-      "title": "Diabet",
-      "when": { "any": [{ "field": "core.has_diabetes", "equals": true }, { "field": "dx.main", "equals": "diabetes_only" }] }
-    },
-    { "key": "ckd", "title": "Böyrək xəstəliyi (dializsiz)", "when": { "field": "dx.main", "equals": "ckd" } },
-    { "key": "hemodialysis", "title": "Hemodializ", "when": { "field": "dx.main", "equals": "hemodialysis" } },
-    { "key": "peritoneal_dialysis", "title": "Peritoneal dializ", "when": { "field": "dx.main", "equals": "peritoneal_dialysis" } },
-    { "key": "stones", "title": "Böyrək daşı", "when": { "field": "dx.main", "equals": "stones" } },
-    { "key": "glomerular", "title": "Glomerulonefrit / sistemik xəstəlik", "when": { "field": "dx.main", "equals": "glomerular" } },
+    { "key": "diabetes", "title": "Diabet", "when": { "field": "core.has_diabetes", "equals": true } },
+    { "key": "ckd", "title": "Böyrək xəstəliyi (dializsiz)", "when": { "field": "dx.conditions", "includes": "ckd" } },
+    { "key": "hemodialysis", "title": "Hemodializ", "when": { "field": "dx.conditions", "includes": "hemodialysis" } },
+    { "key": "stones", "title": "Böyrək daşı", "when": { "field": "dx.conditions", "includes": "stones" } },
+    { "key": "glomerular", "title": "Glomerulonefrit / sistemik xəstəlik", "when": { "field": "dx.conditions", "includes": "glomerular" } },
     {
       "key": "dkd",
       "title": "Diabetik böyrək xəstəliyi",
-      "when": {
-        "all": [
-          { "profile": "diabetes" },
-          { "any": [{ "profile": "ckd" }, { "profile": "hemodialysis" }, { "profile": "peritoneal_dialysis" }] }
-        ]
-      }
+      "when": { "all": [{ "profile": "diabetes" }, { "any": [{ "profile": "ckd" }, { "profile": "hemodialysis" }] }] }
     }
   ],
   "stops": [
     {
       "key": "pregnancy",
+      "status": "out_of_scope",
       "when": { "field": "core.pregnant", "equals": true },
       "message": "Hamiləlik dövründə fərdi plan bu tətbiqdə hazırlanmır. Zəhmət olmasa həkiminizə müraciət edin.",
-      "todo": "K2a: mətn nefroloq təsdiqi ilə (plan §6.2, §10.2)"
+      "todo": "K2a: mətn nefroloq təsdiqi ilə"
     },
     {
       "key": "lactation",
+      "status": "out_of_scope",
       "when": { "field": "core.lactating", "equals": true },
       "message": "Laktasiya dövründə fərdi plan bu tətbiqdə hazırlanmır. Zəhmət olmasa həkiminizə müraciət edin.",
-      "todo": "K2a: mətn nefroloq təsdiqi ilə (plan §10.2)"
+      "todo": "K2a: mətn nefroloq təsdiqi ilə"
     },
     {
       "key": "child",
+      "status": "out_of_scope",
       "when": { "field": "core.age", "lt": 18 },
       "message": "Uşaqlar üçün fərdi plan bu tətbiqdə hazırlanmır. Zəhmət olmasa həkiminizə müraciət edin.",
-      "todo": "K2a: yaş həddi (18 müvəqqəti) və mətn nefroloq təsdiqi ilə (plan §6.2)"
+      "todo": "K2a: yaş həddi (18 müvəqqəti) və mətn nefroloq təsdiqi ilə"
+    },
+    {
+      "key": "peritoneal_dialysis",
+      "status": "out_of_scope",
+      "when": { "field": "dx.conditions", "includes": "peritoneal_dialysis" },
+      "message": "Peritoneal dializ üçün fərdi plan bu tətbiqdə hələ hazırlanmır. Həkiminizin qidalanma tövsiyələrinə əməl edin.",
+      "todo": "K2a: mətn nefroloq təsdiqi ilə. CLAUDE.md §2: MVP-də yalnız hemodializ"
     },
     {
       "key": "transplant",
-      "when": { "field": "dx.main", "equals": "transplant" },
+      "status": "out_of_scope",
+      "when": { "field": "dx.conditions", "includes": "transplant" },
       "message": "Bu profil üçün fərdi plan hazırlanmayıb. Həkiminizin qidalanma tövsiyələrinə əməl edin."
     },
     {
       "key": "unsure_diagnosis",
-      "when": { "field": "dx.main", "equals": "unsure" },
+      "status": "requires_clinician_review",
+      "when": { "field": "dx.conditions", "includes": "unsure" },
       "message": "Diaqnozunuzu dəqiqləşdirmək üçün həkiminizə və ya klinikaya müraciət edin.",
-      "todo": "K2b: \"Əmin deyiləm\" yolu (köməkçi sual və ya klinika kodu), plan §6.2"
+      "todo": "K2b: \"Əmin deyiləm\" yolu (köməkçi sual və ya klinika kodu)"
+    },
+    {
+      "key": "conflicting_diagnoses",
+      "status": "conflicting_data",
+      "when": {
+        "any": [
+          {
+            "all": [
+              { "field": "dx.conditions", "includes": "none" },
+              {
+                "any": [
+                  { "field": "dx.conditions", "includes": "ckd" },
+                  { "field": "dx.conditions", "includes": "hemodialysis" },
+                  { "field": "dx.conditions", "includes": "peritoneal_dialysis" },
+                  { "field": "dx.conditions", "includes": "stones" },
+                  { "field": "dx.conditions", "includes": "glomerular" },
+                  { "field": "dx.conditions", "includes": "transplant" },
+                  { "field": "dx.conditions", "includes": "unsure" }
+                ]
+              }
+            ]
+          },
+          { "all": [{ "field": "dx.conditions", "includes": "ckd" }, { "field": "dx.conditions", "includes": "hemodialysis" }] },
+          { "all": [{ "field": "dx.conditions", "includes": "ckd" }, { "field": "dx.conditions", "includes": "peritoneal_dialysis" }] },
+          { "all": [{ "field": "dx.conditions", "includes": "hemodialysis" }, { "field": "dx.conditions", "includes": "peritoneal_dialysis" }] }
+        ]
+      },
+      "message": "Seçdiyiniz diaqnozlar bir-birinə uyğun gəlmir. Zəhmət olmasa seçimi yoxlayın və ya həkiminizə müraciət edin.",
+      "todo": "K2b: hansı birləşmələr ziddiyyətlidir (dializsiz CKD + dializ, \"yoxdur\" + digər seçim)"
+    },
+    {
+      "key": "no_supported_pathway",
+      "status": "out_of_scope",
+      "when": {
+        "all": [
+          { "field": "dx.conditions", "includes": "none" },
+          { "not": { "field": "core.has_diabetes", "equals": true } }
+        ]
+      },
+      "message": "Bu tətbiq diabet, böyrək xəstəliyi, hemodializ və böyrək daşı olan xəstələr üçündür. Sualınız varsa, həkiminizə müraciət edin.",
+      "todo": "K2a: mətn nefroloq təsdiqi ilə"
     },
     {
       "key": "module_not_ready",
-      "when": { "any": [{ "profile": "hemodialysis" }, { "profile": "peritoneal_dialysis" }, { "profile": "dkd" }] },
+      "status": "blocked",
+      "when": { "any": [{ "profile": "hemodialysis" }, { "profile": "dkd" }] },
       "message": "Bu profil üçün anket hazırlanır. Hələlik həkiminizin tövsiyələrinə əməl edin.",
-      "todo": "Müvəqqəti: DKD (K20), hemodializ (K13), peritoneal dializ (K17) modulları növbəti mərhələdə"
+      "todo": "Müvəqqəti: DKD (K20) və hemodializ (K13) modulları növbəti mərhələdə"
     }
   ],
   "fields": [
@@ -127,28 +171,28 @@
       "requirement": "required_for_plan"
     },
     {
-      "key": "dx.main",
-      "label": "Əsas diaqnozunuz",
-      "kind": "single_choice",
+      "key": "dx.conditions",
+      "label": "Hansı diaqnozlarınız var? Bir neçəsini seçə bilərsiniz",
+      "kind": "multi_choice",
       "options": [
         { "value": "ckd", "label": "Böyrək xəstəliyi (dializsiz)" },
         { "value": "hemodialysis", "label": "Hemodializ" },
         { "value": "peritoneal_dialysis", "label": "Peritoneal dializ" },
         { "value": "stones", "label": "Böyrək daşı" },
         { "value": "glomerular", "label": "Glomerulonefrit / sistemik xəstəlik (lupus və s.)" },
-        { "value": "diabetes_only", "label": "Yalnız diabet (böyrək problemi yoxdur)" },
         { "value": "transplant", "label": "Böyrək transplantasiyası olunmuşam" },
+        { "value": "none", "label": "Böyrək xəstəliyim yoxdur" },
         { "value": "unsure", "label": "Əmin deyiləm" }
       ],
       "requirement": "required_for_plan",
-      "todo": "K2b: variantlar və sistemik xəstəliyin ayrıca seçim olub-olmaması (plan §6.3 `systemic`)"
+      "todo": "K2b: variantlar; glomerulonefrit ayrıca yol, yoxsa CKD-nin səbəbi (CLAUDE.md §6: CKD cause)"
     },
     {
       "key": "dx.kidney_tests",
       "label": "Böyrək analiziniz (kreatinin/eGFR, sidikdə zülal) var?",
       "kind": "yes_no",
       "requirement": "required_for_plan",
-      "when": { "field": "dx.main", "equals": "diabetes_only" },
+      "when": { "all": [{ "profile": "diabetes" }, { "field": "dx.conditions", "includes": "none" }] },
       "todo": "K2a: \"nəticə pozulubsa DKD profili açılır\" hədləri (plan §6.2)"
     },
 
@@ -433,7 +477,7 @@
     {
       "key": "diagnosis",
       "title": "Diaqnoz",
-      "pages": [{ "fields": ["dx.main", "dx.kidney_tests"] }]
+      "pages": [{ "fields": ["dx.conditions", "dx.kidney_tests"] }]
     },
     {
       "key": "diabetes",

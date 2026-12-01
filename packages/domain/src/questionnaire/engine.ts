@@ -1,3 +1,4 @@
+import type { StopState } from '../safety.js';
 import {
   type Answer,
   type Answers,
@@ -259,7 +260,7 @@ export type Progress = {
   requiredUnknown: string[];
   profiles: string[];
   /** Active stops: no plan, show the message and refer to the doctor. */
-  stops: Array<{ key: string; message: string }>;
+  stops: Array<{ key: string; status: StopState; message: string }>;
   /** Every required field answered (possibly "Bilmirəm") and no stop. */
   complete: boolean;
 };
@@ -276,7 +277,7 @@ export function progress(schema: QuestionnaireSchema, answers: Answers, known: K
   );
   const stops = schema.stops
     .filter((s) => evaluate(s.when, answers, known, profileSet))
-    .map((s) => ({ key: s.key, message: s.message }));
+    .map((s) => ({ key: s.key, status: s.status, message: s.message }));
   const requiredMissing = required.filter((f) => !has(f.key)).map((f) => f.key);
 
   return {

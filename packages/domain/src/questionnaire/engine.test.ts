@@ -23,7 +23,7 @@ const base = () => ({
     { key: 'kidney', title: 'Böyrək', when: { field: 'dx.main', in: ['ckd', 'hd'] } },
     { key: 'dkd', title: 'DKD', when: { all: [{ profile: 'dm' }, { profile: 'kidney' }] } },
   ],
-  stops: [{ key: 'pregnant', when: { field: 'core.pregnant', equals: true }, message: 'Həkimə müraciət edin' }],
+  stops: [{ key: 'pregnant', status: 'out_of_scope', when: { field: 'core.pregnant', equals: true }, message: 'Həkimə müraciət edin' }],
   fields: [
     { key: 'core.sex', label: 'Cins', kind: 'system', source: 'patient.sex', requirement: 'required_for_plan', usedByRules: ['r'] },
     { key: 'core.weight', label: 'Çəki', kind: 'number', unit: 'kg', min: 20, max: 300, requirement: 'required_for_plan', usedByRules: ['r'] },
@@ -240,7 +240,7 @@ describe('progress', () => {
       'stones.episodes': v(0),
     };
     const p = progress(schema, answers, female);
-    expect(p.stops).toEqual([{ key: 'pregnant', message: 'Həkimə müraciət edin' }]);
+    expect(p.stops).toEqual([{ key: 'pregnant', status: 'out_of_scope', message: 'Həkimə müraciət edin' }]);
     expect(p.complete).toBe(false);
   });
 

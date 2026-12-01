@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LAB_TYPES } from '../labs.js';
+import { STOP_STATES } from '../safety.js';
 
 // Questionnaire definition = DATA, not code (CLAUDE.md §7, §12). Versioned, with clinical
 // approval metadata. The engine (engine.ts) interprets it; the content lives in JSON files.
@@ -101,8 +102,15 @@ export type QuestionnaireModule = z.infer<typeof moduleSchema>;
 
 const profile = z.strictObject({ key, title: z.string().min(1), when: conditionSchema });
 
-/** A state where no plan is generated and the patient is sent to the doctor (§6.2). */
-const stop = z.strictObject({ key, when: conditionSchema, message: z.string().min(1), todo: z.string().optional() });
+/** A state where no plan is generated and the patient is sent to the doctor (CLAUDE.md §2, §7). */
+const stop = z.strictObject({
+  key,
+  /** Safety state it raises: out_of_scope, conflicting_data, requires_clinician_review, blocked. */
+  status: z.enum(STOP_STATES),
+  when: conditionSchema,
+  message: z.string().min(1),
+  todo: z.string().optional(),
+});
 
 export const QUESTIONNAIRE_STATUSES = ['draft', 'approved'] as const;
 
