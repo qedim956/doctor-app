@@ -33,7 +33,7 @@ function referencedProfiles(c: Condition): string[] {
 }
 
 /**
- * Parse + check the rules of plan §6.1 that can be checked statically.
+ * Parse + check the questionnaire rules that can be checked statically.
  * Errors make the definition unusable; warnings are shown at release time.
  */
 export function defineQuestionnaire(input: unknown): { schema: QuestionnaireSchema; warnings: string[] } {

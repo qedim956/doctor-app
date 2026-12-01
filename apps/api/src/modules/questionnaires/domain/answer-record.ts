@@ -8,7 +8,7 @@ type AnswerRecordProps = {
   versionId: string;
   fieldKey: string;
   answer: Answer;
-  /** The user who entered it: the patient, or a doctor pre-filling (plan §6.1.6). */
+  /** The user who entered it: the patient, or a doctor pre-filling. */
   answeredBy: string;
   answeredAt: Date;
 };

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LAB_TYPES } from '../labs.js';
 
-// Questionnaire definition = DATA, not code (plan §2.1, §6). Versioned, with clinical
+// Questionnaire definition = DATA, not code (CLAUDE.md §7, §12). Versioned, with clinical
 // approval metadata. The engine (engine.ts) interprets it; the content lives in JSON files.
 
 export const FIELD_REQUIREMENTS = ['required_for_plan', 'improves_plan', 'optional'] as const;

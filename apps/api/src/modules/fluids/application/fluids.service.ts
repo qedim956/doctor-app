@@ -28,7 +28,7 @@ export class FluidsService {
   }
 
   /**
-   * Undo an entry (plan §8.2). Recorded as a separate void row; the entry is kept for
+   * Undo an entry (CLAUDE.md §4: insert-only). Recorded as a separate void row; the entry is kept for
    * the history but no longer counts. Idempotent. An entry of another patient → 404.
    */
   async void(patientId: string, intakeId: string, voidedBy: string, now: Date): Promise<void> {

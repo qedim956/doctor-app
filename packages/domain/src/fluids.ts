@@ -12,7 +12,7 @@ export const FLUID_AMOUNT_MAX_ML = 2000;
 export const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 
 /**
- * Where the fluid came from (plan §15.2 `fluid_logs`). Manual entries are drinks; water in
+ * Where the fluid came from (CLAUDE.md §15 `fluid_logs`). Manual entries are drinks; water in
  * food will be counted automatically from the food database (`water_g`, gate K14).
  */
 export const FLUID_SOURCES = ['drink', 'food'] as const;

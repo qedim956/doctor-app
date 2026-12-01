@@ -70,7 +70,7 @@ export default function FluidsScreen() {
     }
   }
 
-  /** Undo (plan §8.2): asks first, then records a void; the entry stays in the history. */
+  /** Undo (CLAUDE.md §4: insert-only): asks first, then records a void; the entry stays in the history. */
   function confirmVoid(intakeId: string, amountMl: number) {
     Alert.alert('Qeydi geri al', `${amountMl} ml qeydi bugünkü cəmdən çıxarılsın?`, [
       { text: 'Xeyr', style: 'cancel' },

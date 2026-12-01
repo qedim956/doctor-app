@@ -2,7 +2,7 @@ import { FluidIntake } from './fluid-intake.js';
 
 export const FLUID_INTAKE_REPOSITORY = Symbol('FLUID_INTAKE_REPOSITORY');
 
-/** "Undo" of an entry (plan §8.2). The entry itself is never changed or deleted. */
+/** "Undo" of an entry (CLAUDE.md §4: insert-only). The entry itself is never changed or deleted. */
 export type FluidIntakeVoid = { intakeId: string; voidedBy: string; voidedAt: Date };
 
 export interface FluidIntakeRepository {

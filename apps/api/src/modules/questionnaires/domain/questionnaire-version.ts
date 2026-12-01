@@ -14,7 +14,7 @@ type QuestionnaireVersionProps = {
   source: string;
   approvedBy: string | null;
   approvedAt: Date | null;
-  /** The full, validated definition (plan §2.1: clinical content is data). */
+  /** The full, validated definition (CLAUDE.md §7: clinical content is versioned data). */
   definition: QuestionnaireSchema;
   createdAt: Date;
 };
