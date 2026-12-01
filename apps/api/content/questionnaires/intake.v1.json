@@ -59,35 +59,6 @@
       "todo": "K2b: \"Əmin deyiləm\" yolu (köməkçi sual və ya klinika kodu)"
     },
     {
-      "key": "conflicting_diagnoses",
-      "status": "conflicting_data",
-      "when": {
-        "any": [
-          {
-            "all": [
-              { "field": "dx.conditions", "includes": "none" },
-              {
-                "any": [
-                  { "field": "dx.conditions", "includes": "ckd" },
-                  { "field": "dx.conditions", "includes": "hemodialysis" },
-                  { "field": "dx.conditions", "includes": "peritoneal_dialysis" },
-                  { "field": "dx.conditions", "includes": "stones" },
-                  { "field": "dx.conditions", "includes": "glomerular" },
-                  { "field": "dx.conditions", "includes": "transplant" },
-                  { "field": "dx.conditions", "includes": "unsure" }
-                ]
-              }
-            ]
-          },
-          { "all": [{ "field": "dx.conditions", "includes": "ckd" }, { "field": "dx.conditions", "includes": "hemodialysis" }] },
-          { "all": [{ "field": "dx.conditions", "includes": "ckd" }, { "field": "dx.conditions", "includes": "peritoneal_dialysis" }] },
-          { "all": [{ "field": "dx.conditions", "includes": "hemodialysis" }, { "field": "dx.conditions", "includes": "peritoneal_dialysis" }] }
-        ]
-      },
-      "message": "Seçdiyiniz diaqnozlar bir-birinə uyğun gəlmir. Zəhmət olmasa seçimi yoxlayın və ya həkiminizə müraciət edin.",
-      "todo": "K2b: hansı birləşmələr ziddiyyətlidir (dializsiz CKD + dializ, \"yoxdur\" + digər seçim)"
-    },
-    {
       "key": "no_supported_pathway",
       "status": "out_of_scope",
       "when": {
@@ -181,11 +152,11 @@
         { "value": "stones", "label": "Böyrək daşı" },
         { "value": "glomerular", "label": "Glomerulonefrit / sistemik xəstəlik (lupus və s.)" },
         { "value": "transplant", "label": "Böyrək transplantasiyası olunmuşam" },
-        { "value": "none", "label": "Böyrək xəstəliyim yoxdur" },
+        { "value": "none", "label": "Böyrək xəstəliyim yoxdur", "exclusive": true },
         { "value": "unsure", "label": "Əmin deyiləm" }
       ],
       "requirement": "required_for_plan",
-      "todo": "K2b: variantlar; glomerulonefrit ayrıca yol, yoxsa CKD-nin səbəbi (CLAUDE.md §6: CKD cause)"
+      "todo": "K2b (sahib, 2026-12-01): glomerulonefrit ayrıca yoldur, heç bir birləşmə ziddiyyətli sayılmır. Variant mətnləri nefroloq təsdiqi ilə"
     },
     {
       "key": "dx.kidney_tests",

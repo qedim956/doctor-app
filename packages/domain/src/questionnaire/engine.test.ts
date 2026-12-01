@@ -9,7 +9,7 @@ import {
   validateAnswers,
   visiblePages,
 } from './engine.js';
-import type { Answers } from './schema.js';
+import { type Answers, fieldSchema } from './schema.js';
 
 // A small NON-clinical test definition: only the mechanics are under test here.
 const base = () => ({
@@ -263,5 +263,29 @@ describe('evaluate', () => {
     expect(evaluate({ field: 'm', includes: 'x' }, { m: v(['x', 'y']) })).toBe(true);
     expect(evaluate({ field: 'n', gte: 18 }, { n: v(18) })).toBe(true);
     expect(evaluate({ field: 'n', lt: 18 }, { n: v(18) })).toBe(false);
+  });
+});
+
+describe('checkAnswer: exclusive multi-choice option', () => {
+  const field = fieldSchema.parse({
+    key: 'dx.conditions',
+    label: 'Diaqnozlar',
+    kind: 'multi_choice',
+    requirement: 'required_for_plan',
+    options: [
+      { value: 'ckd', label: 'CKD' },
+      { value: 'stones', label: 'Daş' },
+      { value: 'none', label: 'Yoxdur', exclusive: true },
+    ],
+  });
+
+  it('allows several normal options or the exclusive one alone', () => {
+    expect(checkAnswer(field, { value: ['ckd', 'stones'] })).toBeNull();
+    expect(checkAnswer(field, { value: ['none'] })).toBeNull();
+  });
+
+  it('rejects the exclusive option with another one, and an empty selection', () => {
+    expect(checkAnswer(field, { value: ['none', 'ckd'] })).toBe('"Yoxdur" başqa variantla birlikdə seçilə bilməz');
+    expect(checkAnswer(field, { value: [] })).toBe('Variantlardan seçin');
   });
 });

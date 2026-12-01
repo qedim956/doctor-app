@@ -32,8 +32,14 @@ describe('LabResult.create: takenAt (CLAUDE.md §6: old labs are flagged, not re
 describe('LabResult.toView: freshness is derived at read time', () => {
   const WINDOWS = { creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
 
-  it('is unknown with the default (unapproved) windows', () => {
-    expect(create('2025-01-10').toView(NOW).freshness).toBe('unknown');
+  it('uses the approved 3-month window by default (K3)', () => {
+    expect(create('2026-08-30').toView(NOW).freshness).toBe('fresh');
+    expect(create('2026-08-29').toView(NOW).freshness).toBe('stale');
+  });
+
+  it('is unknown for a type without a window', () => {
+    const noWindow = { creatinine: null, potassium: 3, phosphorus: 3, albumin: 3 };
+    expect(create('2025-01-10').toView(NOW, noWindow).freshness).toBe('unknown');
   });
 
   it.each([

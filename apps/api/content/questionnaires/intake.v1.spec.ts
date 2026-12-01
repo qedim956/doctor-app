@@ -5,11 +5,12 @@ import {
   type Answers,
   defineQuestionnaire,
   progress,
+  validateAnswers,
   visiblePages,
 } from '@clinic/domain';
 
 // Flow tests for the DRAFT intake content: multiple concurrent diagnoses (CLAUDE.md §1.8),
-// out-of-scope and conflicting profiles stop with a safety state (§2, §7),
+// out-of-scope profiles stop with a safety state (§2, §7),
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
@@ -168,13 +169,20 @@ describe('intake v1: profile matrix', () => {
     expect(p.complete).toBe(false);
   });
 
-  it.each([[['none', 'ckd']], [['none', 'stones']], [['ckd', 'hemodialysis']], [['hemodialysis', 'peritoneal_dialysis']]])(
-    '%j → conflicting_data',
+  it.each([[['ckd', 'hemodialysis']], [['hemodialysis', 'peritoneal_dialysis']], [['ckd', 'stones', 'glomerular']]])(
+    '%j → no combination is a conflict (K2b, owner 2026-12-01)',
     (combo) => {
       const p = progress(schema, { ...step1(true), ...dx(...combo) }, adult('male'));
-      expect(p.stops).toContainEqual(expect.objectContaining({ key: 'conflicting_diagnoses', status: 'conflicting_data' }));
+      expect(p.stops.map((st) => st.status)).not.toContain('conflicting_data');
     },
   );
+
+  it('"Böyrək xəstəliyim yoxdur" cannot be picked with another diagnosis', () => {
+    expect(validateAnswers(schema, dx('none', 'ckd'))).toEqual([
+      { field: 'dx.conditions', message: '"Böyrək xəstəliyim yoxdur" başqa variantla birlikdə seçilə bilməz' },
+    ]);
+    expect(validateAnswers(schema, dx('ckd', 'stones', 'hemodialysis'))).toEqual([]);
+  });
 
   it('no kidney disease and no diabetes → out_of_scope; with diabetes → no stop', () => {
     const p = progress(schema, { ...step1(false), ...dx('none') }, adult('male'));

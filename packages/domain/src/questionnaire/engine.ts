@@ -210,12 +210,18 @@ export function checkAnswer(field: Field, answer: Answer): string | null {
       return 'Bu sahə sistem tərəfindən doldurulur';
     case 'single_choice':
       return typeof v === 'string' && field.options.some((o) => o.value === v) ? null : 'Variantlardan birini seçin';
-    case 'multi_choice':
-      return Array.isArray(v) &&
-        new Set(v).size === v.length &&
-        v.every((x) => field.options.some((o) => o.value === x))
-        ? null
-        : 'Variantlardan seçin';
+    case 'multi_choice': {
+      if (
+        !Array.isArray(v) ||
+        v.length === 0 ||
+        new Set(v).size !== v.length ||
+        !v.every((x) => field.options.some((o) => o.value === x))
+      ) {
+        return 'Variantlardan seçin';
+      }
+      const exclusive = field.options.find((o) => o.exclusive && v.includes(o.value));
+      return exclusive && v.length > 1 ? `"${exclusive.label}" başqa variantla birlikdə seçilə bilməz` : null;
+    }
     case 'yes_no':
       return typeof v === 'boolean' ? null : 'Bəli və ya xeyr seçin';
     case 'text':

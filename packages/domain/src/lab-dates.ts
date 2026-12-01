@@ -2,15 +2,15 @@ import { localDateOf } from './day.js';
 import type { LabType } from './labs.js';
 
 /**
- * Freshness window per lab type, in calendar months (CLAUDE.md §6: parameter-specific,
- * clinician-approved; no universal period). `null` = not approved yet → freshness `unknown`.
- * TODO(K3): the nephrologist sets each value. Change only with the signed-off gate.
+ * Freshness window per lab type, in calendar months (CLAUDE.md §6: kept per parameter).
+ * Gate K3, product owner decision 2026-12-01: a lab is current for at most 3 months, for
+ * every type. A new lab type must get its own explicit value; `null` → freshness `unknown`.
  */
 export const LAB_FRESHNESS_MONTHS: Record<LabType, number | null> = {
-  creatinine: null,
-  potassium: null,
-  phosphorus: null,
-  albumin: null,
+  creatinine: 3,
+  potassium: 3,
+  phosphorus: 3,
+  albumin: 3,
 };
 
 /** `unknown` is not `fresh`: callers must not treat it as current data. */

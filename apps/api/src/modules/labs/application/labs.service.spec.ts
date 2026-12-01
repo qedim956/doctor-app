@@ -46,8 +46,8 @@ describe('LabsService.summary: eGFR gate K4 (CLAUDE.md §25)', () => {
 });
 
 describe('LabsService: freshness per lab type (CLAUDE.md §6, gate K3)', () => {
-  it('is unknown everywhere while no window is approved', async () => {
-    const { service, patientId } = await setup();
+  it('is unknown when the type has no window', async () => {
+    const { service, patientId } = await setup({ creatinine: null, potassium: 3, phosphorus: 3, albumin: 3 });
     const later = new Date('2030-01-01T10:00:00Z');
     expect((await service.list(patientId, later))[0]).toMatchObject({ freshness: 'unknown' });
     const s = await service.summary(patientId, { role: 'doctor' }, later);

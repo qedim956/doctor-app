@@ -36,6 +36,7 @@
 - Chronic kidney disease: CKD G1–G5
 - Maintenance hemodialysis
 - Kidney stone disease / nephrolithiasis
+- Glomerulonephritis / systemic kidney disease — a separate pathway (product owner decision 2026-12-01)
 
 ### Excluded from the initial release
 
@@ -503,13 +504,13 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 |---|---|---|
 | K2 | Questionnaire content: questions, options, allergen list, medication list (ATC), stone types | `apps/api/content/questionnaires/intake.v1.json` |
 | K2a | Stop/exclusion texts and thresholds (age limit, pregnancy, lactation, "abnormal kidney test → DKD") | intake stops |
-| K2b | Diagnosis options and the "not sure" path | intake `dx.*` |
-| K3 | Parameter-specific lab freshness windows | `packages/domain/src/lab-dates.ts` |
+| K2b | Diagnosis options and the "not sure" path. **Decided 2026-12-01:** multiple diagnoses, glomerulonephritis is its own pathway, no combination counts as conflicting (only "none" is exclusive) | intake `dx.*` |
+| K3 | Lab freshness windows. **Decided 2026-12-01:** max 3 months for every current type; a new type needs its own value | `packages/domain/src/lab-dates.ts` |
 | K4 | eGFR formula (CKD-EPI 2021) and CKD staging shown to patients | `apps/api/src/modules/labs/domain/clinical-gates.ts` |
 | K13 / K17 / K20 | Hemodialysis / peritoneal dialysis / DKD questionnaire modules | intake |
 | K14 | Water content of foods counted as fluid | fluids, food DB |
 | K16 | Triggers for `requires_clinician_review` | questionnaire, rules engine |
-| K11 | (code from the removed plan v2.0 — meaning to confirm with the owner) | intake |
+| K11 | Main guideline list for each module (e.g. KDIGO, ADA) the rules and questions are based on | rules engine, intake `source` |
 | — | Guideline sources and versions per pathway | rules engine |
 | — | Energy and protein methods per subgroup; diabetes carbohydrate distribution | nutrition engine |
 | — | HD fluid and IDWG logic; K/P/Na restriction logic; stone rules by composition and 24-h urine | rules engine |
@@ -520,11 +521,11 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 ## 26. Implementation status vs this spec
 
-Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown` — `unknown` until K3, eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account).
+Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account).
 
 Known gaps (fix in this order unless decided otherwise):
-1. ~~Lab freshness universal 3 months~~ — done 2026-12-01 (per-type windows, all `null` until K3).
-2. ~~One main diagnosis~~ — done 2026-12-01: `dx.conditions` multi-choice; stops carry a safety state (PD/transplant → `out_of_scope`, contradictory picks → `conflicting_data`). Open: glomerular as separate path or CKD cause (K2b).
+1. ~~Lab freshness~~ — done 2026-12-01: per-type windows, 3 months each (K3 decided).
+2. ~~One main diagnosis~~ — done 2026-12-01: `dx.conditions` multi-choice; stops carry a safety state (PD/transplant → `out_of_scope`, "none" is exclusive; glomerulonephritis is its own pathway; no conflict stops — K2b decided).
 3. Roles: only `doctor`/`patient` → add `admin` and the `clinical_reviewer` capability.
 4. Every doctor sees every patient → `doctor_patient_links` + consent/invitation; doctor sees assigned patients only.
 5. No audit log → `audit_logs` for sensitive reads and all changes.

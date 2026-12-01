@@ -43,7 +43,12 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
 
 // ---------- fields ----------
 
-const option = z.strictObject({ value: key, label: z.string().min(1) });
+const option = z.strictObject({
+  value: key,
+  label: z.string().min(1),
+  /** Multi-choice only: cannot be picked together with another option (e.g. "none"). */
+  exclusive: z.boolean().optional(),
+});
 
 const fieldBase = {
   key,

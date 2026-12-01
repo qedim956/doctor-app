@@ -21,16 +21,17 @@ describe('subtractMonths', () => {
 
 describe('labFreshness (Asia/Baku)', () => {
   const NOW = new Date('2026-11-30T10:00:00Z'); // 14:00 Baku
-  const WINDOWS = { ...LAB_FRESHNESS_MONTHS, potassium: 3 }; // test value, not clinical
+  const WINDOWS = { ...LAB_FRESHNESS_MONTHS, creatinine: null }; // creatinine without a window
 
-  it('is unknown while no window is approved for the type (K3)', () => {
+  it('K3 (owner, 2026-12-01): every lab type is current for 3 months', () => {
     for (const type of LAB_TYPES) {
-      expect(labFreshness(type, '2026-11-30', NOW, 'Asia/Baku')).toBe('unknown');
-      expect(labFreshness(type, '2020-01-01', NOW, 'Asia/Baku')).toBe('unknown');
+      expect(LAB_FRESHNESS_MONTHS[type]).toBe(3);
+      expect(labFreshness(type, '2026-08-30', NOW, 'Asia/Baku')).toBe('fresh');
+      expect(labFreshness(type, '2026-08-29', NOW, 'Asia/Baku')).toBe('stale');
     }
   });
 
-  it('uses the window of the given type only', () => {
+  it('a type without a window is unknown, never fresh', () => {
     expect(labFreshness('potassium', '2026-08-29', NOW, 'Asia/Baku', WINDOWS)).toBe('stale');
     expect(labFreshness('creatinine', '2026-08-29', NOW, 'Asia/Baku', WINDOWS)).toBe('unknown');
   });
