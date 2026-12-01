@@ -1,4 +1,9 @@
 import { ConflictError, DomainError, NotFoundError, UnauthorizedError } from '../../../common/errors.js';
+import { CareTeamService } from '../../care-team/application/care-team.service.js';
+import {
+  InMemoryDoctorProfileRepository,
+  InMemoryLinkRequestRepository,
+} from '../../care-team/infrastructure/care-team.repositories.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { InMemoryPatientRepository } from '../../patients/infrastructure/in-memory-patient.repository.js';
 import { RESET_CODE_MAX_ATTEMPTS, RESET_CODE_TTL_MS, REFRESH_TOKEN_TTL_MS } from '../domain/auth.constants.js';
@@ -43,6 +48,7 @@ async function setup() {
   const refreshRepo = new InMemoryRefreshTokenRepository();
   const email = new CapturingEmailSender();
   const signer = new JoseTokenSigner('test-secret-that-is-at-least-32-characters-long');
+  const careTeam = new CareTeamService(new InMemoryDoctorProfileRepository(), new InMemoryLinkRequestRepository(), patients);
   const service = new AuthService(
     new InMemoryUserRepository(),
     refreshRepo,
@@ -52,8 +58,9 @@ async function setup() {
     new CryptoSecrets('pepper-that-is-at-least-32-characters-long'),
     email,
     patients,
+    careTeam,
   );
-  return { service, patients, patientId: patient.id, refreshRepo, email, signer };
+  return { service, patients, careTeam, patientId: patient.id, refreshRepo, email, signer };
 }
 
 /** Patient account whose temporary password has already been replaced. */
@@ -282,5 +289,56 @@ describe('AuthService: forgot / reset password', () => {
     await expect(
       service.resetPassword({ email: 'aysel@mail.az', code: right, newPassword: 'berpa-parol-1' }, NOW),
     ).rejects.toThrow(DomainError);
+  });
+});
+
+describe('AuthService: self-registration', () => {
+  const patientInput = {
+    email: 'nermin@mail.az',
+    password: 'nermin-parol-1',
+    fullName: 'Nərmin Həsənova',
+    birthDate: new Date('1985-02-10'),
+    sex: 'female' as const,
+  };
+
+  it('a patient gets their own record and a session, without a temporary password', async () => {
+    const { service, patients } = await setup();
+    const session = await service.registerPatient(patientInput, NOW);
+    expect(session.user).toMatchObject({ role: 'patient', mustChangePassword: false });
+    expect(session.user.patientId).not.toBeNull();
+    expect((await patients.get(session.user.patientId ?? '')).toSnapshot().fullName).toBe('Nərmin Həsənova');
+    await expect(service.login({ email: 'nermin@mail.az', password: 'nermin-parol-1' }, NOW)).resolves.toBeDefined();
+  });
+
+  it('an email that is already used is refused', async () => {
+    const { service } = await setup();
+    await service.registerPatient(patientInput, NOW);
+    await expect(service.registerPatient(patientInput, NOW)).rejects.toThrow(ConflictError);
+  });
+
+  it('a doctor is created with a pending profile: not listed for patients until approved (CLAUDE.md §14)', async () => {
+    const { service, careTeam } = await setup();
+    const session = await service.registerDoctor(
+      {
+        email: 'leyla@klinika.az',
+        password: 'leyla-parol-1',
+        fullName: 'Dr. Leyla Əliyeva',
+        degree: 'Ali kateqoriyalı həkim',
+        specialty: 'Nefroloq',
+        workplaces: [{ clinicName: 'Mərkəzi Klinika', receptionHours: 'B.e.–Cümə 09:00–13:00' }, { clinicName: 'Ailə Klinikası' }],
+      },
+      NOW,
+    );
+    expect(session.user.role).toBe('doctor');
+    expect(await careTeam.getProfile(session.user.id)).toMatchObject({
+      approvalStatus: 'pending',
+      workplaces: [
+        { clinicName: 'Mərkəzi Klinika', receptionHours: 'B.e.–Cümə 09:00–13:00' },
+        { clinicName: 'Ailə Klinikası', receptionHours: null },
+      ],
+    });
+    expect(await careTeam.directory()).toEqual([]);
+    await careTeam.setApproval(session.user.id, 'approved', NOW);
+    expect((await careTeam.directory()).map((d) => d.fullName)).toEqual(['Dr. Leyla Əliyeva']);
   });
 });

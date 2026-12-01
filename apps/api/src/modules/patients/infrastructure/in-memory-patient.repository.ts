@@ -26,6 +26,22 @@ export class InMemoryPatientRepository implements PatientRepository {
     return this.items.has(patientId) && this.isLinked(doctorUserId, patientId);
   }
 
+  async addLink(link: DoctorPatientLink) {
+    if (!this.isLinked(link.doctorUserId, link.patientId)) this.links.push(link);
+  }
+
+  async revokeLink(doctorUserId: string, patientId: string, now: Date) {
+    const i = this.links.findIndex((l) => l.doctorUserId === doctorUserId && l.patientId === patientId && l.revokedAt === null);
+    const link = this.links[i];
+    if (!link) return false;
+    this.links[i] = { ...link, revokedAt: now };
+    return true;
+  }
+
+  async linkedDoctorIds(patientId: string) {
+    return this.links.filter((l) => l.patientId === patientId && l.revokedAt === null).map((l) => l.doctorUserId);
+  }
+
   async delete(id: string) {
     return this.items.delete(id);
   }

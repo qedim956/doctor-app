@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { NotFoundError } from '../../../common/errors.js';
-import { newDoctorPatientLink } from '../domain/doctor-patient-link.js';
+import { type DoctorPatientLinkSource, newDoctorPatientLink } from '../domain/doctor-patient-link.js';
 import { Patient, type Sex } from '../domain/patient.js';
 import { PATIENT_REPOSITORY, type PatientRepository } from '../domain/patient.repository.js';
 
@@ -35,6 +35,21 @@ export class PatientsService {
   /** The doctor's own patients only. */
   listForDoctor(doctorUserId: string) {
     return this.repo.findAllForDoctor(doctorUserId);
+  }
+
+  /** Give a doctor access (idempotent). */
+  async linkDoctor(doctorUserId: string, patientId: string, source: DoctorPatientLinkSource, now: Date) {
+    await this.get(patientId);
+    await this.repo.addLink(newDoctorPatientLink({ doctorUserId, patientId, source }, now));
+  }
+
+  /** Withdraw a doctor's access; the link row stays as history. */
+  async unlinkDoctor(doctorUserId: string, patientId: string, now: Date) {
+    if (!(await this.repo.revokeLink(doctorUserId, patientId, now))) throw new NotFoundError('Bu həkim sizə bağlı deyil');
+  }
+
+  linkedDoctorIds(patientId: string) {
+    return this.repo.linkedDoctorIds(patientId);
   }
 
   /** Active link between this doctor and this (non-deleted) patient. */

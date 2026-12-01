@@ -60,6 +60,34 @@ export class DrizzlePatientRepository implements PatientRepository {
     return rows.length > 0;
   }
 
+  async addLink(link: DoctorPatientLink) {
+    // The partial unique index (one active link per pair) makes this idempotent.
+    await this.db.insert(doctorPatientLinksTable).values(link).onConflictDoNothing();
+  }
+
+  async revokeLink(doctorUserId: string, patientId: string, now: Date) {
+    const rows = await this.db
+      .update(doctorPatientLinksTable)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(doctorPatientLinksTable.doctorUserId, doctorUserId),
+          eq(doctorPatientLinksTable.patientId, patientId),
+          isNull(doctorPatientLinksTable.revokedAt),
+        ),
+      )
+      .returning({ id: doctorPatientLinksTable.id });
+    return rows.length > 0;
+  }
+
+  async linkedDoctorIds(patientId: string) {
+    const rows = await this.db
+      .select({ doctorUserId: doctorPatientLinksTable.doctorUserId })
+      .from(doctorPatientLinksTable)
+      .where(and(eq(doctorPatientLinksTable.patientId, patientId), isNull(doctorPatientLinksTable.revokedAt)));
+    return rows.map((r) => r.doctorUserId);
+  }
+
   async delete(id: string) {
     const rows = await this.db
       .update(patientsTable)

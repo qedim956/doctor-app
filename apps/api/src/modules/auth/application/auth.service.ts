@@ -6,6 +6,8 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from '../../../common/errors.js';
+import type { RegisterDoctorData } from '@clinic/domain';
+import { CareTeamService } from '../../care-team/application/care-team.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import {
   PASSWORD_RESET_CODE_REPOSITORY,
@@ -61,6 +63,7 @@ export class AuthService {
     @Inject(SECRETS) private readonly secrets: Secrets,
     @Inject(EMAIL_SENDER) private readonly email: EmailSender,
     private readonly patients: PatientsService,
+    private readonly careTeam: CareTeamService,
   ) {}
 
   // ---------- sessions ----------
@@ -182,6 +185,47 @@ export class AuthService {
   }
 
   // ---------- accounts ----------
+
+  // ---------- self-registration ----------
+
+  /** A patient signs up in the app: their own patient record, no doctor yet. */
+  async registerPatient(
+    input: { email: string; password: string; fullName: string; birthDate: Date; sex: 'male' | 'female' },
+    now: Date,
+  ): Promise<Session> {
+    await this.assertEmailFree(input.email);
+    const passwordHash = await this.hasher.hash(input.password);
+    const patient = await this.patients.register(
+      { fullName: input.fullName, birthDate: input.birthDate, sex: input.sex },
+      undefined,
+      now,
+    );
+    const user = User.registerPatient({ email: input.email, patientId: patient.id, passwordHash }, now);
+    try {
+      await this.users.insert(user);
+    } catch (e) {
+      await this.patients.delete(patient.id).catch(() => undefined); // email taken meanwhile: no orphan record
+      throw e;
+    }
+    return this.startSession(user, now);
+  }
+
+  /** A doctor signs up: profile is `pending` until an administrator approves (CLAUDE.md §14). */
+  async registerDoctor(input: RegisterDoctorData, now: Date): Promise<Session> {
+    await this.assertEmailFree(input.email);
+    const user = User.createDoctor({ email: input.email, passwordHash: await this.hasher.hash(input.password) }, now);
+    await this.users.insert(user);
+    await this.careTeam.setProfile(
+      user.id,
+      { fullName: input.fullName, degree: input.degree, specialty: input.specialty, workplaces: input.workplaces },
+      now,
+    );
+    return this.startSession(user, now);
+  }
+
+  private async assertEmailFree(email: string) {
+    if (await this.users.findByEmail(email)) throw new ConflictError('Bu email ilə artıq hesab var');
+  }
 
   /** Used by the create-doctor CLI only. */
   async createDoctor(input: { email: string; password: string }, now: Date) {

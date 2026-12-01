@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ApiError, type LabsSummary, type Patient, type QuestionnaireState } from '@clinic/api-client';
+import { ApiError, type CareTeamEntry, type LabsSummary, type Patient, type QuestionnaireState } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
@@ -17,6 +17,7 @@ export default function HomeScreen() {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [summary, setSummary] = useState<LabsSummary | null>(null);
   const [intake, setIntake] = useState<QuestionnaireState | null>(null);
+  const [careTeam, setCareTeam] = useState<CareTeamEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -24,6 +25,7 @@ export default function HomeScreen() {
       const [me, sum] = await Promise.all([api.patients.get(patientId), api.labs.summary(patientId)]);
       setPatient(me);
       setSummary(sum);
+      setCareTeam(await api.careTeam.list(patientId));
       // No servable questionnaire (404) → no card; other errors are shown.
       setIntake(
         await api.questionnaires.get(patientId, INTAKE_KEY).catch((e: unknown) => {
@@ -71,6 +73,29 @@ export default function HomeScreen() {
             title={intake.progress.answered === 0 ? 'Başla' : intake.progress.complete ? 'Bax' : 'Davam et'}
             onPress={() => router.push('/questionnaire')}
           />
+        </Card>
+      )}
+
+      {careTeam && (
+        <Card className="gap-3">
+          <AppText variant="heading">Həkimlərim</AppText>
+          {careTeam.filter((e) => e.status === 'linked').length === 0 ? (
+            <AppText variant="caption">Hələ həkiminiz yoxdur. Həkim seçin ki, məlumatlarınıza baxa bilsin.</AppText>
+          ) : (
+            careTeam
+              .filter((e) => e.status === 'linked')
+              .map((e) => (
+                <AppText key={e.doctor.id}>
+                  {e.doctor.fullName} <AppText variant="caption">· {e.doctor.specialty}</AppText>
+                </AppText>
+              ))
+          )}
+          {careTeam.some((e) => e.status === 'pending') && (
+            <AppText variant="caption">
+              {careTeam.filter((e) => e.status === 'pending').length} müraciət cavab gözləyir
+            </AppText>
+          )}
+          <Button title="Həkim seç" variant="secondary" onPress={() => router.push('/doctors')} />
         </Card>
       )}
 

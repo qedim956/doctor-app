@@ -488,6 +488,8 @@ pnpm dev          # API :3000 + panel :3001  (restart after rebuilding packages)
 pnpm dev:mobile   # Expo
 pnpm check        # lint + typecheck + test + build (same as CI and pre-push)
 pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
+pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
+pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v1.json
 ```
 
 ### Completion report (every task)
@@ -521,7 +523,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 ## 26. Implementation status vs this spec
 
-Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire.
+Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire; lab source/verification/reference range; self-registration in the app (patient or doctor; doctors pending until approved via CLI); patient chooses a doctor, doctor accepts in the app or panel (consent); doctor area in the mobile app. The web panel is kept as a fallback.
 
 Known gaps (fix in this order unless decided otherwise):
 1. ~~Lab freshness~~ — done 2026-12-01: per-type windows, 3 months each (K3 decided).

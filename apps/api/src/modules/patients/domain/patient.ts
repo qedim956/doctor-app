@@ -49,10 +49,12 @@ export class Patient {
     return { ...this.props }; // DB-yə yazanda: yalnız saxlanan sahələr
   }
 
+  /** API view: age on the date of `now` (was wrongly computed at creation). */
+  toView(now: Date) {
+    return { ...this.props, age: calcAge(this.props.birthDate, now) };
+  }
+
   toJSON() {
-    return {
-      ...this.props,
-      age: calcAge(this.props.birthDate, this.props.createdAt),
-    };
+    return this.toView(new Date());
   }
 }

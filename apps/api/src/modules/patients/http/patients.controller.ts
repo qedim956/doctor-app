@@ -22,16 +22,17 @@ export class PatientsController {
 
   @Get()
   @Audit('patient.list')
-  list(@CurrentUser() user: AuthUser) {
-    return this.patients.listForDoctor(user.userId);
+  async list(@CurrentUser() user: AuthUser) {
+    const now = new Date();
+    return (await this.patients.listForDoctor(user.userId)).map((p) => p.toView(now));
   }
 
   @Get(':id')
   @Roles('doctor', 'patient')
   @OwnPatient('id')
   @Audit('patient.read', { patientParam: 'id' })
-  get(@Param('id', ParseUUIDPipe) id: string) {
-    return this.patients.get(id);
+  async get(@Param('id', ParseUUIDPipe) id: string) {
+    return (await this.patients.get(id)).toView(new Date());
   }
 
   @Delete(':id')

@@ -1,5 +1,9 @@
 import type {
   ChangePasswordInput,
+  CreateLinkRequestInput,
+  DoctorProfileInput,
+  RegisterDoctorInput,
+  RegisterPatientInput,
   CreateFluidIntakeInput,
   CreateLabInput,
   CreatePatientAccountInput,
@@ -13,6 +17,11 @@ import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
   AuthTokens,
   AuthUser,
+  CareTeamEntry,
+  DoctorProfile,
+  DoctorSummary,
+  IncomingLinkRequest,
+  LinkRequest,
   FluidIntake,
   FluidsToday,
   LabResult,
@@ -150,6 +159,12 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       login: (input: LoginInput) =>
         startSession(request<Session>("/auth/login", post(input, { auth: false }))),
       me: () => request<AuthUser>("/auth/me"),
+      /** Self-registration; returns a session like login. */
+      registerPatient: (input: RegisterPatientInput) =>
+        startSession(request<Session>("/auth/register/patient", post(input, { auth: false }))),
+      /** The doctor's profile starts as pending approval. */
+      registerDoctor: (input: RegisterDoctorInput) =>
+        startSession(request<Session>("/auth/register/doctor", post(input, { auth: false }))),
       /** Also replaces the temporary password; returns a fresh session. */
       changePassword: (input: ChangePasswordInput) =>
         startSession(request<Session>("/auth/change-password", post(input))),
@@ -200,6 +215,32 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Undo an entry: it stays in the history but stops counting. Idempotent. */
       void: (patientId: string, intakeId: string) =>
         request<void>(`/patients/${patientId}/fluids/${intakeId}/void`, { method: 'POST' }),
+    },
+    doctors: {
+      /** Doctors a patient can choose (name and specialty only). */
+      list: (init?: RequestInit) => request<DoctorSummary[]>("/doctors", init),
+      /** Doctor only. null until the doctor fills it in. */
+      myProfile: (init?: RequestInit) => request<{ profile: DoctorProfile | null }>("/doctors/me/profile", init),
+      setMyProfile: (input: DoctorProfileInput) =>
+        request<DoctorProfile>("/doctors/me/profile", { method: "PUT", body: JSON.stringify(input) }),
+    },
+    careTeam: {
+      /** Patient only: every doctor with this patient's status. */
+      list: (patientId: string, init?: RequestInit) =>
+        request<CareTeamEntry[]>(`/patients/${patientId}/care-team`, init),
+      /** Sending it is the patient's consent to share data with the doctor. */
+      request: (patientId: string, input: CreateLinkRequestInput) =>
+        request<LinkRequest>(`/patients/${patientId}/care-team/requests`, post(input)),
+      cancel: (patientId: string, requestId: string) =>
+        request<LinkRequest>(`/patients/${patientId}/care-team/requests/${requestId}/cancel`, { method: "POST" }),
+      removeDoctor: (patientId: string, doctorUserId: string) =>
+        request<void>(`/patients/${patientId}/care-team/doctors/${doctorUserId}`, { method: "DELETE" }),
+    },
+    doctorRequests: {
+      /** Doctor only: pending requests addressed to them. */
+      list: (init?: RequestInit) => request<IncomingLinkRequest[]>("/doctor/requests", init),
+      accept: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/accept`, { method: "POST" }),
+      decline: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/decline`, { method: "POST" }),
     },
     questionnaires: {
       /** 404 when no version the server may serve exists (drafts only in development). */

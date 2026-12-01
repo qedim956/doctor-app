@@ -7,10 +7,11 @@ import { LabsModule } from './modules/labs/labs.module.js';
 import { FluidsModule } from './modules/fluids/fluids.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CareTeamModule } from './modules/care-team/care-team.module.js';
 import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule],
+  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule],
   controllers: [AppController],
   providers: [AppService],
 })

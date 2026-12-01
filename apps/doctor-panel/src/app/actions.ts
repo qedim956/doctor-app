@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { z } from 'zod';
-import { createPatientAccountSchema, createPatientSchema } from '@clinic/domain';
+import { createPatientAccountSchema, createPatientSchema, doctorProfileSchema } from '@clinic/domain';
 import { type ActionError, toActionError } from '@/lib/action-result';
 import { actionApi } from '@/lib/server-api';
 
@@ -52,4 +52,42 @@ export async function openPatientAccountAction(
   } catch (e) {
     return toActionError(e);
   }
+}
+
+/** Accept or decline a patient's request. The API checks it is addressed to this doctor. */
+export async function decideRequestAction(
+  requestId: unknown,
+  decision: unknown,
+): Promise<{ ok: true } | ActionError> {
+  const id = idSchema.safeParse(requestId);
+  const choice = z.enum(['accept', 'decline']).safeParse(decision);
+  if (!id.success || !choice.success) return { ok: false, message: 'Müraciət tapılmadı' };
+  try {
+    const api = actionApi();
+    if (choice.data === 'accept') await api.doctorRequests.accept(id.data);
+    else await api.doctorRequests.decline(id.data);
+  } catch (e) {
+    return toActionError(e);
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** The doctor's public profile: what patients see when choosing a doctor. */
+export async function saveProfileAction(input: unknown): Promise<{ ok: true } | ActionError> {
+  const parsed = doctorProfileSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: 'Məlumatları yoxlayın',
+      fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [i.path.map(String).join('.'), i.message])),
+    };
+  }
+  try {
+    await actionApi().doctors.setMyProfile(parsed.data);
+  } catch (e) {
+    return toActionError(e);
+  }
+  refresh();
+  return { ok: true };
 }

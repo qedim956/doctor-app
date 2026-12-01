@@ -1,5 +1,8 @@
 import type {
   Answers,
+  CareTeamStatus,
+  DoctorApprovalStatus,
+  LinkRequestStatus,
   KnownValues,
   LabFreshness,
   LabSource,
@@ -108,4 +111,47 @@ export type QuestionnaireState = {
   known: KnownValues;
   pages: VisiblePage[];
   progress: Progress;
+};
+
+export type Workplace = { clinicName: string; receptionHours: string | null };
+
+/** A doctor as patients see them: no email or account data. */
+export type DoctorSummary = {
+  id: string;
+  fullName: string;
+  degree: string;
+  specialty: string;
+  workplaces: Workplace[];
+};
+
+export type DoctorProfile = {
+  userId: string;
+  fullName: string;
+  degree: string;
+  specialty: string;
+  workplaces: Workplace[];
+  /** `pending` until an administrator approves (CLAUDE.md §14). */
+  approvalStatus: DoctorApprovalStatus;
+  approvedAt: string | null;
+  updatedAt: string;
+};
+
+export type CareTeamEntry = { doctor: DoctorSummary; status: CareTeamStatus; requestId: string | null };
+
+export type LinkRequest = {
+  id: string;
+  patientId: string;
+  doctorUserId: string;
+  requestedBy: string;
+  status: LinkRequestStatus;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+};
+
+/** A pending request as the doctor sees it. */
+export type IncomingLinkRequest = {
+  id: string;
+  createdAt: string;
+  patient: { id: string; fullName: string; age: number; sex: "male" | "female" };
 };

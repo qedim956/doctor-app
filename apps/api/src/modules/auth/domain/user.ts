@@ -60,6 +60,22 @@ export class User {
     });
   }
 
+  /** Patient who signed up in the app with their own password. */
+  static registerPatient(input: { email: string; patientId: string; passwordHash: string }, now: Date): User {
+    assertEmail(input.email);
+    assertHash(input.passwordHash);
+    return new User({
+      id: randomUUID(),
+      email: input.email,
+      passwordHash: input.passwordHash,
+      role: 'patient',
+      patientId: input.patientId,
+      mustChangePassword: false,
+      createdAt: now,
+      passwordChangedAt: now,
+    });
+  }
+
   static restore(props: UserProps): User {
     return new User(props);
   }

@@ -12,4 +12,6 @@ export * from "./fluid.schema.js";
 export * from "./auth.js";
 export * from "./auth.schema.js";
 export * from "./safety.js";
+export * from "./care-team.js";
+export * from "./registration.schema.js";
 export * from "./questionnaire/index.js";
