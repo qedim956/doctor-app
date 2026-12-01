@@ -39,7 +39,7 @@ describe('AuditInterceptor (CLAUDE.md §19)', () => {
   it('records a success with actor, action, patient and the route pattern only', async () => {
     const repo = new InMemoryAuditRepository();
     const { run } = setup(repo);
-    await run('read', { params: { patientId: PATIENT }, route: { path: '/patients/:patientId/labs' } }, ok([{ value: 1.2 }]));
+    await run('read', { params: { patientId: PATIENT }, route: { path: '/patients/:patientId/labs' } }, ok([{ value: 987.654 }]));
     expect(repo.events).toEqual([
       expect.objectContaining({
         actorUserId: 'd1',
@@ -50,7 +50,7 @@ describe('AuditInterceptor (CLAUDE.md §19)', () => {
         route: 'GET /patients/:patientId/labs',
       }),
     ]);
-    expect(JSON.stringify(repo.events)).not.toContain('1.2'); // no medical values
+    expect(JSON.stringify(repo.events)).not.toContain('987.654'); // no medical values (a value that can't appear in a timestamp)
   });
 
   it('takes the patient id from the result for creates, or from a custom param', async () => {
