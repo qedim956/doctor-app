@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_TIME_ZONE,
-  isLabStale,
+  LAB_FRESHNESS_MONTHS,
+  labFreshness,
   LAB_UNITS,
   LabType,
   localDateOf,
@@ -37,7 +38,7 @@ export class LabResult {
       throw new DomainError('Analiz tarixi düzgün deyil');
     }
     // Compare calendar dates; "today" is the Baku date, not the UTC date.
-    // An old lab is accepted and flagged as stale when read (plan §12), only the future is rejected.
+    // An old lab is accepted; its freshness is derived when read (CLAUDE.md §6), only the future is rejected.
     if (input.takenAt.toISOString().slice(0, 10) > localDateOf(now, DEFAULT_TIME_ZONE)) {
       throw new DomainError('Analiz tarixi gələcəkdə ola bilməz');
     }
@@ -74,11 +75,19 @@ export class LabResult {
     };
   }
 
-  /** API view at time `now`: `stale` is derived on read, never stored (plan §12). */
-  toView(now: Date) {
-    return {
-      ...this.toJSON(),
-      stale: isLabStale(this.props.takenAt.toISOString().slice(0, 10), now, DEFAULT_TIME_ZONE),
-    };
+  /** Freshness at time `now`, per lab type (CLAUDE.md §6, gate K3). Derived, never stored. */
+  freshness(now: Date, windows: Record<LabType, number | null> = LAB_FRESHNESS_MONTHS) {
+    return labFreshness(
+      this.props.type,
+      this.props.takenAt.toISOString().slice(0, 10),
+      now,
+      DEFAULT_TIME_ZONE,
+      windows,
+    );
+  }
+
+  /** API view at time `now`. */
+  toView(now: Date, windows: Record<LabType, number | null> = LAB_FRESHNESS_MONTHS) {
+    return { ...this.toJSON(), freshness: this.freshness(now, windows) };
   }
 }

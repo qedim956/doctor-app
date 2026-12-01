@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isLabStale, LAB_STALE_AFTER_MONTHS, subtractMonths } from './lab-dates.js';
+import { LAB_FRESHNESS_MONTHS, labFreshness, subtractMonths } from './lab-dates.js';
+import { LAB_TYPES } from './labs.js';
 
 describe('subtractMonths', () => {
   it.each([
@@ -18,22 +19,30 @@ describe('subtractMonths', () => {
   });
 });
 
-describe('isLabStale (Asia/Baku)', () => {
+describe('labFreshness (Asia/Baku)', () => {
   const NOW = new Date('2026-11-30T10:00:00Z'); // 14:00 Baku
+  const WINDOWS = { ...LAB_FRESHNESS_MONTHS, potassium: 3 }; // test value, not clinical
 
-  it(`uses ${LAB_STALE_AFTER_MONTHS} months by default: the boundary day is still fresh`, () => {
-    expect(isLabStale('2026-08-30', NOW, 'Asia/Baku')).toBe(false);
-    expect(isLabStale('2026-08-29', NOW, 'Asia/Baku')).toBe(true);
-    expect(isLabStale('2026-11-30', NOW, 'Asia/Baku')).toBe(false);
+  it('is unknown while no window is approved for the type (K3)', () => {
+    for (const type of LAB_TYPES) {
+      expect(labFreshness(type, '2026-11-30', NOW, 'Asia/Baku')).toBe('unknown');
+      expect(labFreshness(type, '2020-01-01', NOW, 'Asia/Baku')).toBe('unknown');
+    }
+  });
+
+  it('uses the window of the given type only', () => {
+    expect(labFreshness('potassium', '2026-08-29', NOW, 'Asia/Baku', WINDOWS)).toBe('stale');
+    expect(labFreshness('creatinine', '2026-08-29', NOW, 'Asia/Baku', WINDOWS)).toBe('unknown');
+  });
+
+  it('the boundary day is still fresh', () => {
+    expect(labFreshness('potassium', '2026-08-30', NOW, 'Asia/Baku', WINDOWS)).toBe('fresh');
+    expect(labFreshness('potassium', '2026-11-30', NOW, 'Asia/Baku', WINDOWS)).toBe('fresh');
   });
 
   it('counts from the Baku date, not the UTC date', () => {
     const afterBakuMidnight = new Date('2026-11-30T21:00:00Z'); // 01:00 on 1 Dec in Baku
-    expect(isLabStale('2026-08-31', afterBakuMidnight, 'Asia/Baku')).toBe(true);
-    expect(isLabStale('2026-09-01', afterBakuMidnight, 'Asia/Baku')).toBe(false);
-  });
-
-  it('accepts another period (per lab type, once the nephrologist sets it)', () => {
-    expect(isLabStale('2026-10-29', NOW, 'Asia/Baku', 1)).toBe(true);
+    expect(labFreshness('potassium', '2026-08-31', afterBakuMidnight, 'Asia/Baku', WINDOWS)).toBe('stale');
+    expect(labFreshness('potassium', '2026-09-01', afterBakuMidnight, 'Asia/Baku', WINDOWS)).toBe('fresh');
   });
 });

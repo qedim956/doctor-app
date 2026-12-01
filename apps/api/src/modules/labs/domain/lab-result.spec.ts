@@ -10,7 +10,7 @@ const create = (takenAt: string, now = NOW) =>
     now,
   );
 
-describe('LabResult.create: takenAt (plan §12: old labs are flagged, not rejected)', () => {
+describe('LabResult.create: takenAt (CLAUDE.md §6: old labs are flagged, not rejected)', () => {
   it.each(['2026-11-30', '2026-10-15', '2026-08-30', '2025-01-10'])('accepts %s', (takenAt) => {
     expect(() => create(takenAt)).not.toThrow();
   });
@@ -29,19 +29,25 @@ describe('LabResult.create: takenAt (plan §12: old labs are flagged, not reject
   });
 });
 
-describe('LabResult.toView: stale flag is derived at read time', () => {
+describe('LabResult.toView: freshness is derived at read time', () => {
+  const WINDOWS = { creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
+
+  it('is unknown with the default (unapproved) windows', () => {
+    expect(create('2025-01-10').toView(NOW).freshness).toBe('unknown');
+  });
+
   it.each([
-    ['2026-11-30', false],
-    ['2026-08-30', false], // exactly 3 months: still fresh
-    ['2026-08-29', true],
-    ['2025-01-10', true],
-  ])('%s → stale %s', (takenAt, stale) => {
-    expect(create(takenAt).toView(NOW).stale).toBe(stale);
+    ['2026-11-30', 'fresh'],
+    ['2026-08-30', 'fresh'], // exactly 3 months: still fresh
+    ['2026-08-29', 'stale'],
+    ['2025-01-10', 'stale'],
+  ])('%s → %s', (takenAt, freshness) => {
+    expect(create(takenAt).toView(NOW, WINDOWS).freshness).toBe(freshness);
   });
 
   it('the same record becomes stale as time passes (nothing stored)', () => {
     const lab = create('2026-11-30');
-    expect(lab.toView(NOW).stale).toBe(false);
-    expect(lab.toView(new Date('2027-03-15T10:00:00Z')).stale).toBe(true);
+    expect(lab.toView(NOW, WINDOWS).freshness).toBe('fresh');
+    expect(lab.toView(new Date('2027-03-15T10:00:00Z'), WINDOWS).freshness).toBe('stale');
   });
 });

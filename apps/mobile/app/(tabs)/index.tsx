@@ -60,7 +60,7 @@ export default function HomeScreen() {
                 <View key={r.id} className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2">
                     <AppText>{LAB_LABELS[r.type]}</AppText>
-                    {r.stale && <Badge label="Köhnə" />}
+                    {r.freshness === 'stale' && <Badge label="Köhnə" />}
                   </View>
                   <AppText className="font-semibold">
                     {r.value} <AppText variant="caption">{r.unit}</AppText>

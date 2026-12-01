@@ -1,11 +1,21 @@
 import { localDateOf } from './day.js';
+import type { LabType } from './labs.js';
 
 /**
- * A lab older than this is accepted but flagged as old (plan §12: warning, not rejection).
- * TODO(K3): the period is the nephrologist's decision (possibly per lab type); 3 months is
- * the product owner's provisional value from 2026-11-30.
+ * Freshness window per lab type, in calendar months (CLAUDE.md §6: parameter-specific,
+ * clinician-approved; no universal period). `null` = not approved yet → freshness `unknown`.
+ * TODO(K3): the nephrologist sets each value. Change only with the signed-off gate.
  */
-export const LAB_STALE_AFTER_MONTHS = 3;
+export const LAB_FRESHNESS_MONTHS: Record<LabType, number | null> = {
+  creatinine: null,
+  potassium: null,
+  phosphorus: null,
+  albumin: null,
+};
+
+/** `unknown` is not `fresh`: callers must not treat it as current data. */
+export const LAB_FRESHNESS = ['fresh', 'stale', 'unknown'] as const;
+export type LabFreshness = (typeof LAB_FRESHNESS)[number];
 
 /**
  * 'YYYY-MM-DD' minus `months` calendar months. If the target month is shorter,
@@ -25,12 +35,18 @@ export function subtractMonths(date: string, months: number): string {
   return `${y}-${pad(mo + 1)}-${pad(Math.min(day, lastDay))}`;
 }
 
-/** True if a lab taken on `takenOn` ('YYYY-MM-DD') counts as old on the local date of `now`. */
-export function isLabStale(
+/**
+ * Freshness of a lab taken on `takenOn` ('YYYY-MM-DD') on the local date of `now`.
+ * The boundary day (exactly `months` ago) still counts as fresh.
+ */
+export function labFreshness(
+  type: LabType,
   takenOn: string,
   now: Date,
   timeZone: string,
-  months: number = LAB_STALE_AFTER_MONTHS,
-): boolean {
-  return takenOn < subtractMonths(localDateOf(now, timeZone), months);
+  windows: Record<LabType, number | null> = LAB_FRESHNESS_MONTHS,
+): LabFreshness {
+  const months = windows[type];
+  if (months === null) return 'unknown';
+  return takenOn < subtractMonths(localDateOf(now, timeZone), months) ? 'stale' : 'fresh';
 }

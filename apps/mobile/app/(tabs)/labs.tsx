@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
-import { LAB_STALE_AFTER_MONTHS, LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
+import { LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
 import type { LabResult } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
@@ -85,10 +85,8 @@ export default function LabsScreen() {
     setSubmitting(true);
     try {
       const created = await api.labs.create(patientId, parsed.data);
-      if (created.stale) {
-        setNotice(
-          `Analiz yadda saxlanıldı, amma ${LAB_STALE_AFTER_MONTHS} aydan köhnədir. Mümkünsə, daha yeni analiz əlavə edin.`,
-        );
+      if (created.freshness === 'stale') {
+        setNotice('Analiz yadda saxlanıldı, amma köhnədir. Mümkünsə, daha yeni analiz əlavə edin.');
       }
       reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt });
       await load();
@@ -185,7 +183,7 @@ export default function LabsScreen() {
           <View className="gap-0.5">
             <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
             <AppText variant="caption">{r.takenAt.slice(0, 10)}</AppText>
-            {r.stale && <Badge label="Köhnə" />}
+            {r.freshness === 'stale' && <Badge label="Köhnə" />}
           </View>
           <View className="items-end">
             <AppText className="font-semibold">

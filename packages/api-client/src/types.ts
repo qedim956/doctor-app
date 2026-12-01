@@ -1,4 +1,4 @@
-import { LabType } from "@clinic/domain";
+import type { LabFreshness, LabType } from "@clinic/domain";
 
 export type Patient = {
   id: string;
@@ -18,8 +18,8 @@ export type LabResult = {
   canonicalUnit: string;
   takenAt: string;
   createdAt: string;
-  /** Older than the allowed period (plan §12): accepted, but show a warning. */
-  stale: boolean;
+  /** Per lab type (CLAUDE.md §6, gate K3). `unknown` until the window is approved; only `fresh` is current. */
+  freshness: LabFreshness;
 };
 
 export type Egfr = {
@@ -27,6 +27,8 @@ export type Egfr = {
   formula: string;
   basedOnLabId: string;
   takenAt: string; // JSON-da tarix string gəlir
+  /** Freshness of the creatinine it is based on. */
+  inputFreshness: LabFreshness;
 };
 
 export type AuthUser = {

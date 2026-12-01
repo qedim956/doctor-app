@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { LabType, UserRole } from '@clinic/domain';
 import { EGFR_APPROVED_FOR_PATIENTS } from '../domain/clinical-gates.js';
-import { calcAge, calcEgfrCkdEpi2021 } from '@clinic/domain';
+import { calcAge, calcEgfrCkdEpi2021, LAB_FRESHNESS_MONTHS, type LabFreshness } from '@clinic/domain';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { LabResult } from '../domain/lab-result.js';
 import {
@@ -9,12 +9,20 @@ import {
   type LabResultRepository,
 } from '../domain/lab-result.repository.js';
 
+/** Override of the per-type freshness windows (tests only; production uses the K3 config). */
+export const LAB_FRESHNESS_WINDOWS = Symbol('LAB_FRESHNESS_WINDOWS');
+
 @Injectable()
 export class LabsService {
+  private readonly windows: Record<LabType, number | null>;
+
   constructor(
     @Inject(LAB_RESULT_REPOSITORY) private readonly repo: LabResultRepository,
     private readonly patients: PatientsService,
-  ) {}
+    @Optional() @Inject(LAB_FRESHNESS_WINDOWS) windows?: Record<LabType, number | null>,
+  ) {
+    this.windows = windows ?? LAB_FRESHNESS_MONTHS;
+  }
 
   async add(
     patientId: string,
@@ -25,12 +33,12 @@ export class LabsService {
 
     const result = LabResult.create({ ...input, patientId }, now);
     await this.repo.save(result);
-    return result.toView(now); // stale: accepted, but the client shows a warning
+    return result.toView(now, this.windows); // old labs are accepted; the client shows freshness
   }
 
   async list(patientId: string, now: Date, type?: LabType) {
     await this.patients.get(patientId);
-    return (await this.repo.listByPatient(patientId, type)).map((r) => r.toView(now));
+    return (await this.repo.listByPatient(patientId, type)).map((r) => r.toView(now, this.windows));
   }
 
   /**
@@ -54,9 +62,7 @@ export class LabsService {
     const latest = await this.repo.latestByPatient(patientId);
 
     // 3. kreatinini tap
-    const creatinine = latest
-      .map((r) => r.toSnapshot())
-      .find((r) => r.type === 'creatinine');
+    const creatinineLab = latest.find((r) => r.toSnapshot().type === 'creatinine');
 
     // 4. eGFR
     let egfr: null | {
@@ -64,9 +70,12 @@ export class LabsService {
       formula: string;
       basedOnLabId: string;
       takenAt: Date;
+      /** Freshness of the creatinine it is based on: only `fresh` counts as current (CLAUDE.md §8). */
+      inputFreshness: LabFreshness;
     } = null;
 
-    if (creatinine) {
+    if (creatinineLab) {
+      const creatinine = creatinineLab.toSnapshot();
       const age = calcAge(birthDate, creatinine.takenAt); // analiz tarixinə görə yaş
       if (age >= 18) {
         egfr = {
@@ -80,11 +89,12 @@ export class LabsService {
           formula: 'CKD-EPI 2021',
           basedOnLabId: creatinine.id,
           takenAt: creatinine.takenAt,
+          inputFreshness: creatinineLab.freshness(now, this.windows),
         };
       }
     }
 
     // 5.
-    return { latest: latest.map((r) => r.toView(now)), egfr };
+    return { latest: latest.map((r) => r.toView(now, this.windows)), egfr };
   }
 }
