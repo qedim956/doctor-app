@@ -1,7 +1,11 @@
 import type {
   ChangePasswordInput,
   CreateClinicalNoteInput,
+  CreateDialysisSessionInput,
+  CreateDryWeightInput,
   CreateLinkRequestInput,
+  CreateUrineOutputInput,
+  FluidPrescriptionInput,
   DoctorProfileInput,
   RegisterDoctorInput,
   RegisterPatientInput,
@@ -21,8 +25,10 @@ import type {
   CareTeamEntry,
   ClinicalNote,
   DoctorProfile,
+  DialysisSummary,
   DoctorSummary,
   FluidTarget,
+  IdwgMonitor,
   IncomingLinkRequest,
   LinkRequest,
   FluidIntake,
@@ -46,6 +52,8 @@ export type ApiClientOptions = {
   tokens?: TokenStore;
   /** Called once the refresh token is rejected: the app should show the login screen. */
   onSessionExpired?: () => void;
+  /** Give up after this long and throw NetworkError (default 15 s), instead of hanging. */
+  timeoutMs?: number;
   /**
    * Default true. Set false where rotated tokens can't be stored (e.g. a Next.js Server
    * Component render): refreshing there would burn the refresh token. A 401 is then
@@ -75,7 +83,7 @@ function toApiError(status: number, body: ErrorBody | null): ApiError {
 }
 
 export function createApiClient(baseUrl: string, options: ApiClientOptions = {}) {
-  const { tokens, onSessionExpired, autoRefresh = true } = options;
+  const { tokens, onSessionExpired, autoRefresh = true, timeoutMs = 15_000 } = options;
 
   /**
    * Single-flight refresh: parallel 401s share one refresh call. Two refreshes with the
@@ -85,9 +93,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
 
   async function send(path: string, init: RequestOptions, accessToken?: string): Promise<Response> {
     const { auth: _auth, ...rest } = init;
+    // A server that never answers (wrong IP, no Wi-Fi) must not leave the app spinning.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    rest.signal?.addEventListener('abort', () => controller.abort());
     try {
       return await fetch(`${baseUrl}${path}`, {
         ...rest,
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -96,6 +109,8 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       });
     } catch {
       throw new NetworkError("Serverə qoşulmaq olmadı");
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -249,6 +264,22 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Daily fluid target from the versioned rules, with its source. */
       fluidTarget: (patientId: string, init?: RequestInit) =>
         request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-target`, init),
+      /** Hemodialysis: IDWG with the monitoring alert. */
+      idwg: (patientId: string, init?: RequestInit) => request<IdwgMonitor>(`/patients/${patientId}/nutrition/idwg`, init),
+      /** Doctor only: individual daily fluid prescription (overrides every calculated value). */
+      prescribe: (patientId: string, input: FluidPrescriptionInput) =>
+        request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, post(input)),
+      clearPrescription: (patientId: string) =>
+        request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, { method: "DELETE" }),
+    },
+    dialysis: {
+      summary: (patientId: string, init?: RequestInit) => request<DialysisSummary>(`/patients/${patientId}/dialysis`, init),
+      addDryWeight: (patientId: string, input: CreateDryWeightInput) =>
+        request<unknown>(`/patients/${patientId}/dialysis/dry-weight`, post(input)),
+      addSession: (patientId: string, input: CreateDialysisSessionInput) =>
+        request<unknown>(`/patients/${patientId}/dialysis/sessions`, post(input)),
+      addUrineOutput: (patientId: string, input: CreateUrineOutputInput) =>
+        request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */

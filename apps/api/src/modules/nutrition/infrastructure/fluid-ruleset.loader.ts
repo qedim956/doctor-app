@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type FluidRuleset, fluidRulesetSchema } from '@clinic/domain';
 
 /** Current fluid ruleset file. A change to the rules is a new file with a new version. */
-export const FLUID_RULESET_FILE = 'content/rules/fluid.v1.json';
+export const FLUID_RULESET_FILE = 'content/rules/fluid.v2.json';
 
 /** Read and validate at startup: an invalid ruleset stops the API instead of guessing. */
 export function loadFluidRuleset(file = FLUID_RULESET_FILE): FluidRuleset {

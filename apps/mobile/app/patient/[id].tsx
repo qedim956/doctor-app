@@ -6,6 +6,7 @@ import {
   ApiError,
   type ClinicalNote,
   type FluidTarget,
+  type IdwgMonitor,
   type FluidsToday,
   type LabResult,
   type Patient,
@@ -19,6 +20,8 @@ import { INTAKE_KEY } from '../../src/lib/questionnaire';
 import { AppText, Badge, Button, Card, ErrorBanner, NoticeBanner, Screen, TextField } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
+import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
+import { IdwgList } from '../../src/components/IdwgList';
 
 type Data = {
   patient: Patient;
@@ -26,6 +29,7 @@ type Data = {
   labs: LabResult[];
   fluids: FluidsToday;
   fluidTarget: FluidTarget;
+  idwg: IdwgMonitor;
   notes: ClinicalNote[];
 };
 
@@ -46,7 +50,7 @@ export default function PatientDetailScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [patient, intake, labs, fluids, notes, fluidTarget] = await Promise.all([
+      const [patient, intake, labs, fluids, notes, fluidTarget, idwg] = await Promise.all([
         api.patients.get(id),
         api.questionnaires.get(id, INTAKE_KEY).catch((e: unknown) => {
           if (e instanceof ApiError && e.status === 404) return null; // no questionnaire served
@@ -56,8 +60,9 @@ export default function PatientDetailScreen() {
         api.fluids.today(id),
         api.notes.list(id),
         api.nutrition.fluidTarget(id),
+        api.nutrition.idwg(id),
       ]);
-      setData({ patient, intake, labs, fluids, notes, fluidTarget });
+      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg });
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -109,7 +114,7 @@ export default function PatientDetailScreen() {
     );
   }
 
-  const { patient, intake, labs, fluids, notes, fluidTarget } = data;
+  const { patient, intake, labs, fluids, notes, fluidTarget, idwg } = data;
   const profileTitles = intake
     ? intake.progress.profiles.map((p) => intake.definition.profiles.find((x) => x.key === p)?.title ?? p)
     : [];
@@ -205,8 +210,9 @@ export default function PatientDetailScreen() {
         <AppText>
           {fluids.totalMl} ml · {fluids.entries.length} qeyd
         </AppText>
-        {fluidTarget.target && <AppText variant="caption">Qayda: {fluidTarget.target.ruleId} · {fluidTarget.target.source.section}</AppText>}
       </Card>
+      <DoctorFluidPanel patientId={id} target={fluidTarget} onChanged={load} />
+      {(idwg.entries.length > 0 || idwg.currentDryWeightKg !== null) && <IdwgList monitor={idwg} />}
 
       {/* Notes */}
       <AppText variant="heading">Həkim qeydləri</AppText>

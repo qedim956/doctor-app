@@ -76,6 +76,14 @@ export default function HomeScreen() {
         </Card>
       )}
 
+      {intake?.progress.profiles.includes('hemodialysis') && (
+        <Card className="gap-3">
+          <AppText variant="heading">Dializ</AppText>
+          <AppText variant="caption">Quru çəki, seans çəkiləri və 24 saatlıq sidik miqdarı.</AppText>
+          <Button title="Dializ qeydləri" variant="secondary" onPress={() => router.push('/dialysis')} />
+        </Card>
+      )}
+
       {careTeam && (
         <Card className="gap-3">
           <AppText variant="heading">Həkimlərim</AppText>

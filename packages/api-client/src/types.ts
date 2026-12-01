@@ -1,7 +1,8 @@
 import type {
   Answers,
+  FluidResolution,
   FluidTargetKind,
-  FluidTargetStatus,
+  IdwgEntry,
   RuleSource,
   CareTeamStatus,
   DoctorApprovalStatus,
@@ -171,12 +172,38 @@ export type ClinicalNote = {
 
 /** GET /patients/:id/nutrition/fluid-target */
 export type FluidTarget = {
-  status: FluidTargetStatus;
-  /** Only when status is `ready`. */
-  target: { kind: FluidTargetKind; ml: number; ruleId: string; source: RuleSource } | null;
-  relevantProfiles: string[];
-  inputs: { questionnaireVersion: number; profiles: string[] } | null;
+  /** FluidConflictResolver result (dates arrive as ISO strings). */
+  resolution: FluidResolution;
+  /** The daily intake number tracked in the app; null when there is none. */
+  intakeTarget: { kind: FluidTargetKind; ml: number } | null;
+  /** Hourly "drink" reminders only when true. */
+  remindToDrink: boolean;
+  inputs: {
+    questionnaireVersion: number | null;
+    profiles: string[];
+    residualUrine: { volumeMl: number; measuredOn: string; fresh: boolean } | null;
+  };
   ruleset: { key: string; version: number; status: "draft" | "approved" };
   engineVersion: number;
   calculatedAt: string;
+};
+
+export type DialysisRecordBase = { id: string; patientId: string; enteredBy: string; createdAt: string };
+
+export type DialysisSummary = {
+  currentDryWeightKg: number | null;
+  dryWeights: Array<DialysisRecordBase & { weightKg: number; effectiveFrom: string }>;
+  sessions: Array<DialysisRecordBase & { sessionDate: string; preWeightKg: number; postWeightKg: number | null }>;
+  latestUrineOutput: (DialysisRecordBase & { volumeMl: number; periodHours: number; measuredOn: string }) | null;
+  urineOutputs: Array<DialysisRecordBase & { volumeMl: number; periodHours: number; measuredOn: string }>;
+  idwg: IdwgEntry[];
+};
+
+/** GET /patients/:id/nutrition/idwg */
+export type IdwgMonitor = {
+  alertPercent: number;
+  source: RuleSource;
+  ruleset: { key: string; version: number; status: "draft" | "approved" };
+  currentDryWeightKg: number | null;
+  entries: Array<IdwgEntry & { alert: boolean }>;
 };

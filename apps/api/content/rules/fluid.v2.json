@@ -1,0 +1,50 @@
+{
+  "key": "fluid",
+  "version": 2,
+  "status": "approved",
+  "approvedBy": "Dr. Leyla Elmarlı Babayeva",
+  "approvedAt": "2026-12-02",
+  "neutralProfiles": ["diabetes"],
+  "urineFreshnessMonths": 3,
+  "rules": [
+    {
+      "id": "fluid.stones.urine_volume",
+      "profile": "stones",
+      "parameter": "urine_volume",
+      "kind": "minimum",
+      "value": { "type": "fixed", "ml": 2000, "upperMl": 2500 },
+      "guidance": "Ümumi tövsiyə: gündə 2.5–3.0 litr maye, əsasən su. Fərdi miqdarı həkiminiz təyin edir.",
+      "source": {
+        "guideline": "EAU Guidelines on Urolithiasis",
+        "version": "2026",
+        "section": "Metabolic evaluation and recurrence prevention: general preventive measures",
+        "statement": "Target diuresis 2.0–2.5 L/day; fluid intake 2.5–3.0 L/day, preferably water, adjusted individually.",
+        "url": "https://uroweb.org/guidelines/urolithiasis/chapter/metabolic-evaluation-and-recurrence-prevention"
+      },
+      "todo": "Stone-type specific targets (cystine, uric acid: higher) once stones.type options are approved (K2)."
+    },
+    {
+      "id": "fluid.hemodialysis.allowance",
+      "profile": "hemodialysis",
+      "parameter": "fluid_intake",
+      "kind": "maximum",
+      "value": { "type": "residual_urine_plus", "addMl": 500 },
+      "guidance": "Bu, başlanğıc təxmini həddir. Qızdırma, ishal, çox tərləmə, ödem və ya ürək çatışmazlığı olduqda həkiminiz həddi fərdi dəyişir.",
+      "source": {
+        "guideline": "Clinical owner decision (conventional starting estimate)",
+        "version": "2026-12-02",
+        "section": "Hemodialysis fluid management parameters, daily fluid allowance",
+        "statement": "Daily allowance = measured 24-h residual urine + 500 mL (insensible losses); a starting estimate, overridden by an individual clinician prescription."
+      }
+    }
+  ],
+  "idwg": {
+    "alertPercent": 4,
+    "source": {
+      "guideline": "Korean Society of Nephrology hemodialysis guideline (cited by the clinical owner)",
+      "version": "2021",
+      "section": "Interdialytic weight gain",
+      "statement": "IDWG should not exceed 4 % of dry weight; above it, fluid load, nutrition and adherence are reviewed. Monitoring alert, not a diagnosis."
+    }
+  }
+}

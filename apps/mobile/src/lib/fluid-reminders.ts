@@ -1,0 +1,77 @@
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
+import type { FluidTarget } from '@clinic/api-client';
+import { fluidReminderTimes } from '@clinic/domain';
+
+// Local "drink water" reminders, planned on the phone (no server, no push service).
+// Lock-screen text never shows diagnoses or numbers (CLAUDE.md §18).
+
+const CHANNEL = 'fluid-reminders';
+const TYPE = 'fluid-reminder';
+const ENABLED_KEY = 'fluidRemindersEnabled';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+export async function remindersEnabled(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(ENABLED_KEY)) !== 'off';
+}
+
+export async function setRemindersEnabled(enabled: boolean) {
+  await SecureStore.setItemAsync(ENABLED_KEY, enabled ? 'on' : 'off');
+}
+
+async function ensurePermission(): Promise<boolean> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL, {
+      name: 'Su xatırlatmaları',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+
+async function cancelOurs() {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((n) => n.content.data?.type === TYPE)
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
+}
+
+export type ReminderState = 'on' | 'off' | 'not_applicable' | 'permission_denied';
+
+/**
+ * Re-plan reminders from the current result and today's total. Called when the fluid
+ * screen opens and after every logged drink. Only when the result asks to drink more
+ * (`remindToDrink`, never with a fluid restriction); once a minimum intake target is
+ * reached, today's remaining reminders are dropped.
+ */
+export async function syncFluidReminders(target: FluidTarget | null, totalMl: number, now = new Date()): Promise<ReminderState> {
+  await cancelOurs();
+  if (!target?.remindToDrink) return 'not_applicable';
+  if (!(await remindersEnabled())) return 'off';
+  if (!(await ensurePermission())) return 'permission_denied';
+
+  const goal = target.intakeTarget;
+  const reached = goal?.kind === 'minimum' && totalMl >= goal.ml;
+  const times = fluidReminderTimes(now, { skipToday: reached });
+  for (const date of times) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: 'Su vaxtıdır 💧', body: 'Bir stəkan su için və tətbiqdə qeyd edin.', data: { type: TYPE } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
+    });
+  }
+  return 'on';
+}

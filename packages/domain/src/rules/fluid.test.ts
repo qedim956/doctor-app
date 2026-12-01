@@ -1,56 +1,91 @@
 import { describe, expect, it } from 'vitest';
-import { type FluidRuleset, fluidRulesetSchema, resolveFluidTarget } from './fluid.js';
+import {
+  type FluidRuleset,
+  fluidRulesetSchema,
+  idwgAlert,
+  intakeTarget,
+  recommendFluid,
+  remindToDrink,
+  resolveFluid,
+} from './fluid.js';
 
 // Test values only (not clinical): the real ruleset lives in apps/api/content/rules.
-const source = { guideline: 'Test guideline', version: '1', section: 'x', statement: 'test' };
+const source = { guideline: 'Test', version: '1', section: 'x', statement: 'test' };
 const ruleset: FluidRuleset = fluidRulesetSchema.parse({
   key: 'fluid',
   version: 1,
   status: 'draft',
   neutralProfiles: ['diabetes'],
+  urineFreshnessMonths: 3,
   rules: [
-    { id: 'fluid.stones', profiles: ['stones'], kind: 'minimum', valueMl: 1111, source },
-    { id: 'fluid.hd', profiles: ['hemodialysis'], kind: 'maximum', valueMl: 222, source },
+    { id: 'stones.urine', profile: 'stones', parameter: 'urine_volume', kind: 'minimum', value: { type: 'fixed', ml: 2000, upperMl: 2500 }, source },
+    { id: 'hd.allowance', profile: 'hemodialysis', parameter: 'fluid_intake', kind: 'maximum', value: { type: 'residual_urine_plus', addMl: 500 }, source },
+    { id: 'x.min_intake', profile: 'x', parameter: 'fluid_intake', kind: 'minimum', value: { type: 'fixed', ml: 1500 }, source },
+    { id: 'y.min_intake', profile: 'y', parameter: 'fluid_intake', kind: 'minimum', value: { type: 'fixed', ml: 1800 }, source },
+    { id: 'z.max_intake', profile: 'z', parameter: 'fluid_intake', kind: 'maximum', value: { type: 'fixed', ml: 1200 }, source },
   ],
+  idwg: { alertPercent: 4, source },
 });
 
-const resolve = (profiles: string[], extra: Partial<Parameters<typeof resolveFluidTarget>[1]> = {}) =>
-  resolveFluidTarget(ruleset, { profiles, stops: [], diagnosesAnswered: true, ...extra });
+function run(profiles: string[], opts: { urine?: number | null; prescription?: Parameters<typeof resolveFluid>[0]['prescription'] } = {}) {
+  const { recommendations, missing } = recommendFluid(ruleset, { profiles, residualUrineMl: opts.urine ?? null });
+  return resolveFluid({ stops: [], diagnosesAnswered: true, recommendations, missing, prescription: opts.prescription ?? null });
+}
 
-describe('resolveFluidTarget (CLAUDE.md §7)', () => {
-  it('one profile with a rule → ready, with the rule and its source', () => {
-    expect(resolve(['stones'])).toEqual({
-      status: 'ready',
-      target: { kind: 'minimum', ml: 1111, ruleId: 'fluid.stones', source },
-      relevantProfiles: ['stones'],
-    });
+describe('FluidRecommendationEngine + FluidConflictResolver (owner rules, 2026-12-02)', () => {
+  it('HD allowance = measured 24-h urine + 500 mL (0 mL urine → 500)', () => {
+    const r = run(['hemodialysis'], { urine: 300 });
+    expect(r).toMatchObject({ status: 'guideline', recommendations: [{ ml: 800, basis: '300 ml sidik + 500 ml', kind: 'maximum' }] });
+    expect(intakeTarget(r)).toEqual({ kind: 'maximum', ml: 800 });
+    expect(intakeTarget(run(['hemodialysis'], { urine: 0 }))).toEqual({ kind: 'maximum', ml: 500 });
   });
 
-  it('a neutral profile does not change the target', () => {
-    expect(resolve(['diabetes', 'stones']).target?.ruleId).toBe('fluid.stones');
+  it('HD without a (fresh) urine measurement → incomplete_data, never "0 mL urine"', () => {
+    expect(run(['hemodialysis'])).toMatchObject({ status: 'incomplete_data', missing: [{ input: 'residual_urine' }] });
   });
 
-  it('only neutral profiles → no_rule', () => {
-    expect(resolve(['diabetes']).status).toBe('no_rule');
+  it('stones → a URINE volume target, not an intake norm; no intake number to track', () => {
+    const r = run(['stones']);
+    expect(r).toMatchObject({ status: 'guideline', recommendations: [{ parameter: 'urine_volume', ml: 2000, upperMl: 2500 }] });
+    expect(intakeTarget(r)).toBeNull();
+    expect(remindToDrink(r)).toBe(true);
   });
 
-  it('a profile without a rule → no_rule (nothing invented)', () => {
-    expect(resolve(['ckd'])).toMatchObject({ status: 'no_rule', target: null });
+  it('minimum vs maximum (stones + HD) → conflict for the doctor, no automatic number', () => {
+    const r = run(['stones', 'hemodialysis'], { urine: 500 });
+    expect(r).toMatchObject({ status: 'requires_clinician_review', reason: 'min_max_conflict' });
+    expect(intakeTarget(r)).toBeNull();
+    expect(remindToDrink(r)).toBe(false);
   });
 
-  it('two relevant profiles without a combined rule → requires_clinician_review, never a mix', () => {
-    expect(resolve(['hemodialysis', 'stones'])).toMatchObject({ status: 'requires_clinician_review', target: null });
-    expect(resolve(['ckd', 'stones']).status).toBe('requires_clinician_review');
+  it('two minimums of the same parameter → the higher; two maximums → the lower; never averaged', () => {
+    expect(run(['x', 'y'])).toMatchObject({ status: 'guideline', recommendations: [{ ruleId: 'y.min_intake', ml: 1800 }] });
+    expect(intakeTarget(run(['z', 'hemodialysis'], { urine: 1000 }))).toEqual({ kind: 'maximum', ml: 1200 });
   });
 
-  it('a questionnaire stop wins and unanswered diagnoses mean incomplete_data', () => {
-    expect(resolve(['stones'], { stops: [{ status: 'out_of_scope' }] }).status).toBe('out_of_scope');
-    expect(resolve([], { diagnosesAnswered: false }).status).toBe('incomplete_data');
+  it('a profile without a rule adds nothing; neutral profiles are ignored', () => {
+    expect(run(['ckd']).status).toBe('no_rule');
+    expect(run(['diabetes', 'stones'])).toMatchObject({ status: 'guideline', recommendations: [{ ruleId: 'stones.urine' }] });
   });
 
-  it('the ruleset schema refuses two rules for the same profile set and unapproved "approved"', () => {
-    const dup = { ...ruleset, rules: [...ruleset.rules, { ...ruleset.rules[0], id: 'fluid.other' }] };
-    expect(fluidRulesetSchema.safeParse(dup).success).toBe(false);
-    expect(fluidRulesetSchema.safeParse({ ...ruleset, status: 'approved' }).success).toBe(false);
+  it("the doctor's prescription wins over everything, and a conflict is still flagged for the doctor", () => {
+    const prescription = { kind: 'maximum' as const, ml: 900, prescribedBy: 'd1', prescribedAt: '2026-12-02' };
+    const r = run(['stones', 'hemodialysis'], { urine: 500, prescription });
+    expect(r).toMatchObject({ status: 'prescribed', conflict: true });
+    expect(intakeTarget(r)).toEqual({ kind: 'maximum', ml: 900 });
+    expect(remindToDrink(r)).toBe(false);
+  });
+
+  it('a questionnaire stop or unanswered diagnoses stop the calculation', () => {
+    expect(resolveFluid({ stops: [{ status: 'out_of_scope' }], diagnosesAnswered: true, recommendations: [], missing: [], prescription: null }).status).toBe('out_of_scope');
+    expect(resolveFluid({ stops: [], diagnosesAnswered: false, recommendations: [], missing: [], prescription: null }).status).toBe('incomplete_data');
+  });
+});
+
+describe('InterdialyticWeightGainMonitor', () => {
+  it('alerts at ≥ 4 % of dry weight; unknown is never an alert', () => {
+    expect(idwgAlert(4, 4)).toBe(true);
+    expect(idwgAlert(3.9, 4)).toBe(false);
+    expect(idwgAlert(null, 4)).toBe(false);
   });
 });
