@@ -41,6 +41,12 @@ export class LabsService {
     return (await this.repo.listByPatient(patientId, type)).map((r) => r.toView(now, this.windows));
   }
 
+  /** Latest result per lab type, with freshness at `now` (used by the questionnaire). */
+  async latest(patientId: string, now: Date) {
+    await this.patients.get(patientId);
+    return (await this.repo.latestByPatient(patientId)).map((r) => r.toView(now, this.windows));
+  }
+
   /**
    * Latest result per lab type + eGFR. Patients don't get eGFR until gate K4 is
    * approved; doctors get it with `egfrApproved: false`.

@@ -6,9 +6,10 @@ import { PatientsModule } from './modules/patients/patients.module.js';
 import { LabsModule } from './modules/labs/labs.module.js';
 import { FluidsModule } from './modules/fluids/fluids.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuthModule, PatientsModule, LabsModule, FluidsModule],
+  imports: [DbModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule],
   controllers: [AppController],
   providers: [AppService],
 })

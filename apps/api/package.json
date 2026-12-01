@@ -24,7 +24,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "create-doctor": "nest build && node dist/cli/create-doctor.js"
+    "create-doctor": "nest build && node dist/cli/create-doctor.js",
+    "publish-questionnaire": "nest build && node dist/cli/publish-questionnaire.js"
   },
   "dependencies": {
     "@clinic/domain": "workspace:*",

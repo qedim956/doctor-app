@@ -153,3 +153,10 @@ export const answerSchema: z.ZodType<Answer> = z.union([
   z.strictObject({ unknown: z.literal(true) }),
 ]);
 export const answersSchema = z.record(key, answerSchema);
+
+/** Body of a save: answers for the version the client was given (409 if it changed since). */
+export const saveAnswersSchema = z.object({
+  versionId: z.uuid('Anket versiyası düzgün deyil'),
+  answers: answersSchema.refine((a) => Object.keys(a).length > 0, 'Heç bir cavab göndərilməyib'),
+});
+export type SaveAnswersInput = z.infer<typeof saveAnswersSchema>;

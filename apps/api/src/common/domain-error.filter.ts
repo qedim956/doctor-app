@@ -25,6 +25,7 @@ export class DomainErrorFilter implements ExceptionFilter {
       statusCode: status,
       message: error.message,
       ...(error.code ? { code: error.code } : {}),
+      ...(error.errors ? { errors: error.errors } : {}),
     });
   }
 }
