@@ -81,20 +81,15 @@ export class QuestionnairesService {
 
   /**
    * Save some answers (a draft: partial is fine). Insert only; an answer equal to the
-   * current one is not stored again. Lab values go through the labs module, not here.
+   * current one is not stored again. Exact lab values go through the labs module, not here.
    */
   async save(patientId: string, key: string, input: SaveAnswersInput, userId: string, now: Date) {
     const version = await this.current(key);
     if (input.versionId !== version.id) throw new QuestionnaireVersionChangedError();
     const definition = version.definition;
 
+    // Lab fields accept only an approximate choice or "Bilmirəm" here; exact values go to the labs module.
     const problems = validateAnswers(definition, input.answers);
-    const fields = new Map(definition.fields.map((f) => [f.key, f]));
-    for (const [fieldKey, answer] of Object.entries(input.answers)) {
-      if (fields.get(fieldKey)?.kind === 'lab' && 'value' in answer) {
-        problems.push({ field: fieldKey, message: 'Analiz dəyəri analizlər bölməsindən daxil edilir' });
-      }
-    }
     if (problems.length > 0) throw new InvalidAnswersError(problems);
 
     const [current, known] = await Promise.all([

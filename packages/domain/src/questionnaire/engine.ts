@@ -242,7 +242,11 @@ export function checkAnswer(field: Field, answer: Answer): string | null {
         ? null
         : 'Tarix düzgün deyil';
     case 'lab':
-      return typeof v === 'number' && Number.isFinite(v) && v > 0 ? null : 'Dəyər müsbət rəqəm olmalıdır';
+      // Exact values are lab results (labs module); here only an approximate choice is stored.
+      if (typeof v === 'number') return 'Dəqiq nəticə analizlər bölməsinə yazılır';
+      return typeof v === 'string' && (field.approximateOptions ?? []).some((o) => o.value === v)
+        ? null
+        : 'Variantlardan birini seçin';
     case 'number': {
       if (typeof v !== 'number' || !Number.isFinite(v)) return 'Rəqəm daxil edin';
       if (field.integer && !Number.isInteger(v)) return 'Tam ədəd daxil edin';

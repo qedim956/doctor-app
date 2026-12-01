@@ -13,6 +13,10 @@ export function formatAnswer(field: Field, answer: Answer | undefined): string {
     }
     case 'yes_no':
       return v === true ? 'Bəli' : v === false ? 'Xeyr' : String(v);
+    case 'lab': {
+      const option = field.approximateOptions?.find((o) => o.value === v);
+      return option ? `Təxmini: ${option.label}` : String(v);
+    }
     case 'number':
       return field.unit ? `${String(v)} ${field.unit}` : String(v);
     default:

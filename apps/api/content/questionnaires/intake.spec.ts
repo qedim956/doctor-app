@@ -14,7 +14,7 @@ import {
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./intake.v1.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./intake.v3.json', import.meta.url)), 'utf8'),
 );
 const { schema, warnings } = defineQuestionnaire(raw);
 
@@ -29,7 +29,7 @@ function visibleKeys(answers: Answers, known: Answers) {
 
 const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
 
-describe('intake v1 (draft) definition', () => {
+describe('intake v3 (draft) definition', () => {
   it('is a valid definition and is still a draft (gates K2/K2a/K2b/K20 open)', () => {
     expect(schema.status).toBe('draft');
     expect(schema.approvedBy).toBeUndefined();
@@ -68,7 +68,7 @@ function subsets(values: string[]): string[][] {
   return out;
 }
 
-describe('intake v1: every combination of diabetes × diagnoses', () => {
+describe('intake v3: every combination of diabetes × diagnoses', () => {
   const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
   const combos = subsets(diagnosisValues);
 
@@ -94,7 +94,7 @@ describe('intake v1: every combination of diabetes × diagnoses', () => {
   }
 });
 
-describe('intake v1: profile matrix', () => {
+describe('intake v3: profile matrix', () => {
   const step1 = (diabetes: boolean): Answers => ({
     'core.height': v(170),
     'core.weight': v(70),

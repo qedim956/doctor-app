@@ -3,14 +3,24 @@ import type { LabType } from './labs.js';
 
 /**
  * Freshness window per lab type, in calendar months (CLAUDE.md §6: kept per parameter).
- * Gate K3, product owner decision 2026-12-01: a lab is current for at most 3 months, for
- * every type. A new lab type must get its own explicit value; `null` → freshness `unknown`.
+ * Gate K3, product owner decision 2026-12-01: "a lab is current for at most 3 months",
+ * applied to every type. A new lab type must get its own explicit value; `null` → `unknown`.
  */
 export const LAB_FRESHNESS_MONTHS: Record<LabType, number | null> = {
   creatinine: 3,
   potassium: 3,
   phosphorus: 3,
   albumin: 3,
+  urea: 3,
+  sodium: 3,
+  calcium: 3,
+  bicarbonate: 3,
+  hemoglobin: 3,
+  hba1c: 3,
+  fasting_glucose: 3,
+  uacr: 3,
+  uric_acid: 3,
+  pth: 3,
 };
 
 /** `unknown` is not `fresh`: callers must not treat it as current data. */

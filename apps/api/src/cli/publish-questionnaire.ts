@@ -1,6 +1,6 @@
 // Stores a questionnaire JSON file as a new immutable version in the DB.
 // Usage (from the repo root):
-//   pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v1.json
+//   pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v3.json
 // A version that already exists is refused (409): change the content → bump "version".
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,7 +17,7 @@ try {
 
 async function main() {
   const file = process.argv.slice(2).find((a) => a !== '--');
-  if (!file) throw new Error('JSON faylının yolunu verin, məs. content/questionnaires/intake.v1.json');
+  if (!file) throw new Error('JSON faylının yolunu verin, məs. content/questionnaires/intake.v3.json');
   const raw: unknown = JSON.parse(readFileSync(resolve(file), 'utf8'));
 
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });

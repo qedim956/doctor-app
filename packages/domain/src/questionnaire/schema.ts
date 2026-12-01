@@ -82,8 +82,17 @@ export const fieldSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ ...fieldBase, kind: z.literal('text'), maxLength: z.number().int().positive().default(500) }),
   z.strictObject({ ...fieldBase, kind: z.literal('date') }),
-  /** Stored in the labs module; asked only while no result exists (§6.1.5). */
-  z.strictObject({ ...fieldBase, kind: z.literal('lab'), labType: z.enum(LAB_TYPES) }),
+  /**
+   * An exact value goes to the labs module (asked only while no fresh result exists).
+   * `approximateOptions`: what the patient can pick when they don't have the lab sheet,
+   * stored here as an answer and always shown as approximate (never as a lab result).
+   */
+  z.strictObject({
+    ...fieldBase,
+    kind: z.literal('lab'),
+    labType: z.enum(LAB_TYPES),
+    approximateOptions: z.array(option).min(1).optional(),
+  }),
   /** Known from the patient record; never shown. */
   z.strictObject({ ...fieldBase, kind: z.literal('system'), source: z.enum(SYSTEM_SOURCES) }),
 ]);

@@ -180,7 +180,7 @@ describe('answers', () => {
     ['core.has_diabetes', { unknown: true }, null],
     ['core.weight', { unknown: true }, '"Bilmirəm" bu sual üçün mümkün deyil'],
     ['core.sex', v('female'), 'Bu sahə sistem tərəfindən doldurulur'],
-    ['kidney.creatinine', v(0), 'Dəyər müsbət rəqəm olmalıdır'],
+    ['kidney.creatinine', v(1.2), 'Dəqiq nəticə analizlər bölməsinə yazılır'],
   ] as const)('%s %j → %s', (key, answer, expected) => {
     expect(checkAnswer(field(key), answer)).toBe(expected);
   });
@@ -287,5 +287,30 @@ describe('checkAnswer: exclusive multi-choice option', () => {
   it('rejects the exclusive option with another one, and an empty selection', () => {
     expect(checkAnswer(field, { value: ['none', 'ckd'] })).toBe('"Yoxdur" başqa variantla birlikdə seçilə bilməz');
     expect(checkAnswer(field, { value: [] })).toBe('Variantlardan seçin');
+  });
+});
+
+describe('checkAnswer: approximate lab answer', () => {
+  const lab = fieldSchema.parse({
+    key: 'lab.potassium',
+    label: 'Kalium',
+    kind: 'lab',
+    labType: 'potassium',
+    requirement: 'improves_plan',
+    allowUnknown: true,
+    approximateOptions: [
+      { value: 'told_normal', label: 'Normal deyiblər' },
+      { value: 'told_high', label: 'Yüksək deyiblər' },
+    ],
+  });
+
+  it('accepts one of the approximate options and "Bilmirəm"', () => {
+    expect(checkAnswer(lab, { value: 'told_high' })).toBeNull();
+    expect(checkAnswer(lab, { unknown: true })).toBeNull();
+  });
+
+  it('rejects an exact number here (it belongs to the labs module) and unknown options', () => {
+    expect(checkAnswer(lab, { value: 4.5 })).toBe('Dəqiq nəticə analizlər bölməsinə yazılır');
+    expect(checkAnswer(lab, { value: 'very_high' })).toBe('Variantlardan birini seçin');
   });
 });

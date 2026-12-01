@@ -395,14 +395,36 @@ function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, 
     case 'lab': {
       const units = Object.keys(LAB_UNITS[field.labType].factors);
       const draft = labDraft ?? { value: '', unit: LAB_UNITS[field.labType].canonical, takenAt: todayIso() };
+      const approximate = typeof value === 'string';
+      const options = field.approximateOptions ?? [];
       return (
         <>
+          {options.length > 0 && (
+            <>
+              <AppText variant="caption">Analiz vərəqi əlinizdə deyilsə, təxmini seçin:</AppText>
+              <View className="flex-row flex-wrap gap-2">
+                {options.map((o) => (
+                  <Chip
+                    key={o.value}
+                    label={o.label}
+                    selected={value === o.value}
+                    onPress={() => onAnswer(value === o.value ? undefined : { value: o.value })}
+                  />
+                ))}
+              </View>
+              <AppText variant="caption">və ya dəqiq nəticəni yazın:</AppText>
+            </>
+          )}
+          {approximate && <AppText variant="caption">Təxmini seçim saxlanacaq.</AppText>}
           <TextField
             label={label}
             value={draft.value}
             keyboardType="decimal-pad"
             placeholder="məs. 1,8"
-            onChangeText={(t) => onLabDraft({ ...draft, value: t })}
+            onChangeText={(t) => {
+              onLabDraft({ ...draft, value: t });
+              if (approximate && t.trim() !== '') onAnswer(undefined); // exact replaces approximate
+            }}
           />
           <View className="flex-row flex-wrap gap-2">
             {units.map((u) => (
