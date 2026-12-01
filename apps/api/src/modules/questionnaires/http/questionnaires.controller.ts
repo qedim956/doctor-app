@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Audit } from '../../../common/audit/audit.decorator.js';
 import { type SaveAnswersInput, saveAnswersSchema } from '@clinic/domain';
 import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
@@ -14,6 +15,7 @@ export class QuestionnairesController {
 
   /** Definition, current answers, known values, visible pages and progress. */
   @Get()
+  @Audit('questionnaire.read')
   state(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Param('key', new ZodValidationPipe(keySchema)) key: string,
@@ -23,6 +25,7 @@ export class QuestionnairesController {
 
   /** Save a draft of some answers; returns the new state. */
   @Post('answers')
+  @Audit('questionnaire.answers.save')
   save(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Param('key', new ZodValidationPipe(keySchema)) key: string,

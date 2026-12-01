@@ -13,6 +13,8 @@ import {
   PasswordChangeRequiredError,
   UnauthorizedError,
 } from '../../../common/errors.js';
+import type { AuditService } from '../../audit/application/audit.service.js';
+import type { PatientsService } from '../../patients/application/patients.service.js';
 import type { AuthService } from '../application/auth.service.js';
 import { AuthGuard } from './auth.guard.js';
 
@@ -39,9 +41,11 @@ class TestController {
 }
 
 function ctx(handler: keyof TestController, token?: string, params: Record<string, string> = {}) {
-  const req: RequestWithUser = {
+  const req: RequestWithUser & { method: string; route: { path: string } } = {
     headers: token ? { authorization: `Bearer ${token}` } : {},
     params,
+    method: 'GET',
+    route: { path: '/patients/:patientId/labs' },
   };
   const context = {
     getHandler: () => TestController.prototype[handler],
@@ -52,8 +56,29 @@ function ctx(handler: keyof TestController, token?: string, params: Record<strin
   return { context: context as unknown as ExecutionContext, req };
 }
 
-// The guard only calls verifyAccessToken, so the narrow fake is enough.
-const guard = new AuthGuard(new Reflector(), fakeAuth as unknown as AuthService);
+/** The doctor "d1" is linked to OTHER only. */
+const fakePatients = {
+  doctorHasPatient: async (doctorUserId: string, patientId: string) => doctorUserId === 'd1' && patientId === OTHER,
+} satisfies Pick<PatientsService, 'doctorHasPatient'>;
+
+const audited: Array<Parameters<AuditService['record']>[0]> = [];
+const fakeAudit = {
+  record: async (event: Parameters<AuditService['record']>[0]) => {
+    audited.push(event);
+  },
+} satisfies Pick<AuditService, 'record'>;
+
+// The guard only calls the methods above, so the narrow fakes are enough.
+const guard = new AuthGuard(
+  new Reflector(),
+  fakeAuth as unknown as AuthService,
+  fakePatients as unknown as PatientsService,
+  fakeAudit as unknown as AuditService,
+);
+
+beforeEach(() => {
+  audited.length = 0;
+});
 
 describe('AuthGuard', () => {
   it('lets @Public routes through without a token', async () => {
@@ -82,12 +107,29 @@ describe('AuthGuard', () => {
     await expect(guard.canActivate(ctx('doctorOnly', 't:patient').context)).rejects.toThrow(ForbiddenError);
   });
 
-  it('@OwnPatient: patient only for their own id, doctor for any', async () => {
+  it('@OwnPatient: patient only for their own id, doctor only for linked patients (CLAUDE.md §5)', async () => {
     await expect(guard.canActivate(ctx('patientData', 't:patient', { patientId: ME }).context)).resolves.toBe(true);
     await expect(
       guard.canActivate(ctx('patientData', 't:patient', { patientId: OTHER }).context),
     ).rejects.toThrow(ForbiddenError);
     await expect(guard.canActivate(ctx('patientData', 't:doctor', { patientId: OTHER }).context)).resolves.toBe(true);
+    await expect(guard.canActivate(ctx('patientData', 't:doctor', { patientId: ME }).context)).rejects.toThrow(
+      ForbiddenError,
+    );
+  });
+
+  it('writes every 403 to the audit log, without ids in the route', async () => {
+    await expect(guard.canActivate(ctx('patientData', 't:doctor', { patientId: ME }).context)).rejects.toThrow();
+    await expect(guard.canActivate(ctx('doctorOnly', 't:patient').context)).rejects.toThrow();
+    expect(audited).toEqual([
+      expect.objectContaining({ actorUserId: 'd1', action: 'access.denied', outcome: 'denied', patientId: ME, statusCode: 403, route: 'GET /patients/:patientId/labs' }),
+      expect.objectContaining({ actorUserId: 'u1', action: 'access.denied', outcome: 'denied', patientId: null }),
+    ]);
+  });
+
+  it('allowed calls are not logged by the guard', async () => {
+    await guard.canActivate(ctx('patientData', 't:patient', { patientId: ME }).context);
+    expect(audited).toEqual([]);
   });
 
   it('@OwnPatient with a custom param name', async () => {

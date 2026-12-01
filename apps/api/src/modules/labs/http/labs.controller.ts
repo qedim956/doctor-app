@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Audit } from '../../../common/audit/audit.decorator.js';
 import { LabsService } from '../application/labs.service.js';
 import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
@@ -26,6 +27,7 @@ export class LabsController {
   constructor(private readonly labs: LabsService) {}
 
   @Post()
+  @Audit('labs.create')
   create(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Body(new ZodValidationPipe(createLabSchema)) body: CreateLabInput,
@@ -37,6 +39,7 @@ export class LabsController {
   }
 
   @Get()
+  @Audit('labs.read')
   list(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Query('type', new ZodValidationPipe(labTypeQuerySchema)) type?: LabType,
@@ -45,6 +48,7 @@ export class LabsController {
   }
 
   @Get('summary')
+  @Audit('labs.summary.read')
   summary(@Param('patientId', ParseUUIDPipe) patientId: string, @CurrentUser() user: AuthUser) {
     return this.labs.summary(patientId, user, new Date());
   }

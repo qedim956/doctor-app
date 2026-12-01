@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Audit } from '../../../common/audit/audit.decorator.js';
 import { createFluidIntakeSchema, type ParsedFluidIntakeInput } from '@clinic/domain';
 import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
@@ -10,6 +11,7 @@ export class FluidsController {
   constructor(private readonly fluids: FluidsService) {}
 
   @Post()
+  @Audit('fluids.create')
   create(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Body(new ZodValidationPipe(createFluidIntakeSchema)) body: ParsedFluidIntakeInput,
@@ -28,6 +30,7 @@ export class FluidsController {
   /** Undo (not delete): the entry stays in the history but stops counting. */
   @Post(':intakeId/void')
   @HttpCode(204)
+  @Audit('fluids.void')
   async void(
     @Param('patientId', ParseUUIDPipe) patientId: string,
     @Param('intakeId', ParseUUIDPipe) intakeId: string,
@@ -37,6 +40,7 @@ export class FluidsController {
   }
 
   @Get('today')
+  @Audit('fluids.read')
   today(@Param('patientId', ParseUUIDPipe) patientId: string) {
     return this.fluids.today(patientId, new Date());
   }

@@ -1,20 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { NotFoundError } from '../../../common/errors.js';
-import { Patient, Sex } from '../domain/patient.js';
-import {
-  PATIENT_REPOSITORY,
-  type PatientRepository,
-} from '../domain/patient.repository.js';
+import { newDoctorPatientLink } from '../domain/doctor-patient-link.js';
+import { Patient, type Sex } from '../domain/patient.js';
+import { PATIENT_REPOSITORY, type PatientRepository } from '../domain/patient.repository.js';
 
 @Injectable()
 export class PatientsService {
-  constructor(
-    @Inject(PATIENT_REPOSITORY) private readonly repo: PatientRepository,
-  ) {}
+  constructor(@Inject(PATIENT_REPOSITORY) private readonly repo: PatientRepository) {}
 
-  async register(input: { fullName: string; birthDate: Date; sex: Sex }) {
-    const patient = Patient.create(input);
-    await this.repo.save(patient);
+  /**
+   * New patient. With `doctorUserId` the registering doctor is linked in the same
+   * transaction (CLAUDE.md §5: doctors see only their own patients).
+   */
+  async register(input: { fullName: string; birthDate: Date; sex: Sex }, doctorUserId?: string, now = new Date()) {
+    const patient = Patient.create(input, now);
+    const link = doctorUserId
+      ? newDoctorPatientLink({ doctorUserId, patientId: patient.id, source: 'registered_by_doctor' }, now)
+      : undefined;
+    await this.repo.create(patient, link);
     return patient;
   }
 
@@ -23,12 +26,19 @@ export class PatientsService {
     if (!patient) throw new NotFoundError('Xəstə tapılmadı');
     return patient;
   }
+
   async delete(id: string) {
     const deleted = await this.repo.delete(id);
-   if (!deleted) throw new NotFoundError('Xəstə tapılmadı');
+    if (!deleted) throw new NotFoundError('Xəstə tapılmadı');
   }
 
-  list() {
-    return this.repo.findAll();
+  /** The doctor's own patients only. */
+  listForDoctor(doctorUserId: string) {
+    return this.repo.findAllForDoctor(doctorUserId);
+  }
+
+  /** Active link between this doctor and this (non-deleted) patient. */
+  doctorHasPatient(doctorUserId: string, patientId: string) {
+    return this.repo.hasActiveLink(doctorUserId, patientId);
   }
 }

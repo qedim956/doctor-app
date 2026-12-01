@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
-import { canAccessPatient } from './access.js';
 
 type UserProps = {
   id: string;
@@ -69,10 +68,6 @@ export class User {
   withNewPassword(passwordHash: string, now: Date): User {
     assertHash(passwordHash);
     return new User({ ...this.props, passwordHash, mustChangePassword: false, passwordChangedAt: now });
-  }
-
-  canAccessPatient(patientId: string): boolean {
-    return canAccessPatient(this.props, patientId);
   }
 
   get id() {

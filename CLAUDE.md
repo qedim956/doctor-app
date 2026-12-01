@@ -521,14 +521,14 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 ## 26. Implementation status vs this spec
 
-Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account).
+Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire.
 
 Known gaps (fix in this order unless decided otherwise):
 1. ~~Lab freshness~~ — done 2026-12-01: per-type windows, 3 months each (K3 decided).
 2. ~~One main diagnosis~~ — done 2026-12-01: `dx.conditions` multi-choice; stops carry a safety state (PD/transplant → `out_of_scope`, "none" is exclusive; glomerulonephritis is its own pathway; no conflict stops — K2b decided).
-3. Roles: only `doctor`/`patient` → add `admin` and the `clinical_reviewer` capability.
-4. Every doctor sees every patient → `doctor_patient_links` + consent/invitation; doctor sees assigned patients only.
-5. No audit log → `audit_logs` for sensitive reads and all changes.
+3. Roles: only `doctor`/`patient` → add `admin` and the `clinical_reviewer` capability together with the first admin/review features (no empty roles).
+4. ~~Every doctor sees every patient~~ — done 2026-12-01: `doctor_patient_links`, guard checks the link, registering doctor is linked. Open: patient invitation/consent flow, sharing with another doctor, unlinking.
+5. ~~No audit log~~ — done 2026-12-01: `audit_logs` (insert only) via `@Audit` + interceptor, 403s logged by the guard; no bodies or values. Open: auth events (login/reset), alerting on audit write failures, retention.
 6. Lab record lacks source, verification status, reference range, updatedAt; only 4 lab types.
 7. API: no `/api/v1` prefix, no OpenAPI, no pagination.
 8. Localization: user-facing strings hardcoded in Azerbaijani (API messages, mobile, panel, questionnaire) → az/ru/en resources, API returns codes.

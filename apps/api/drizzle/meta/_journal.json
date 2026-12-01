@@ -50,6 +50,13 @@
       "when": 1796070801344,
       "tag": "0006_superb_turbo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796153146532,
+      "tag": "0007_many_johnny_storm",
+      "breakpoints": true
     }
   ]
 }

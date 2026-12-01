@@ -1,48 +1,43 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  ParseUUIDPipe,
-  Post,
-} from '@nestjs/common';
-import { PatientsService } from '../application/patients.service.js';
-import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { type CreatePatientInput, createPatientSchema } from '@clinic/domain';
-import { OwnPatient, Roles } from '../../../common/auth/decorators.js';
+import { Audit } from '../../../common/audit/audit.decorator.js';
+import { type AuthUser, CurrentUser, OwnPatient, Roles } from '../../../common/auth/decorators.js';
+import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
+import { PatientsService } from '../application/patients.service.js';
 
-/** Doctor-only, except reading a single record: a patient may read their own. */
+/**
+ * Doctor-only, except reading a single record: a patient may read their own.
+ * A doctor works only with linked patients (CLAUDE.md §5); the guard checks the link.
+ */
 @Controller('patients')
 @Roles('doctor')
 export class PatientsController {
   constructor(private readonly patients: PatientsService) {}
 
   @Post()
-  create(
-    @Body(new ZodValidationPipe(createPatientSchema)) body: CreatePatientInput,
-  ) {
-    return this.patients.register({
-      ...body,
-      birthDate: new Date(body.birthDate),
-    });
+  @Audit('patient.create', { patientFromResult: 'id' })
+  create(@Body(new ZodValidationPipe(createPatientSchema)) body: CreatePatientInput, @CurrentUser() user: AuthUser) {
+    return this.patients.register({ ...body, birthDate: new Date(body.birthDate) }, user.userId);
   }
 
   @Get()
-  list() {
-    return this.patients.list();
+  @Audit('patient.list')
+  list(@CurrentUser() user: AuthUser) {
+    return this.patients.listForDoctor(user.userId);
   }
 
   @Get(':id')
   @Roles('doctor', 'patient')
   @OwnPatient('id')
+  @Audit('patient.read', { patientParam: 'id' })
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.patients.get(id);
   }
 
   @Delete(':id')
   @HttpCode(204)
+  @OwnPatient('id')
+  @Audit('patient.delete', { patientParam: 'id' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.patients.delete(id);
   }
