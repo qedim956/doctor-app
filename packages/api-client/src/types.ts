@@ -155,3 +155,13 @@ export type IncomingLinkRequest = {
   createdAt: string;
   patient: { id: string; fullName: string; age: number; sex: "male" | "female" };
 };
+
+/** A doctor's note about a patient (doctors only). */
+export type ClinicalNote = {
+  id: string;
+  patientId: string;
+  text: string;
+  createdAt: string;
+  /** fullName is null if the author has no profile. */
+  author: { id: string; fullName: string | null };
+};

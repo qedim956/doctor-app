@@ -8,10 +8,11 @@ import { FluidsModule } from './modules/fluids/fluids.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CareTeamModule } from './modules/care-team/care-team.module.js';
+import { ClinicalNotesModule } from './modules/clinical-notes/clinical-notes.module.js';
 import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule],
+  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule],
   controllers: [AppController],
   providers: [AppService],
 })

@@ -1,5 +1,6 @@
 import type {
   ChangePasswordInput,
+  CreateClinicalNoteInput,
   CreateLinkRequestInput,
   DoctorProfileInput,
   RegisterDoctorInput,
@@ -18,6 +19,7 @@ import type {
   AuthTokens,
   AuthUser,
   CareTeamEntry,
+  ClinicalNote,
   DoctorProfile,
   DoctorSummary,
   IncomingLinkRequest,
@@ -241,6 +243,12 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       list: (init?: RequestInit) => request<IncomingLinkRequest[]>("/doctor/requests", init),
       accept: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/accept`, { method: "POST" }),
       decline: (requestId: string) => request<LinkRequest>(`/doctor/requests/${requestId}/decline`, { method: "POST" }),
+    },
+    notes: {
+      /** Doctors linked to the patient only. Newest first. */
+      list: (patientId: string, init?: RequestInit) => request<ClinicalNote[]>(`/patients/${patientId}/notes`, init),
+      add: (patientId: string, input: CreateClinicalNoteInput) =>
+        request<ClinicalNote>(`/patients/${patientId}/notes`, post(input)),
     },
     questionnaires: {
       /** 404 when no version the server may serve exists (drafts only in development). */

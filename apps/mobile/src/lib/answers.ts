@@ -1,0 +1,21 @@
+import type { Answer, Field } from '@clinic/domain';
+
+/** Read-only text of one questionnaire answer, for the doctor's view. */
+export function formatAnswer(field: Field, answer: Answer | undefined): string {
+  if (answer === undefined) return '—';
+  if ('unknown' in answer) return 'Bilmirəm';
+  const v = answer.value;
+  switch (field.kind) {
+    case 'single_choice':
+    case 'multi_choice': {
+      const values = Array.isArray(v) ? v : [String(v)];
+      return values.map((x) => field.options.find((o) => o.value === x)?.label ?? x).join(', ');
+    }
+    case 'yes_no':
+      return v === true ? 'Bəli' : v === false ? 'Xeyr' : String(v);
+    case 'number':
+      return field.unit ? `${String(v)} ${field.unit}` : String(v);
+    default:
+      return Array.isArray(v) ? v.join(', ') : String(v);
+  }
+}

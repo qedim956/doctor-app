@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import type { DoctorProfile, IncomingLinkRequest, Patient } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
@@ -122,12 +122,22 @@ export default function DoctorHomeScreen() {
         <AppText variant="caption">Hələ pasiyentiniz yoxdur. Pasiyent sizi seçəndə müraciət burada görünəcək.</AppText>
       )}
       {patients?.map((p) => (
-        <Card key={p.id}>
-          <AppText className="font-semibold">{p.fullName}</AppText>
-          <AppText variant="caption">
-            {p.age} yaş, {sexLabel(p.sex)}
-          </AppText>
-        </Card>
+        <Pressable
+          key={p.id}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/patient/[id]', params: { id: p.id } })}
+          className="active:opacity-80"
+        >
+          <Card className="flex-row items-center justify-between">
+            <View>
+              <AppText className="font-semibold">{p.fullName}</AppText>
+              <AppText variant="caption">
+                {p.age} yaş, {sexLabel(p.sex)}
+              </AppText>
+            </View>
+            <AppText variant="caption">Bax ›</AppText>
+          </Card>
+        </Pressable>
       ))}
     </Screen>
   );

@@ -50,6 +50,7 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={isDoctor}>
         <Stack.Screen name="clinician" />
+        <Stack.Screen name="patient/[id]" options={{ headerShown: true, title: 'Pasiyent' }} />
       </Stack.Protected>
       <Stack.Protected guard={mustChange}>
         <Stack.Screen name="change-password" />
