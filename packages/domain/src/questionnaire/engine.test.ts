@@ -3,6 +3,7 @@ import {
   activeProfiles,
   checkAnswer,
   defineQuestionnaire,
+  derivedBmi,
   evaluate,
   progress,
   QuestionnaireDefinitionError,
@@ -312,5 +313,47 @@ describe('checkAnswer: approximate lab answer', () => {
   it('rejects an exact number here (it belongs to the labs module) and unknown options', () => {
     expect(checkAnswer(lab, { value: 4.5 })).toBe('Dəqiq nəticə analizlər bölməsinə yazılır');
     expect(checkAnswer(lab, { value: 'very_high' })).toBe('Variantlardan birini seçin');
+  });
+});
+
+describe('derived BMI (owner 2026-12-03: BMI is a main indicator)', () => {
+  const schema = defineQuestionnaire({
+    key: 'bmi_test',
+    version: 1,
+    title: 'T',
+    status: 'draft',
+    source: 'test',
+    fields: [
+      { key: 'core.bmi', label: 'BMI', kind: 'system', source: 'derived.bmi', requirement: 'optional', usedByRules: ['r'] },
+      { key: 'core.height', label: 'Boy', kind: 'number', unit: 'sm', requirement: 'required_for_plan', usedByRules: ['r'] },
+      { key: 'core.weight', label: 'Çəki', kind: 'number', unit: 'kq', requirement: 'required_for_plan', usedByRules: ['r'] },
+      { key: 'core.cholesterol', label: 'Xolesterin', kind: 'number', requirement: 'improves_plan', usedByRules: ['r'], when: { field: 'core.bmi', gte: 25 } },
+    ],
+    modules: [{ key: 'core', title: 'Ümumi', pages: [{ fields: ['core.height', 'core.weight'] }, { fields: ['core.cholesterol'] }] }],
+  }).schema;
+  const keys = (answers: Answers) => visiblePages(schema, answers).flatMap((p) => p.fields.map((f) => f.key));
+
+  it('computes BMI from height (cm) and weight (kg); undefined while one is missing', () => {
+    expect(derivedBmi({ 'core.height': v(170), 'core.weight': v(80) })).toBe(27.7);
+    expect(derivedBmi({ 'core.height': v(170) })).toBeUndefined();
+  });
+
+  it('shows the cholesterol question only from BMI 25', () => {
+    expect(keys({ 'core.height': v(170), 'core.weight': v(70) })).not.toContain('core.cholesterol'); // 24.2
+    expect(keys({ 'core.height': v(170), 'core.weight': v(80) })).toContain('core.cholesterol'); // 27.7
+    expect(keys({})).not.toContain('core.cholesterol');
+  });
+
+  it('refuses a derived.bmi field under another key', () => {
+    expect(() =>
+      defineQuestionnaire({
+        key: 'x', version: 1, title: 'T', status: 'draft', source: 's',
+        fields: [
+          { key: 'core.x', label: 'BMI', kind: 'system', source: 'derived.bmi', requirement: 'optional' },
+          { key: 'a', label: 'A', kind: 'yes_no', requirement: 'optional' },
+        ],
+        modules: [{ key: 'm', title: 'M', pages: [{ fields: ['a'] }] }],
+      }),
+    ).toThrow(/derived.bmi/);
   });
 });

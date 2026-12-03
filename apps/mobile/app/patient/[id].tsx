@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { createClinicalNoteSchema } from '@clinic/domain';
+import { bmiCategory, createClinicalNoteSchema, derivedBmi } from '@clinic/domain';
 import {
   ApiError,
   type ClinicalNote,
@@ -115,6 +115,8 @@ export default function PatientDetailScreen() {
   }
 
   const { patient, intake, labs, fluids, notes, fluidTarget, idwg } = data;
+  // Main indicator (owner 2026-12-03): computed from the questionnaire's height and weight.
+  const bmi = intake ? derivedBmi(intake.answers) : undefined;
   const profileTitles = intake
     ? intake.progress.profiles.map((p) => intake.definition.profiles.find((x) => x.key === p)?.title ?? p)
     : [];
@@ -129,6 +131,11 @@ export default function PatientDetailScreen() {
         <AppText variant="caption">
           {patient.age} yaş, {patient.sex === 'female' ? 'qadın' : 'kişi'} · doğum tarixi {patient.birthDate.slice(0, 10)}
         </AppText>
+        {bmi !== undefined && (
+          <AppText className="font-semibold">
+            BMI {bmi} · {bmiCategory(bmi).label} (ÜST)
+          </AppText>
+        )}
       </Card>
 
       {/* Questionnaire */}

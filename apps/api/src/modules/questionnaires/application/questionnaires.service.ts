@@ -128,8 +128,11 @@ export class QuestionnairesService {
     const labs = await this.labs.latest(patientId, now);
     const known: KnownValues = {};
     for (const f of definition.fields) {
-      if (f.kind === 'system') {
-        known[f.key] = { value: f.source === 'patient.sex' ? patient.sex : calcAge(patient.birthDate, now) };
+      // derived.bmi is computed by the engine from the answers, not from the patient record.
+      if (f.kind === 'system' && f.source === 'patient.sex') {
+        known[f.key] = { value: patient.sex };
+      } else if (f.kind === 'system' && f.source === 'patient.age') {
+        known[f.key] = { value: calcAge(patient.birthDate, now) };
       } else if (f.kind === 'lab') {
         const lab = labs.find((l) => l.type === f.labType && l.freshness === 'fresh');
         if (lab) known[f.key] = { value: lab.canonicalValue };

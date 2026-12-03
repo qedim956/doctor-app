@@ -13,6 +13,11 @@ export const LAB_TYPES = [
   'uacr',
   'uric_acid',
   'pth',
+  // Complete blood count (owner, 2026-12-03: asked for transplant patients)
+  'wbc',
+  'platelets',
+  'neutrophils',
+  'lymphocytes',
 ] as const;
 export type LabType = (typeof LAB_TYPES)[number];
 
@@ -53,6 +58,11 @@ export const LAB_UNITS: Record<LabType, UnitConfig> = {
   uric_acid:       { canonical: 'umol/L', factors: { 'umol/L': 1, 'mg/dL': 59.48 } }, // serum; 168.11 g/mol
   // Intact PTH(1-84), 9425 g/mol: 1 pmol/L = 9.425 pg/mL.
   pth:             { canonical: 'pg/mL',  factors: { 'pg/mL': 1, 'pmol/L': 9.425 } },
+  // Counts: 10^9/L = 10^3/µL. Differential percentages (%) need the WBC to convert: not offered.
+  wbc:             { canonical: '10^9/L', factors: { '10^9/L': 1, '10^3/uL': 1 } },
+  platelets:       { canonical: '10^9/L', factors: { '10^9/L': 1, '10^3/uL': 1 } },
+  neutrophils:     { canonical: '10^9/L', factors: { '10^9/L': 1, '10^3/uL': 1 } },
+  lymphocytes:     { canonical: '10^9/L', factors: { '10^9/L': 1, '10^3/uL': 1 } },
 };
 
 export function toCanonical(type: LabType, value: number, unit: string): number {

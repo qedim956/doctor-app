@@ -37,6 +37,7 @@
 - Maintenance hemodialysis
 - Kidney stone disease / nephrolithiasis
 - Glomerulonephritis / systemic kidney disease — a separate pathway (product owner decision 2026-12-01)
+- Kidney transplant — own pathway with an individual plan (clinical owner decision 2026-12-03)
 
 ### Excluded from the initial release
 
@@ -46,7 +47,7 @@
 - Medication prescribing or dose adjustment
 - Emergency triage or emergency-care replacement
 
-If an excluded or unsupported profile is detected (also: peritoneal dialysis, transplant, any pathway not listed above), do not generate a personalized clinical meal plan. Explain the limitation and route the user to an appropriate clinician.
+If an excluded or unsupported profile is detected (also: peritoneal dialysis for now, any pathway not listed above), do not generate a personalized clinical meal plan. Explain the limitation and route the user to an appropriate clinician.
 
 ### Core product capabilities
 
@@ -123,7 +124,7 @@ Pin dependency versions. Do not add a library without a clear need and say why.
 /packages
   /domain           # @clinic/domain: framework-free Zod schemas, domain types, pure functions
   /api-client       # @clinic/api-client: createApiClient(baseUrl), shared by mobile and panel
-/apps/api/content   # versioned clinical content as data (e.g. questionnaires/intake.v4.json)
+/apps/api/content   # versioned clinical content as data (e.g. questionnaires/intake.v5.json)
 (planned) /docs     # architecture, clinical, api, security, testing, adr
 ```
 
@@ -489,7 +490,7 @@ pnpm dev:mobile   # Expo
 pnpm check        # lint + typecheck + test + build (same as CI and pre-push)
 pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
 pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
-pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v4.json
+pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
 ```
 
 ### Completion report (every task)
@@ -504,9 +505,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 | Code | Decision | Used in |
 |---|---|---|
-| K2 | Questionnaire content: questions, options, allergen list, medication list (ATC), stone types | `apps/api/content/questionnaires/intake.v4.json` |
-| K2a | Stop/exclusion texts and thresholds (age limit, pregnancy, lactation, "abnormal kidney test → DKD") | intake stops |
-| K2b | Diagnosis options and the "not sure" path. **Decided 2026-12-01:** multiple diagnoses, glomerulonephritis is its own pathway, no combination counts as conflicting (only "none" is exclusive) | intake `dx.*` |
+| K2 / K2a / K2b | Questionnaire content, stops, diagnosis options. **Approved 2026-12-03 by Dr. Leyla Elmarlı Babayeva** (intake v5, item-by-item review): BP as four ranges, BMI derived (cholesterol asked from BMI ≥ 25), stone types as options, transplant module with CBC, DKD not blocked, peritoneal dialysis "coming soon" | `apps/api/content/questionnaires/intake.v5.json` |
 | K3 | Lab freshness windows. **Decided 2026-12-01:** max 3 months for every current type; a new type needs its own value | `packages/domain/src/lab-dates.ts` |
 | K4 | eGFR formula (CKD-EPI 2021) and CKD staging shown to patients | `apps/api/src/modules/labs/domain/clinical-gates.ts` |
 | K13 / K17 / K20 | Hemodialysis / peritoneal dialysis / DKD questionnaire modules | intake |

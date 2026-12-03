@@ -18,7 +18,7 @@ const NOW = new Date('2026-12-02T10:00:00.000Z');
 const USER = '11111111-1111-4111-8111-111111111111';
 const DOCTOR = '22222222-2222-4222-8222-222222222222';
 const intake: unknown = JSON.parse(
-  readFileSync(new URL('../../../../content/questionnaires/intake.v4.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../content/questionnaires/intake.v5.json', import.meta.url), 'utf8'),
 );
 
 async function setup(allowDraft = true, asDraft = false) {

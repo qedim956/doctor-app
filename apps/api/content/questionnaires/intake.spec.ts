@@ -14,7 +14,7 @@ import {
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./intake.v4.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./intake.v5.json', import.meta.url)), 'utf8'),
 );
 const { schema, warnings } = defineQuestionnaire(raw);
 
@@ -29,10 +29,9 @@ function visibleKeys(answers: Answers, known: Answers) {
 
 const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
 
-describe('intake v4 (draft) definition', () => {
-  it('is a valid definition and is still a draft (gates K2/K2a/K2b/K20 open)', () => {
-    expect(schema.status).toBe('draft');
-    expect(schema.approvedBy).toBeUndefined();
+describe('intake v5 (draft) definition', () => {
+  it('is approved by the clinical owner after the item-by-item review (2026-12-03)', () => {
+    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-03' });
   });
 
   it('warns for every asked field: no rules engine yet, so used_by_rules is empty (§6.1.1)', () => {
@@ -68,7 +67,7 @@ function subsets(values: string[]): string[][] {
   return out;
 }
 
-describe('intake v4: every combination of diabetes × diagnoses', () => {
+describe('intake v5: every combination of diabetes × diagnoses', () => {
   const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
   const combos = subsets(diagnosisValues);
 
@@ -94,7 +93,7 @@ describe('intake v4: every combination of diabetes × diagnoses', () => {
   }
 });
 
-describe('intake v4: profile matrix', () => {
+describe('intake v5: profile matrix', () => {
   const step1 = (diabetes: boolean): Answers => ({
     'core.height': v(170),
     'core.weight': v(70),
@@ -141,10 +140,38 @@ describe('intake v4: profile matrix', () => {
     expect(visibleKeys({ ...base, 'dx.kidney_tests': v(true) }, adult('male'))).toContain('lab.creatinine');
   });
 
-  it('diabetes + CKD = DKD profile; its module is not ready yet, so it stops with a message', () => {
-    const p = progress(schema, { ...step1(true), ...dx('ckd') }, adult('male'));
+  it('diabetes + CKD = DKD profile, no stop: both the diabetes and the kidney questions are asked', () => {
+    const answers = { ...step1(true), ...dx('ckd') };
+    const p = progress(schema, answers, adult('male'));
     expect(p.profiles).toEqual(['diabetes', 'ckd', 'dkd']);
-    expect(p.stops.map((s) => s.key)).toEqual(['module_not_ready']);
+    expect(p.stops).toEqual([]);
+    const keys = visibleKeys(answers, adult('male'));
+    expect(keys).toContain('dm.hba1c');
+    expect(keys).toContain('ckd.stage');
+  });
+
+  it('transplant: its own profile and module, with kidney labs and the complete blood count', () => {
+    const answers = { ...step1(false), ...dx('transplant') };
+    const p = progress(schema, answers, adult('female'));
+    expect(p.profiles).toEqual(['transplant']);
+    expect(p.stops).toEqual([]);
+    const keys = visibleKeys(answers, adult('female'));
+    for (const k of ['tx.date', 'tx.immunosuppressants', 'tx.rejection', 'lab.creatinine', 'lab.hemoglobin', 'lab.wbc', 'lab.platelets', 'lab.neutrophils', 'lab.lymphocytes']) {
+      expect(keys).toContain(k);
+    }
+  });
+
+  it('cholesterol is asked only with BMI ≥ 25 (WHO overweight), for every patient', () => {
+    const base = { ...step1(false), ...dx('stones') };
+    expect(visibleKeys(base, adult('male'))).not.toContain('core.cholesterol'); // 170 cm, 70 kg → 24.2
+    expect(visibleKeys({ ...base, 'core.weight': v(80) }, adult('male'))).toContain('core.cholesterol'); // 27.7
+  });
+
+  it('blood pressure is one required choice of four ranges, with no "Bilmirəm"', () => {
+    const bp = schema.fields.find((f) => f.key === 'gn.blood_pressure_sys');
+    expect(bp).toMatchObject({ kind: 'single_choice', requirement: 'required_for_plan', allowUnknown: false });
+    expect(bp?.kind === 'single_choice' && bp.options.map((o) => o.label)).toEqual(['140-dan aşağı', '140–159', '160–179', '180 və yuxarı']);
+    expect(schema.fields.some((f) => f.key === 'gn.blood_pressure_dia')).toBe(false);
   });
 
   it('CKD + kidney stones: both profiles and modules, no question twice (CLAUDE.md §7)', () => {
@@ -159,10 +186,9 @@ describe('intake v4: profile matrix', () => {
   });
 
   it.each([
-    [['transplant'], 'transplant', 'out_of_scope'],
     [['peritoneal_dialysis'], 'peritoneal_dialysis', 'out_of_scope'],
     [['unsure'], 'unsure_diagnosis', 'requires_clinician_review'],
-    [['stones', 'transplant'], 'transplant', 'out_of_scope'],
+    [['stones', 'peritoneal_dialysis'], 'peritoneal_dialysis', 'out_of_scope'],
   ])('%j → stop %s (%s), no plan', (combo, key, status) => {
     const p = progress(schema, { ...step1(false), ...dx(...combo) }, adult('male'));
     expect(p.stops).toContainEqual(expect.objectContaining({ key, status }));

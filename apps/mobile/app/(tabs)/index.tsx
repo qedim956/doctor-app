@@ -7,6 +7,7 @@ import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
 import { LAB_LABELS } from '../../src/lib/labs';
 import { INTAKE_KEY } from '../../src/lib/questionnaire';
+import { BmiCard } from '../../src/components/BmiCard';
 import { AppText, Badge, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 
@@ -57,6 +58,10 @@ export default function HomeScreen() {
 
       {error && <ErrorBanner message={error} />}
       {!summary && !error && <ActivityIndicator color={colors.primary} />}
+
+      {intake && (
+        <BmiCard answers={intake.answers} known={intake.known} />
+      )}
 
       {intake && (
         <Card tone="primary" className="gap-3">

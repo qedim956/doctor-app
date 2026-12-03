@@ -1,5 +1,7 @@
 import type { StopState } from '../safety.js';
+import { calcBmi } from '../bmi.js';
 import {
+  DERIVED_BMI,
   type Answer,
   type Answers,
   type Condition,
@@ -66,6 +68,11 @@ export function defineQuestionnaire(input: unknown): { schema: QuestionnaireSche
   // Flow position of every asked field; system fields are known up front (-1).
   const position = new Map<string, number>();
   for (const f of schema.fields) if (f.kind === 'system') position.set(f.key, -1);
+  for (const f of schema.fields) {
+    if (f.kind === 'system' && f.source === 'derived.bmi' && f.key !== DERIVED_BMI.field) {
+      problems.push(`derived.bmi must use the key "${DERIVED_BMI.field}" (got "${f.key}")`);
+    }
+  }
   let pos = 0;
   for (const m of schema.modules) {
     for (const [pi, p] of m.pages.entries()) {
@@ -143,7 +150,19 @@ export function defineQuestionnaire(input: unknown): { schema: QuestionnaireSche
 /** Values known from outside the questionnaire: patient record (system fields) and labs. */
 export type KnownValues = Record<string, Answer>;
 
+/** BMI (kg/m², 1 decimal) from the height and weight answers; undefined while either is missing. */
+export function derivedBmi(answers: Answers, known: KnownValues = {}): number | undefined {
+  const num = (k: string) => {
+    const a = known[k] ?? answers[k];
+    return a && 'value' in a && typeof a.value === 'number' && a.value > 0 ? a.value : undefined;
+  };
+  const h = num(DERIVED_BMI.heightCm);
+  const w = num(DERIVED_BMI.weightKg);
+  return h && w ? Math.round(calcBmi(w, h) * 10) / 10 : undefined;
+}
+
 function valueOf(key: string, answers: Answers, known: KnownValues) {
+  if (key === DERIVED_BMI.field) return derivedBmi(answers, known);
   const a = known[key] ?? answers[key];
   return a && 'value' in a ? a.value : undefined;
 }

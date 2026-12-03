@@ -1,0 +1,1161 @@
+{
+  "key": "intake",
+  "version": 5,
+  "title": "Qeydiyyat anketi",
+  "status": "approved",
+  "source": "İlkin təklif: developer_texniki_plan_v2.0.md §6.2–6.5 (silinib); CLAUDE.md §2, §6, §7 üzrə çoxlu diaqnoz. v5: klinik sahibin bənd-bənd baxışı (2026-12-03): 41 bənd olduğu kimi, 9 bənd dəyişdirildi; transplant bölməsi və qanın ümumi analizi əlavə edildi; BMI ≥ 25 (ÜST, artıq çəki) olanlara xolesterin soruşulur.",
+  "profiles": [
+    {
+      "key": "diabetes",
+      "title": "Diabet",
+      "when": {
+        "field": "core.has_diabetes",
+        "equals": true
+      }
+    },
+    {
+      "key": "ckd",
+      "title": "Böyrək xəstəliyi (dializsiz)",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "ckd"
+      }
+    },
+    {
+      "key": "hemodialysis",
+      "title": "Hemodializ",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "hemodialysis"
+      }
+    },
+    {
+      "key": "stones",
+      "title": "Böyrək daşı",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "stones"
+      }
+    },
+    {
+      "key": "glomerular",
+      "title": "Glomerulonefrit / sistemik xəstəlik",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "glomerular"
+      }
+    },
+    {
+      "key": "transplant",
+      "title": "Böyrək transplantasiyası",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "transplant"
+      }
+    },
+    {
+      "key": "dkd",
+      "title": "Diabetik böyrək xəstəliyi",
+      "when": {
+        "all": [
+          {
+            "profile": "diabetes"
+          },
+          {
+            "any": [
+              {
+                "profile": "ckd"
+              },
+              {
+                "profile": "hemodialysis"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "stops": [
+    {
+      "key": "pregnancy",
+      "status": "out_of_scope",
+      "when": {
+        "field": "core.pregnant",
+        "equals": true
+      },
+      "message": "Hamiləlik dövründə fərdi plan bu tətbiqdə hazırlanmır. Zəhmət olmasa həkiminizə müraciət edin.",
+      "todo": "K2a: mətn nefroloq təsdiqi ilə"
+    },
+    {
+      "key": "lactation",
+      "status": "out_of_scope",
+      "when": {
+        "field": "core.lactating",
+        "equals": true
+      },
+      "message": "Laktasiya dövründə fərdi plan bu tətbiqdə hazırlanmır. Zəhmət olmasa həkiminizə müraciət edin.",
+      "todo": "K2a: mətn nefroloq təsdiqi ilə"
+    },
+    {
+      "key": "child",
+      "status": "out_of_scope",
+      "when": {
+        "field": "core.age",
+        "lt": 18
+      },
+      "message": "Uşaqlar üçün fərdi plan bu tətbiqdə hazırlanmır. Zəhmət olmasa həkiminizə müraciət edin.",
+      "todo": "K2a: yaş həddi (18 müvəqqəti) və mətn nefroloq təsdiqi ilə"
+    },
+    {
+      "key": "peritoneal_dialysis",
+      "status": "out_of_scope",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "peritoneal_dialysis"
+      },
+      "message": "Peritoneal dializ dəstəyi tezliklə əlavə olunacaq. Hələlik həkiminizin qidalanma tövsiyələrinə əməl edin."
+    },
+    {
+      "key": "unsure_diagnosis",
+      "status": "requires_clinician_review",
+      "when": {
+        "field": "dx.conditions",
+        "includes": "unsure"
+      },
+      "message": "Diaqnozunuzu dəqiqləşdirmək üçün həkiminizə və ya klinikaya müraciət edin.",
+      "todo": "K2b: \"Əmin deyiləm\" yolu (köməkçi sual və ya klinika kodu)"
+    },
+    {
+      "key": "no_supported_pathway",
+      "status": "out_of_scope",
+      "when": {
+        "all": [
+          {
+            "field": "dx.conditions",
+            "includes": "none"
+          },
+          {
+            "not": {
+              "field": "core.has_diabetes",
+              "equals": true
+            }
+          }
+        ]
+      },
+      "message": "Bu tətbiq diabet, böyrək xəstəliyi, hemodializ və böyrək daşı olan xəstələr üçündür. Sualınız varsa, həkiminizə müraciət edin.",
+      "todo": "K2a: mətn nefroloq təsdiqi ilə"
+    }
+  ],
+  "fields": [
+    {
+      "key": "core.sex",
+      "label": "Cins",
+      "kind": "system",
+      "source": "patient.sex",
+      "requirement": "required_for_plan"
+    },
+    {
+      "key": "core.age",
+      "label": "Yaş",
+      "kind": "system",
+      "source": "patient.age",
+      "requirement": "required_for_plan"
+    },
+    {
+      "key": "core.bmi",
+      "label": "BMI",
+      "kind": "system",
+      "source": "derived.bmi",
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "core.height",
+      "label": "Boy",
+      "kind": "number",
+      "unit": "sm",
+      "requirement": "required_for_plan",
+      "todo": "K2: fizioloji hədlər (min/max)"
+    },
+    {
+      "key": "core.weight",
+      "label": "Çəki",
+      "kind": "number",
+      "unit": "kq",
+      "requirement": "required_for_plan",
+      "todo": "K2: fizioloji hədlər (min/max)"
+    },
+    {
+      "key": "core.pregnant",
+      "label": "Hamiləsiniz?",
+      "kind": "yes_no",
+      "requirement": "required_for_plan",
+      "when": {
+        "field": "core.sex",
+        "equals": "female"
+      },
+      "todo": "K2a: hansı yaş aralığında soruşulur"
+    },
+    {
+      "key": "core.lactating",
+      "label": "Uşaq əmizdirirsiniz?",
+      "kind": "yes_no",
+      "requirement": "required_for_plan",
+      "when": {
+        "field": "core.sex",
+        "equals": "female"
+      },
+      "todo": "K2a: hansı yaş aralığında soruşulur"
+    },
+    {
+      "key": "core.allergies",
+      "label": "Qida allergiyanız varmı? Varsa, yazın",
+      "kind": "text",
+      "maxLength": 500,
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "todo": "K2: sərbəst mətn əvəzinə strukturlu allergen siyahısı (yoxlayıcı allergenləri yoxlamalıdır, plan §4.4)"
+    },
+    {
+      "key": "core.activity",
+      "label": "Gündəlik fiziki aktivliyiniz",
+      "kind": "single_choice",
+      "options": [
+        {
+          "value": "low",
+          "label": "Az"
+        },
+        {
+          "value": "moderate",
+          "label": "Orta"
+        },
+        {
+          "value": "high",
+          "label": "Çox"
+        }
+      ],
+      "requirement": "required_for_plan",
+      "todo": "K2: aktivlik səviyyələri və onların tərifi (enerji hesabına təsir edir)"
+    },
+    {
+      "key": "core.has_diabetes",
+      "label": "Diabetiniz var?",
+      "kind": "yes_no",
+      "allowUnknown": true,
+      "requirement": "required_for_plan"
+    },
+    {
+      "key": "core.cholesterol",
+      "label": "Xolesterin (ümumi)",
+      "kind": "number",
+      "unit": "mmol/L",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "field": "core.bmi",
+        "gte": 25
+      },
+      "todo": "Labs moduluna köçürmə (lipid növü əlavə olunanda)."
+    },
+    {
+      "key": "dx.conditions",
+      "label": "Hansı diaqnozlarınız var? Bir neçəsini seçə bilərsiniz",
+      "kind": "multi_choice",
+      "options": [
+        {
+          "value": "ckd",
+          "label": "Böyrək xəstəliyi (dializsiz)"
+        },
+        {
+          "value": "hemodialysis",
+          "label": "Hemodializ"
+        },
+        {
+          "value": "peritoneal_dialysis",
+          "label": "Peritoneal dializ"
+        },
+        {
+          "value": "stones",
+          "label": "Böyrək daşı"
+        },
+        {
+          "value": "glomerular",
+          "label": "Glomerulonefrit / sistemik xəstəlik (lupus və s.)"
+        },
+        {
+          "value": "transplant",
+          "label": "Böyrək transplantasiyası olunmuşam"
+        },
+        {
+          "value": "none",
+          "label": "Böyrək xəstəliyim yoxdur",
+          "exclusive": true
+        },
+        {
+          "value": "unsure",
+          "label": "Əmin deyiləm"
+        }
+      ],
+      "requirement": "required_for_plan",
+      "todo": "K2b (sahib, 2026-12-01): glomerulonefrit ayrıca yoldur, heç bir birləşmə ziddiyyətli sayılmır. Variant mətnləri nefroloq təsdiqi ilə"
+    },
+    {
+      "key": "dx.kidney_tests",
+      "label": "Böyrək analiziniz (kreatinin/eGFR, sidikdə zülal) var?",
+      "kind": "yes_no",
+      "requirement": "required_for_plan",
+      "when": {
+        "all": [
+          {
+            "profile": "diabetes"
+          },
+          {
+            "field": "dx.conditions",
+            "includes": "none"
+          }
+        ]
+      },
+      "todo": "K2a: \"nəticə pozulubsa DKD profili açılır\" hədləri (plan §6.2)"
+    },
+    {
+      "key": "dm.type",
+      "label": "Diabet tipi",
+      "kind": "single_choice",
+      "options": [
+        {
+          "value": "type1",
+          "label": "1-ci tip"
+        },
+        {
+          "value": "type2",
+          "label": "2-ci tip"
+        },
+        {
+          "value": "other",
+          "label": "Digər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "todo": "K2: variantlar"
+    },
+    {
+      "key": "dm.duration_years",
+      "label": "Neçə ildir diabetiniz var?",
+      "kind": "number",
+      "unit": "il",
+      "min": 0,
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "dm.hba1c",
+      "label": "HbA1c",
+      "help": "3 aylıq orta şəkər göstəricisi",
+      "kind": "lab",
+      "labType": "hba1c",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "todo": "K2: \"HbA1c VƏ YA ac qlükoza\" qaydası; mmol/mol vahidi hələ yoxdur"
+    },
+    {
+      "key": "dm.fasting_glucose",
+      "label": "Ac qanda qlükoza",
+      "kind": "lab",
+      "labType": "fasting_glucose",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "todo": "K2: \"HbA1c VƏ YA ac qlükoza\" qaydası"
+    },
+    {
+      "key": "dm.glucose_meds",
+      "label": "Şəkər endirən dərmanlar",
+      "kind": "multi_choice",
+      "options": [
+        {
+          "value": "insulin",
+          "label": "İnsulin"
+        },
+        {
+          "value": "sulfonylurea",
+          "label": "Sulfonilurea"
+        },
+        {
+          "value": "metformin",
+          "label": "Metformin"
+        },
+        {
+          "value": "sglt2",
+          "label": "SGLT2 inhibitoru"
+        },
+        {
+          "value": "glp1",
+          "label": "GLP-1 reseptor aqonisti"
+        },
+        {
+          "value": "other",
+          "label": "Digər"
+        },
+        {
+          "value": "none",
+          "label": "Dərman qəbul etmirəm"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "todo": "K2: siyahı ATC kodlarına bağlanmalıdır (plan §6.2 Addım 4)"
+    },
+    {
+      "key": "dm.hypoglycemia",
+      "label": "Son 3 ayda şəkəriniz düşüb (hipoqlikemiya)?",
+      "kind": "yes_no",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "todo": "K2: dövr (3 ay müvəqqəti) və epizod sayının soruşulması"
+    },
+    {
+      "key": "ckd.stage",
+      "label": "Böyrək xəstəliyinin mərhələsi (bilirsinizsə)",
+      "kind": "single_choice",
+      "options": [
+        {
+          "value": "g1",
+          "label": "1"
+        },
+        {
+          "value": "g2",
+          "label": "2"
+        },
+        {
+          "value": "g3a",
+          "label": "3a"
+        },
+        {
+          "value": "g3b",
+          "label": "3b"
+        },
+        {
+          "value": "g4",
+          "label": "4"
+        },
+        {
+          "value": "g5",
+          "label": "5"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "todo": "K4: mərhələ təyini; eGFR-dən hesablanandırsa sual lazım olmaya bilər"
+    },
+    {
+      "key": "lab.creatinine",
+      "label": "Kreatinin",
+      "kind": "lab",
+      "labType": "creatinine",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "requiredWhen": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "glomerular"
+          }
+        ]
+      },
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "glomerular"
+          },
+          {
+            "field": "dx.kidney_tests",
+            "equals": true
+          },
+          {
+            "profile": "transplant"
+          }
+        ]
+      },
+      "todo": "K2: plan \"kreatinin (və ya eGFR)\" deyir; eGFR ayrıca daxil edilə bilsinmi"
+    },
+    {
+      "key": "lab.potassium",
+      "label": "Kalium",
+      "kind": "lab",
+      "labType": "potassium",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "glomerular"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lab.phosphorus",
+      "label": "Fosfor",
+      "kind": "lab",
+      "labType": "phosphorus",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "profile": "ckd"
+      }
+    },
+    {
+      "key": "lab.albumin",
+      "label": "Albumin",
+      "kind": "lab",
+      "labType": "albumin",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "glomerular"
+          }
+        ]
+      }
+    },
+    {
+      "key": "lab.proteinuria",
+      "label": "Sidikdə zülal (proteinuriya)",
+      "kind": "number",
+      "unit": "q/gün",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "requiredWhen": {
+        "profile": "glomerular"
+      },
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "glomerular"
+          }
+        ]
+      },
+      "todo": "K2: vahid (q/gün, ACR, PCR) və labs moduluna köçürmə"
+    },
+    {
+      "key": "lab.calcium",
+      "label": "Kalsium",
+      "kind": "lab",
+      "labType": "calcium",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "stones"
+          }
+        ]
+      },
+      "todo": "K2: ümumi kalsium; ionlaşmış kalsium ayrıca lazımdırmı"
+    },
+    {
+      "key": "lab.pth",
+      "label": "PTH (paratiroid hormonu)",
+      "kind": "lab",
+      "labType": "pth",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "profile": "ckd"
+      }
+    },
+    {
+      "key": "lab.bicarbonate",
+      "label": "Bikarbonat",
+      "kind": "lab",
+      "labType": "bicarbonate",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "profile": "ckd"
+      }
+    },
+    {
+      "key": "lab.hemoglobin",
+      "label": "Hemoqlobin",
+      "kind": "lab",
+      "labType": "hemoglobin",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "transplant"
+          }
+        ]
+      }
+    },
+    {
+      "key": "stones.last_episode",
+      "label": "Son daş epizodu nə vaxt olub?",
+      "kind": "date",
+      "allowUnknown": true,
+      "requirement": "required_for_plan",
+      "todo": "K2: \"daş epizodu məlumatı\" dəqiq hansı sahələrdir (tarix, say, müalicə)"
+    },
+    {
+      "key": "stones.type",
+      "label": "Daşın tipi",
+      "kind": "single_choice",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "options": [
+        {
+          "value": "calcium_oxalate",
+          "label": "Kalsium oksalat"
+        },
+        {
+          "value": "calcium_phosphate",
+          "label": "Kalsium fosfat"
+        },
+        {
+          "value": "uric_acid",
+          "label": "Urat (sidik turşusu)"
+        },
+        {
+          "value": "cystine",
+          "label": "Sistin"
+        },
+        {
+          "value": "struvite",
+          "label": "Struvit (infeksion)"
+        }
+      ]
+    },
+    {
+      "key": "stones.urine_24h",
+      "label": "24 saatlıq sidik analizinin nəticəsi (varsa)",
+      "kind": "text",
+      "maxLength": 500,
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "todo": "K2: hansı göstəricilər (həcm, kalsium, oksalat, sitrat, urat...) ayrıca sahə olmalıdır"
+    },
+    {
+      "key": "stones.urine_ph",
+      "label": "Sidik pH",
+      "kind": "number",
+      "allowUnknown": true,
+      "requirement": "optional"
+    },
+    {
+      "key": "stones.urate",
+      "label": "Sidik turşusu (urat)",
+      "kind": "number",
+      "unit": "mkmol/L",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "todo": "K2: qan və ya sidik; vahidlər"
+    },
+    {
+      "key": "stones.fluid_intake",
+      "label": "Gündə təxminən nə qədər maye içirsiniz?",
+      "kind": "number",
+      "unit": "ml",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "todo": "K2: plan §6.3-də var, §6.5-də yoxdur"
+    },
+    {
+      "key": "gn.edema",
+      "label": "Ödeminiz (şişkinlik) var?",
+      "kind": "yes_no",
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "gn.blood_pressure_sys",
+      "label": "Son ölçdüyünüz təzyiq (yuxarı rəqəm, məs. 120/80-də 120)",
+      "kind": "single_choice",
+      "requirement": "required_for_plan",
+      "options": [
+        {
+          "value": "bp_lt_140",
+          "label": "140-dan aşağı"
+        },
+        {
+          "value": "bp_140_159",
+          "label": "140–159"
+        },
+        {
+          "value": "bp_160_179",
+          "label": "160–179"
+        },
+        {
+          "value": "bp_gte_180",
+          "label": "180 və yuxarı"
+        }
+      ]
+    },
+    {
+      "key": "gn.steroid_immuno",
+      "label": "Steroid və ya immunosupressiv dərman qəbul edirsiniz?",
+      "kind": "yes_no",
+      "allowUnknown": true,
+      "requirement": "improves_plan",
+      "todo": "K16: plan §10.2-yə görə review_required trigger-idir"
+    },
+    {
+      "key": "tx.date",
+      "label": "Transplantasiyanın tarixi",
+      "kind": "date",
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "tx.immunosuppressants",
+      "label": "Qəbul etdiyiniz immunosupressiv dərmanlar (adları)",
+      "help": "Yalnız həkiminiz üçün məlumat; dərman dozası tətbiqdə dəyişdirilmir.",
+      "kind": "text",
+      "maxLength": 500,
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "tx.rejection",
+      "label": "Rədd reaksiyası olubmu?",
+      "kind": "yes_no",
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "lab.wbc",
+      "label": "Leykositlər",
+      "kind": "lab",
+      "labType": "wbc",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "lab.platelets",
+      "label": "Trombositlər",
+      "kind": "lab",
+      "labType": "platelets",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "lab.neutrophils",
+      "label": "Neytrofillər (mütləq say)",
+      "kind": "lab",
+      "labType": "neutrophils",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    },
+    {
+      "key": "lab.lymphocytes",
+      "label": "Limfositlər (mütləq say)",
+      "kind": "lab",
+      "labType": "lymphocytes",
+      "approximateOptions": [
+        {
+          "value": "told_normal",
+          "label": "Normal olduğunu deyiblər"
+        },
+        {
+          "value": "told_high",
+          "label": "Yüksək olduğunu deyiblər"
+        },
+        {
+          "value": "told_low",
+          "label": "Aşağı olduğunu deyiblər"
+        }
+      ],
+      "allowUnknown": true,
+      "requirement": "improves_plan"
+    }
+  ],
+  "modules": [
+    {
+      "key": "core",
+      "title": "Ümumi məlumat",
+      "pages": [
+        {
+          "title": "Ölçülər",
+          "fields": [
+            "core.height",
+            "core.weight",
+            "core.pregnant",
+            "core.lactating"
+          ]
+        },
+        {
+          "title": "Həyat tərzi",
+          "fields": [
+            "core.allergies",
+            "core.activity",
+            "core.has_diabetes",
+            "core.cholesterol"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "diagnosis",
+      "title": "Diaqnoz",
+      "pages": [
+        {
+          "fields": [
+            "dx.conditions",
+            "dx.kidney_tests"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "diabetes",
+      "title": "Diabet",
+      "when": {
+        "profile": "diabetes"
+      },
+      "pages": [
+        {
+          "fields": [
+            "dm.type",
+            "dm.duration_years",
+            "dm.hba1c",
+            "dm.fasting_glucose"
+          ]
+        },
+        {
+          "fields": [
+            "dm.glucose_meds",
+            "dm.hypoglycemia"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ckd",
+      "title": "Böyrək xəstəliyi",
+      "when": {
+        "profile": "ckd"
+      },
+      "pages": [
+        {
+          "fields": [
+            "ckd.stage"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "labs",
+      "title": "Analizlər",
+      "when": {
+        "any": [
+          {
+            "profile": "ckd"
+          },
+          {
+            "profile": "glomerular"
+          },
+          {
+            "profile": "stones"
+          },
+          {
+            "field": "dx.kidney_tests",
+            "equals": true
+          },
+          {
+            "profile": "transplant"
+          }
+        ]
+      },
+      "pages": [
+        {
+          "title": "Əsas analizlər",
+          "fields": [
+            "lab.creatinine",
+            "lab.potassium",
+            "lab.phosphorus",
+            "lab.albumin"
+          ]
+        },
+        {
+          "title": "Digər analizlər",
+          "fields": [
+            "lab.proteinuria",
+            "lab.calcium",
+            "lab.pth",
+            "lab.bicarbonate",
+            "lab.hemoglobin"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "stones",
+      "title": "Böyrək daşı",
+      "when": {
+        "profile": "stones"
+      },
+      "pages": [
+        {
+          "fields": [
+            "stones.last_episode",
+            "stones.type",
+            "stones.urine_24h"
+          ]
+        },
+        {
+          "fields": [
+            "stones.urine_ph",
+            "stones.urate",
+            "stones.fluid_intake"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "glomerular",
+      "title": "Glomerulonefrit",
+      "when": {
+        "profile": "glomerular"
+      },
+      "pages": [
+        {
+          "fields": [
+            "gn.edema",
+            "gn.blood_pressure_sys",
+            "gn.steroid_immuno"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "transplant",
+      "title": "Transplantasiya",
+      "when": {
+        "profile": "transplant"
+      },
+      "pages": [
+        {
+          "fields": [
+            "tx.date",
+            "tx.immunosuppressants",
+            "tx.rejection"
+          ]
+        },
+        {
+          "title": "Qanın ümumi analizi",
+          "fields": [
+            "lab.wbc",
+            "lab.platelets",
+            "lab.neutrophils",
+            "lab.lymphocytes"
+          ]
+        }
+      ]
+    }
+  ],
+  "approvedBy": "Dr. Leyla Elmarlı Babayeva",
+  "approvedAt": "2026-12-03"
+}

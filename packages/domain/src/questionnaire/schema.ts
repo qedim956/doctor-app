@@ -8,8 +8,15 @@ import { STOP_STATES } from '../safety.js';
 export const FIELD_REQUIREMENTS = ['required_for_plan', 'improves_plan', 'optional'] as const;
 export type FieldRequirement = (typeof FIELD_REQUIREMENTS)[number];
 
-/** Where a "system" field's value comes from: already known, so never asked again (§6.1.3). */
-export const SYSTEM_SOURCES = ['patient.sex', 'patient.age'] as const;
+/**
+ * Where a "system" field's value comes from: already known, so never asked again.
+ * `derived.bmi` is computed by the engine from the answers to `core.height` (cm) and
+ * `core.weight` (kg); its field key must be `core.bmi`.
+ */
+export const SYSTEM_SOURCES = ['patient.sex', 'patient.age', 'derived.bmi'] as const;
+
+/** Field keys the engine derives from other answers. */
+export const DERIVED_BMI = { field: 'core.bmi', heightCm: 'core.height', weightKg: 'core.weight' } as const;
 export type SystemSource = (typeof SYSTEM_SOURCES)[number];
 
 const key = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/, 'key: lowercase, dot-separated');
