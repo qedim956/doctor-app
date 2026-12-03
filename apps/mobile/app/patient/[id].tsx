@@ -24,6 +24,7 @@ import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
 import { IdwgList } from '../../src/components/IdwgList';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
+import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
 
 type Data = {
   patient: Patient;
@@ -217,6 +218,10 @@ export default function PatientDetailScreen() {
       {/* Nutrient targets */}
       <AppText variant="heading">Qida hədəfləri</AppText>
       <NutrientTargetsCard data={targets} doctor={{ patientId: id }} onChanged={load} />
+
+      {/* Meal plans */}
+      <AppText variant="heading">Həftəlik menyu</AppText>
+      <DoctorMealPlans patientId={id} />
 
       {/* Fluids */}
       <AppText variant="heading">Maye (bu gün)</AppText>

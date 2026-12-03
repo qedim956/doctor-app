@@ -1,5 +1,10 @@
 import type {
   Answers,
+  DayTotals,
+  MealPlanOutcome,
+  MealType,
+  PlanFinding,
+  PlanValues,
   NutrientTarget,
   WeightBasis,
   FoodCategory,
@@ -263,4 +268,30 @@ export type NutrientTargets = {
   ruleset: { key: string; version: number; status: "draft" | "approved"; approvedBy: string | null };
   engineVersion: number;
   calculatedAt: string;
+};
+
+/** Meal plans (CLAUDE.md §10–13). */
+export type MealPlanStatus = "generating" | "generation_failed" | "awaiting_review" | "approved" | "rejected";
+export type MealPlanSummary = {
+  id: string;
+  status: MealPlanStatus;
+  outcome: MealPlanOutcome | null;
+  errorCode: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+  review: { decision: "approved" | "rejected"; note: string | null; reviewedAt: string } | null;
+};
+export type MealPlanItem = {
+  ref: string;
+  names: { az: string; ru: string; en: string };
+  amount: number;
+  unit: "serving" | "g";
+  values: PlanValues;
+};
+export type MealPlanDay = { day: number; meals: Array<{ mealType: MealType; note: string; items: MealPlanItem[] }> };
+export type MealPlanDetail = MealPlanSummary & { days: MealPlanDay[] | null; totals: DayTotals[] | null; targets: NutrientTarget[] };
+export type MealPlanDoctorDetail = MealPlanDetail & {
+  findings: PlanFinding[] | null;
+  versions: { model: string | null; prompt: string; schema: number; validationRuleset: number; targetsRuleset: number; targetsEngine: number };
+  attempts: number;
 };

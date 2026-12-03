@@ -5,6 +5,7 @@ import type { NutrientTargets, RecipeView } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
+import { PatientMealPlanCard } from '../../src/components/PatientMealPlanCard';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
@@ -49,6 +50,7 @@ export default function MealsScreen() {
   return (
     <Screen>
       {error && <ErrorBanner message={error} />}
+      <PatientMealPlanCard patientId={patientId} canGenerate={targets?.status === 'ready'} />
       {targets && <NutrientTargetsCard data={targets} />}
       <AppText variant="heading">Milli yeməklər</AppText>
       {!recipes && !error && <ActivityIndicator color={colors.primary} />}

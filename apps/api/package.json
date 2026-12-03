@@ -32,6 +32,7 @@
     "verify-foods": "nest build && node dist/cli/verify-foods.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@clinic/domain": "workspace:*",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",

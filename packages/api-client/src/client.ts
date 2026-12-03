@@ -7,6 +7,7 @@ import type {
   CreateUrineOutputInput,
   FluidPrescriptionInput,
   NutrientPrescriptionInput,
+  MealPlanReviewInput,
   DoctorProfileInput,
   RegisterDoctorInput,
   RegisterPatientInput,
@@ -31,6 +32,9 @@ import type {
   Food,
   FluidTarget,
   IdwgMonitor,
+  MealPlanDetail,
+  MealPlanDoctorDetail,
+  MealPlanSummary,
   NutrientTargets,
   IncomingLinkRequest,
   LinkRequest,
@@ -303,6 +307,18 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         return request<Food[]>(`/foods${qs ? `?${qs}` : ""}`, init);
       },
       get: (id: string, init?: RequestInit) => request<Food>(`/foods/${id}`, init),
+    },
+    mealPlans: {
+      /** Starts generation; poll `list` until the status changes. */
+      generate: (patientId: string) => request<MealPlanSummary>(`/patients/${patientId}/meal-plans`, post({})),
+      list: (patientId: string, init?: RequestInit) => request<MealPlanSummary[]>(`/patients/${patientId}/meal-plans`, init),
+      /** Newest doctor-approved plan, or null. */
+      current: (patientId: string, init?: RequestInit) => request<{ plan: MealPlanDetail | null }>(`/patients/${patientId}/meal-plans/current`, init),
+      /** Doctor: full detail with findings and versions. */
+      getForDoctor: (patientId: string, planId: string, init?: RequestInit) =>
+        request<MealPlanDoctorDetail>(`/patients/${patientId}/meal-plans/${planId}`, init),
+      review: (patientId: string, planId: string, input: MealPlanReviewInput) =>
+        request<MealPlanDoctorDetail>(`/patients/${patientId}/meal-plans/${planId}/review`, post(input)),
     },
     recipes: {
       list: (init?: RequestInit) => request<RecipeView[]>("/recipes", init),

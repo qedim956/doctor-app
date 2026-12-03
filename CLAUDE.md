@@ -493,6 +493,7 @@ pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approv
 pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
 pnpm --filter @clinic/api import-foods -- content/foods/foods.v1.json   # USDA foods (idempotent)
 pnpm --filter @clinic/api import-recipes -- content/recipes/recipes.v2.json   # after import-foods
+pnpm --filter @clinic/api verify-foods -- --by "Dr. Name" --all   # clinician verification of foods
 ```
 
 ### Completion report (every task)
@@ -520,7 +521,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 | — | Sodium: < 2 g/day (KDIGO 2024), decided 2026-12-02. K/P restriction logic; stone rules by composition and 24-h urine | rules engine |
 | — | Fluid conflict resolution, **decided 2026-12-02:** doctor's individual prescription first; never average/add; two minimums → higher, two maximums → lower (same parameter); minimum vs maximum → conflict, no number until the doctor prescribes. Other nutrients: open | `packages/domain/src/rules/fluid.ts` |
 | — | Food database: **decided 2026-12-03** — source USDA FoodData Central SR Legacy (2018-04) for raw ingredients (`content/foods/foods.v1.json`, built by `content/foods/tools/build_from_sr_legacy.py`); ingredient choice and AZ/RU names by Claude, every food `pending` until the clinical owner verifies; recipes drafted by Claude, approved by the owner | `apps/api/src/modules/foods` |
-| — | Which menu types need doctor approval before patient display | meal plans |
+| — | Menu approval and tolerance. **Decided 2026-12-03 by Dr. Leyla Elmarlı Babayeva:** every plan is approved by the doctor before the patient sees it; daily totals within ±10 % of a target range, max-only limits never exceeded; plans composed by the LLM (Claude API) from verified foods / approved recipes | `apps/api/content/rules/meal-validation.v1.json` |
 | — | Legal and regulatory assessment | launch |
 
 ## 26. Implementation status vs this spec

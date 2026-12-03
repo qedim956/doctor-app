@@ -60,6 +60,11 @@ export class FoodsService {
     return this.repo.setVerification(keys, 'verified', by.trim(), now);
   }
 
+  /** Every verified food (meal-plan catalog). */
+  async listVerified() {
+    return (await this.repo.search({ limit: 100_000 })).filter((f) => f.verificationStatus === 'verified');
+  }
+
   findByIds(ids: string[]) {
     return this.repo.findByIds([...new Set(ids)]);
   }

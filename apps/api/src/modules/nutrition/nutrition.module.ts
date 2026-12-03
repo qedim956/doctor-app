@@ -34,5 +34,6 @@ import {
     { provide: NUTRITION_CONFIG, useFactory: () => readNutritionConfig(process.env) },
     { provide: FLUID_PRESCRIPTION_REPOSITORY, useClass: DrizzleFluidPrescriptionRepository },
   ],
+  exports: [NutrientTargetsService],
 })
 export class NutritionModule {}
