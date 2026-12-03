@@ -1,5 +1,7 @@
 import type {
   Answers,
+  DiaryProgress,
+  FoodLogSource,
   DayTotals,
   MealPlanOutcome,
   MealType,
@@ -295,3 +297,20 @@ export type MealPlanDoctorDetail = MealPlanDetail & {
   versions: { model: string | null; prompt: string; schema: number; validationRuleset: number; targetsRuleset: number; targetsEngine: number };
   attempts: number;
 };
+
+/** Food diary (CLAUDE.md §12). */
+export type FoodLogEntry = {
+  id: string;
+  eatenAt: string;
+  mealType: MealType;
+  ref: string;
+  names: { az: string; ru: string; en: string };
+  amount: number;
+  unit: "serving" | "g";
+  values: PlanValues;
+  source: FoodLogSource;
+  planId: string | null;
+};
+export type FoodLogDay = { date: string; entries: FoodLogEntry[]; totals: PlanValues; targetsStatus: string; progress: DiaryProgress[] };
+export type FoodLogRecent = Pick<FoodLogEntry, "ref" | "names" | "amount" | "unit" | "mealType">;
+export type FoodCatalogHit = { ref: string; kind: "recipe" | "food"; names: { az: string; ru: string; en: string }; category: string; per: "serving" | "100g"; values: PlanValues };

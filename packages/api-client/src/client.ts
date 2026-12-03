@@ -8,6 +8,7 @@ import type {
   FluidPrescriptionInput,
   NutrientPrescriptionInput,
   MealPlanReviewInput,
+  CreateFoodLogInput,
   DoctorProfileInput,
   RegisterDoctorInput,
   RegisterPatientInput,
@@ -32,6 +33,10 @@ import type {
   Food,
   FluidTarget,
   IdwgMonitor,
+  FoodCatalogHit,
+  FoodLogDay,
+  FoodLogEntry,
+  FoodLogRecent,
   MealPlanDetail,
   MealPlanDoctorDetail,
   MealPlanSummary,
@@ -307,6 +312,17 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         return request<Food[]>(`/foods${qs ? `?${qs}` : ""}`, init);
       },
       get: (id: string, init?: RequestInit) => request<Food>(`/foods/${id}`, init),
+    },
+    foodLogs: {
+      add: (patientId: string, input: CreateFoodLogInput) => request<FoodLogEntry>(`/patients/${patientId}/food-logs`, post(input)),
+      /** Undo: the entry stops counting. */
+      void: (patientId: string, entryId: string) => request<void>(`/patients/${patientId}/food-logs/${entryId}/void`, post({})),
+      /** date = YYYY-MM-DD (local day); default today. */
+      day: (patientId: string, date?: string, init?: RequestInit) =>
+        request<FoodLogDay>(`/patients/${patientId}/food-logs/day${date ? `?date=${date}` : ""}`, init),
+      recent: (patientId: string, init?: RequestInit) => request<FoodLogRecent[]>(`/patients/${patientId}/food-logs/recent`, init),
+      search: (patientId: string, text: string, init?: RequestInit) =>
+        request<FoodCatalogHit[]>(`/patients/${patientId}/food-logs/catalog?text=${encodeURIComponent(text)}`, init),
     },
     mealPlans: {
       /** Starts generation; poll `list` until the status changes. */

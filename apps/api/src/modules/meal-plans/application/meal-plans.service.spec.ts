@@ -22,6 +22,7 @@ import { InMemoryRecipeRepository } from '../../recipes/infrastructure/recipe.re
 import { AiProviderError, type MealPlanProvider, type ProviderResult } from '../domain/meal-plan.js';
 import { loadMealPlanPrompt, loadMealValidationRuleset } from '../infrastructure/meal-plan-content.loader.js';
 import { InMemoryMealPlanRepository } from '../infrastructure/meal-plan.repositories.js';
+import { FoodCatalogService } from './food-catalog.service.js';
 import { MealPlansService } from './meal-plans.service.js';
 
 const NOW = new Date('2026-12-03T10:00:00.000Z');
@@ -100,7 +101,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
   );
   const provider = new FakeProvider(answers);
   const repo = new InMemoryMealPlanRepository();
-  const service = new MealPlansService(repo, provider, loadMealValidationRuleset(), loadMealPlanPrompt(), targets, recipes, foods, questionnaires, patients);
+  const service = new MealPlansService(repo, provider, loadMealValidationRuleset(), loadMealPlanPrompt(), targets, new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), questionnaires, patients);
   const generate = async () => {
     const started = await service.generate(patient.id, USER, NOW);
     await service.settled(started.id);

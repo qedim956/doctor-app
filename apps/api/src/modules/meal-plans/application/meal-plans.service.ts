@@ -5,21 +5,18 @@ import {
   aiMealPlanSchema,
   type Answer,
   type CatalogEntry,
-  isAnimalCategory,
   MEAL_PLAN_SCHEMA_VERSION,
   type MealValidationRuleset,
-  PLAN_NUTRIENTS,
   type PlanFinding,
   planGenerationBlock,
+  PLAN_VALUE_KEYS,
   type PlanValues,
   validateMealPlan,
 } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
-import { FoodsService } from '../../foods/application/foods.service.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { QuestionnairesService } from '../../questionnaires/application/questionnaires.service.js';
-import { RecipesService } from '../../recipes/application/recipes.service.js';
 import {
   AiProviderError,
   MEAL_PLAN_PROVIDER,
@@ -32,8 +29,9 @@ import {
   type StoredMealPlan,
   type TargetsSnapshot,
 } from '../domain/meal-plan.js';
+import { FoodCatalogService, MEAL_VALIDATION_RULESET } from './food-catalog.service.js';
 
-export const MEAL_VALIDATION_RULESET = Symbol('MEAL_VALIDATION_RULESET');
+export { MEAL_VALIDATION_RULESET };
 export const MEAL_PLAN_PROMPT = Symbol('MEAL_PLAN_PROMPT');
 export type MealPlanPrompt = { version: string; text: string };
 
@@ -65,8 +63,7 @@ export class MealPlansService {
     @Inject(MEAL_VALIDATION_RULESET) private readonly ruleset: MealValidationRuleset,
     @Inject(MEAL_PLAN_PROMPT) private readonly prompt: MealPlanPrompt,
     private readonly targetsService: NutrientTargetsService,
-    private readonly recipes: RecipesService,
-    private readonly foods: FoodsService,
+    private readonly catalog: FoodCatalogService,
     private readonly questionnaires: QuestionnairesService,
     private readonly patients: PatientsService,
   ) {}
@@ -134,7 +131,7 @@ export class MealPlansService {
   }
 
   private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null) {
-    const catalog = await this.catalog();
+    const catalog = await this.catalog.build();
     const usable = [...catalog.values()].filter((e) => e.usable);
     const targets = plan.targets.targets;
     const context = {
@@ -211,43 +208,6 @@ export class MealPlansService {
     });
   }
 
-  /** Approved recipes and verified foods, values recalculated from the database. */
-  private async catalog(): Promise<Map<string, CatalogEntry>> {
-    const [recipes, foods] = await Promise.all([this.recipes.list(), this.foods.listVerified()]);
-    const foodByKey = new Map(foods.map((f) => [f.key, f]));
-    const map = new Map<string, CatalogEntry>();
-    for (const f of foods) {
-      const values = emptyValues();
-      for (const k of PLAN_NUTRIENTS) values[k] = f.per100g[k] ?? null;
-      const protein = f.per100g.protein_g;
-      values.animal_protein_g = isAnimalCategory(this.ruleset, f.category) ? (protein ?? null) : 0;
-      map.set(`food:${f.key}`, { ref: `food:${f.key}`, kind: 'food', usable: true, names: f.names, category: f.category, values });
-    }
-    for (const r of recipes) {
-      const values = emptyValues();
-      for (const k of PLAN_NUTRIENTS) values[k] = r.nutrition.perServing[k];
-      let animal: number | null = 0;
-      for (const i of r.ingredients) {
-        const f = i.foodKey ? foodByKey.get(i.foodKey) : undefined;
-        if (!f) {
-          animal = null; // ingredient not verified → unknown, and the recipe is unusable
-          break;
-        }
-        if (!isAnimalCategory(this.ruleset, f.category)) continue;
-        const p = f.per100g.protein_g;
-        if (p === undefined || animal === null) {
-          animal = null;
-          break;
-        }
-        animal += (p * i.grams) / 100;
-      }
-      values.animal_protein_g = animal === null ? null : round1(animal / r.servings);
-      const usable = r.status === 'approved' && r.ingredients.every((i) => i.verificationStatus === 'verified');
-      map.set(`recipe:${r.key}`, { ref: `recipe:${r.key}`, kind: 'recipe', usable, names: r.names, category: r.category, values });
-    }
-    return map;
-  }
-
   private resolve(plan: AiMealPlan, catalog: Map<string, CatalogEntry>): ResolvedDay[] {
     return [...plan.days]
       .sort((a, b) => a.day - b.day)
@@ -260,7 +220,7 @@ export class MealPlansService {
             const e = catalog.get(i.ref);
             const f = i.unit === 'serving' ? i.amount : i.amount / 100;
             const values = emptyValues();
-            if (e) for (const k of Object.keys(values) as Array<keyof PlanValues>) {
+            if (e) for (const k of PLAN_VALUE_KEYS) {
               const v = e.values[k];
               values[k] = v === null ? null : round1(v * f);
             }

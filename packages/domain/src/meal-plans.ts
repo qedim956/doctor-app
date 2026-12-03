@@ -12,15 +12,17 @@ export type MealType = (typeof MEAL_TYPES)[number];
 /** Technical sanity bounds on a single item (reject malformed output), not clinical portions. */
 export const PORTION_BOUNDS = { servings: { min: 0.25, max: 3 }, grams: { min: 5, max: 600 } } as const;
 
-const ref = z.string().regex(/^(recipe|food):[a-z][a-z0-9_]*$/);
-const itemSchema = z
-  .strictObject({ ref, amount: z.number().positive(), unit: z.enum(['serving', 'g']) })
-  .superRefine((i, ctx) => {
-    const isRecipe = i.ref.startsWith('recipe:');
-    if (isRecipe !== (i.unit === 'serving')) ctx.addIssue({ code: 'custom', message: 'recipe → serving, food → g' });
-    const b = i.unit === 'serving' ? PORTION_BOUNDS.servings : PORTION_BOUNDS.grams;
-    if (i.amount < b.min || i.amount > b.max) ctx.addIssue({ code: 'custom', message: `amount out of ${b.min}–${b.max}` });
-  });
+export const catalogRefSchema = z.string().regex(/^(recipe|food):[a-z][a-z0-9_]*$/);
+const ref = catalogRefSchema;
+
+/** Recipe in servings, food in grams, within the technical bounds. Shared by plans and the diary. */
+export function checkPortion(i: { ref: string; amount: number; unit: 'serving' | 'g' }, ctx: z.RefinementCtx) {
+  const isRecipe = i.ref.startsWith('recipe:');
+  if (isRecipe !== (i.unit === 'serving')) ctx.addIssue({ code: 'custom', path: ['unit'], message: 'Resept porsiya ilə, qida qramla' });
+  const b = i.unit === 'serving' ? PORTION_BOUNDS.servings : PORTION_BOUNDS.grams;
+  if (i.amount < b.min || i.amount > b.max) ctx.addIssue({ code: 'custom', path: ['amount'], message: `Miqdar ${b.min}–${b.max} arasında olmalıdır` });
+}
+const itemSchema = z.strictObject({ ref, amount: z.number().positive(), unit: z.enum(['serving', 'g']) }).superRefine(checkPortion);
 
 /** Schema of the LLM output (CLAUDE.md §10). Version it with MEAL_PLAN_SCHEMA_VERSION. */
 export const aiMealPlanSchema = z.strictObject({
@@ -166,7 +168,9 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const emptyValues = (): PlanValues => ({
   energy_kcal: 0, protein_g: 0, carbohydrate_g: 0, fat_g: 0, sodium_mg: 0, potassium_mg: 0, phosphorus_mg: 0, calcium_mg: 0, animal_protein_g: 0,
 });
-const PLAN_KEYS: PlanNutrient[] = [...PLAN_NUTRIENTS, 'animal_protein_g'];
+/** Every key of PlanValues. */
+export const PLAN_VALUE_KEYS: readonly PlanNutrient[] = [...PLAN_NUTRIENTS, 'animal_protein_g'];
+const PLAN_KEYS = PLAN_VALUE_KEYS;
 
 /** Multiplier of an item against its catalog values. */
 const factor = (unit: 'serving' | 'g', amount: number) => (unit === 'serving' ? amount : amount / 100);
