@@ -21,3 +21,4 @@ export * from "./rules/fluid-reminders.js";
 export * from "./rules/fluid-prescription.schema.js";
 export * from "./dialysis.js";
 export * from "./foods.js";
+export * from "./recipes.js";
