@@ -48,6 +48,15 @@ export class DrizzleFoodRepository implements FoodRepository {
     return (await this.load(eq(foodItemsTable.id, id)))[0] ?? null;
   }
 
+  async setVerification(keys: string[], status: 'verified' | 'rejected', by: string, now: Date) {
+    const rows = await this.db
+      .update(foodItemsTable)
+      .set({ verificationStatus: status, verifiedBy: by, verifiedAt: now })
+      .where(keys.length ? inArray(foodItemsTable.key, keys) : undefined)
+      .returning({ id: foodItemsTable.id });
+    return rows.length;
+  }
+
   async findByIds(ids: string[]) {
     return ids.length ? this.load(inArray(foodItemsTable.id, ids)) : [];
   }
@@ -108,6 +117,17 @@ export class InMemoryFoodRepository implements FoodRepository {
   }
   async findById(id: string) {
     return this.rows.find((r) => r.id === id) ?? null;
+  }
+  async setVerification(keys: string[], status: 'verified' | 'rejected', by: string, now: Date) {
+    let n = 0;
+    for (const r of this.rows) {
+      if (keys.length && !keys.includes(r.key)) continue;
+      r.verificationStatus = status;
+      r.verifiedBy = by;
+      r.verifiedAt = now;
+      n++;
+    }
+    return n;
   }
   async findByIds(ids: string[]) {
     return this.rows.filter((r) => ids.includes(r.id));

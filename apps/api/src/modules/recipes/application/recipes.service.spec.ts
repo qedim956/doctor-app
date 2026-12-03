@@ -8,7 +8,7 @@ import { RecipesService } from './recipes.service.js';
 const NOW = new Date('2026-12-03T10:00:00.000Z');
 const read = (p: string): unknown => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const foodsFile = read('../../../../content/foods/foods.v1.json');
-const recipesFile = read('../../../../content/recipes/recipes.v1.json');
+const recipesFile = read('../../../../content/recipes/recipes.v2.json');
 
 async function setup(withFoods = true) {
   const foods = new FoodsService(new InMemoryFoodRepository());
@@ -17,7 +17,7 @@ async function setup(withFoods = true) {
 }
 
 describe('RecipesService (CLAUDE.md §9)', () => {
-  it('imports the draft recipes once; re-import adds nothing', async () => {
+  it('imports the recipes once; re-import adds nothing', async () => {
     const service = await setup();
     const first = await service.import(recipesFile, NOW);
     expect(first).toMatchObject({ total: 14, inserted: 14 });
@@ -34,7 +34,7 @@ describe('RecipesService (CLAUDE.md §9)', () => {
     await service.import(recipesFile, NOW);
     const list = await service.list();
     const plov = list.find((r) => r.key === 'plov_lamb');
-    expect(plov).toMatchObject({ status: 'draft', servings: 6, disclosure: { saltIncluded: false, cookingLossApplied: false } });
+    expect(plov).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', servings: 6, disclosure: { saltIncluded: false, cookingLossApplied: false } });
     expect(plov?.nutrition.missingFoods).toEqual([]);
     expect(plov?.nutrition.perServing.potassium_mg).toBeCloseTo(806.9, 1);
     expect(plov?.ingredients[0]).toMatchObject({ foodKey: 'rice_white_raw', grams: 500, verificationStatus: 'pending' });

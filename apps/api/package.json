@@ -28,7 +28,8 @@
     "publish-questionnaire": "nest build && node dist/cli/publish-questionnaire.js",
     "approve-doctor": "nest build && node dist/cli/approve-doctor.js",
     "import-foods": "nest build && node dist/cli/import-foods.js",
-    "import-recipes": "nest build && node dist/cli/import-recipes.js"
+    "import-recipes": "nest build && node dist/cli/import-recipes.js",
+    "verify-foods": "nest build && node dist/cli/verify-foods.js"
   },
   "dependencies": {
     "@clinic/domain": "workspace:*",

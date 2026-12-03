@@ -46,4 +46,15 @@ describe('FoodsService (CLAUDE.md §9)', () => {
     await expect(service.import({ source: 'x', sourceVersion: '1', foods: [{ key: 'X' }] }, NOW)).rejects.toThrow(DomainError);
     await expect(service.get('00000000-0000-4000-8000-000000000000')).rejects.toThrow(NotFoundError);
   });
+
+  it('a clinician verifies foods (all or by key); the name is required', async () => {
+    const repo = new InMemoryFoodRepository();
+    const service = new FoodsService(repo);
+    await service.import(file, NOW);
+    expect(await service.verify(['tomato_raw'], 'Dr. Test', NOW)).toBe(1);
+    expect(repo.rows.find((f) => f.key === 'tomato_raw')).toMatchObject({ verificationStatus: 'verified', verifiedBy: 'Dr. Test' });
+    expect(repo.rows.find((f) => f.key === 'potato_raw')?.verificationStatus).toBe('pending');
+    expect(await service.verify([], 'Dr. Test', NOW)).toBe(repo.rows.length);
+    await expect(service.verify([], ' ', NOW)).rejects.toThrow(DomainError);
+  });
 });

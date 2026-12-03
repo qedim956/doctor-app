@@ -6,6 +6,7 @@ import type {
   CreateLinkRequestInput,
   CreateUrineOutputInput,
   FluidPrescriptionInput,
+  NutrientPrescriptionInput,
   DoctorProfileInput,
   RegisterDoctorInput,
   RegisterPatientInput,
@@ -30,6 +31,7 @@ import type {
   Food,
   FluidTarget,
   IdwgMonitor,
+  NutrientTargets,
   IncomingLinkRequest,
   LinkRequest,
   FluidIntake,
@@ -271,6 +273,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Doctor only: individual daily fluid prescription (overrides every calculated value). */
       prescribe: (patientId: string, input: FluidPrescriptionInput) =>
         request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, post(input)),
+      /** Daily nutrient targets with sources. */
+      targets: (patientId: string, init?: RequestInit) =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/targets`, init),
+      /** Doctor only: daily potassium / phosphorus limit. */
+      prescribeNutrient: (patientId: string, input: NutrientPrescriptionInput) =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/nutrient-prescription`, post(input)),
+      clearNutrient: (patientId: string, nutrient: "potassium" | "phosphorus") =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/nutrient-prescription/${nutrient}`, { method: "DELETE" }),
       clearPrescription: (patientId: string) =>
         request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, { method: "DELETE" }),
     },

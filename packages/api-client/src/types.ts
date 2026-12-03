@@ -1,5 +1,7 @@
 import type {
   Answers,
+  NutrientTarget,
+  WeightBasis,
   FoodCategory,
   FoodNutrient,
   FoodVerificationStatus,
@@ -251,4 +253,14 @@ export type RecipeView = {
   }>;
   nutrition: RecipeNutrition;
   disclosure: { saltIncluded: boolean; cookingLossApplied: boolean };
+};
+
+/** GET /patients/:id/nutrition/targets */
+export type NutrientTargets = {
+  status: string;
+  weight: WeightBasis | null;
+  targets: NutrientTarget[];
+  ruleset: { key: string; version: number; status: "draft" | "approved"; approvedBy: string | null };
+  engineVersion: number;
+  calculatedAt: string;
 };

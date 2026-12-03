@@ -4,13 +4,13 @@ import { computeRecipeNutrition, foodImportFileSchema, recipeFileSchema } from '
 // The draft recipes must stay consistent with the food database they are built from.
 
 const read = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const recipes = recipeFileSchema.parse(read('./recipes.v1.json'));
+const recipes = recipeFileSchema.parse(read('./recipes.v2.json'));
 const foods = foodImportFileSchema.parse(read('../foods/foods.v1.json'));
 const per100g = Object.fromEntries(foods.foods.map((f) => [f.key, f.per100g]));
 
-describe('recipes v1 (draft)', () => {
-  it('is a valid file and still a draft until the clinical owner approves it', () => {
-    expect(recipes.status).toBe('draft');
+describe('recipes v2 (approved)', () => {
+  it('is approved by the clinical owner (2026-12-03)', () => {
+    expect(recipes).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-03' });
     expect(new Set(recipes.recipes.map((r) => r.key)).size).toBe(recipes.recipes.length);
   });
 

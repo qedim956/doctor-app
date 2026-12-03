@@ -1,3 +1,4 @@
+import { LAB_FRESHNESS_MONTHS } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 import { LabResult } from './lab-result.js';
 
@@ -30,7 +31,7 @@ describe('LabResult.create: takenAt (CLAUDE.md §6: old labs are flagged, not re
 });
 
 describe('LabResult.toView: freshness is derived at read time', () => {
-  const WINDOWS = { creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
+  const WINDOWS = { ...LAB_FRESHNESS_MONTHS, creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
 
   it('uses the approved 3-month window by default (K3)', () => {
     expect(create('2026-08-30').toView(NOW).freshness).toBe('fresh');
@@ -38,7 +39,7 @@ describe('LabResult.toView: freshness is derived at read time', () => {
   });
 
   it('is unknown for a type without a window', () => {
-    const noWindow = { creatinine: null, potassium: 3, phosphorus: 3, albumin: 3 };
+    const noWindow = { ...LAB_FRESHNESS_MONTHS, creatinine: null };
     expect(create('2025-01-10').toView(NOW, noWindow).freshness).toBe('unknown');
   });
 

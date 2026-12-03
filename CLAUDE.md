@@ -492,7 +492,7 @@ pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
 pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
 pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
 pnpm --filter @clinic/api import-foods -- content/foods/foods.v1.json   # USDA foods (idempotent)
-pnpm --filter @clinic/api import-recipes -- content/recipes/recipes.v1.json   # after import-foods
+pnpm --filter @clinic/api import-recipes -- content/recipes/recipes.v2.json   # after import-foods
 ```
 
 ### Completion report (every task)
@@ -515,7 +515,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 | K16 | Triggers for `requires_clinician_review` | questionnaire, rules engine |
 | K11 | Main guideline list for each module (e.g. KDIGO, ADA) the rules and questions are based on | rules engine, intake `source` |
 | — | Guideline sources and versions per pathway | rules engine |
-| — | Energy and protein methods per subgroup; diabetes carbohydrate distribution | nutrition engine |
+| — | Energy, protein, K/P, calcium, carbs, weight basis. **Approved provisionally 2026-12-03 by Dr. Leyla Elmarlı Babayeva** (accepted Claude's suggestions): protein CKD/DKD 0.8 g/kg (KDIGO), HD 1.0–1.2 (KDOQI), stones animal protein 0.8–1.0 + calcium 1000–1200 mg (EAU), energy CKD 25/30/35 kcal/kg by activity (KDOQI range), K/P: high lab → doctor's limit, weight: HD dry weight, else actual or weight at BMI 25 if BMI ≥ 25. Open: transplant protein, HD energy | `apps/api/content/rules/nutrients.v1.json` |
 | — | HD fluid and IDWG. **Decided and approved 2026-12-02 by Dr. Leyla Elmarlı Babayeva (fluid.v2 status approved):** allowance = fresh 24-h residual urine + 500 mL (starting estimate, doctor can override); IDWG alert ≥ 4 % of dry weight (KSN 2021). Urine freshness 3 months (confirmed). Stones: urine target 2.0–2.5 L/day (EAU 2026) | `apps/api/content/rules/fluid.v2.json` |
 | — | Sodium: < 2 g/day (KDIGO 2024), decided 2026-12-02. K/P restriction logic; stone rules by composition and 24-h urine | rules engine |
 | — | Fluid conflict resolution, **decided 2026-12-02:** doctor's individual prescription first; never average/add; two minimums → higher, two maximums → lower (same parameter); minimum vs maximum → conflict, no number until the doctor prescribes. Other nutrients: open | `packages/domain/src/rules/fluid.ts` |

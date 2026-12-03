@@ -7,6 +7,7 @@ import {
   type ClinicalNote,
   type FluidTarget,
   type IdwgMonitor,
+  type NutrientTargets,
   type FluidsToday,
   type LabResult,
   type Patient,
@@ -22,6 +23,7 @@ import { useTheme } from '../../src/theme/useTheme';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
 import { IdwgList } from '../../src/components/IdwgList';
+import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 
 type Data = {
   patient: Patient;
@@ -30,6 +32,7 @@ type Data = {
   fluids: FluidsToday;
   fluidTarget: FluidTarget;
   idwg: IdwgMonitor;
+  targets: NutrientTargets;
   notes: ClinicalNote[];
 };
 
@@ -50,7 +53,7 @@ export default function PatientDetailScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [patient, intake, labs, fluids, notes, fluidTarget, idwg] = await Promise.all([
+      const [patient, intake, labs, fluids, notes, fluidTarget, idwg, targets] = await Promise.all([
         api.patients.get(id),
         api.questionnaires.get(id, INTAKE_KEY).catch((e: unknown) => {
           if (e instanceof ApiError && e.status === 404) return null; // no questionnaire served
@@ -61,8 +64,9 @@ export default function PatientDetailScreen() {
         api.notes.list(id),
         api.nutrition.fluidTarget(id),
         api.nutrition.idwg(id),
+        api.nutrition.targets(id),
       ]);
-      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg });
+      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg, targets });
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -114,7 +118,7 @@ export default function PatientDetailScreen() {
     );
   }
 
-  const { patient, intake, labs, fluids, notes, fluidTarget, idwg } = data;
+  const { patient, intake, labs, fluids, notes, fluidTarget, idwg, targets } = data;
   // Main indicator (owner 2026-12-03): computed from the questionnaire's height and weight.
   const bmi = intake ? derivedBmi(intake.answers) : undefined;
   const profileTitles = intake
@@ -209,6 +213,10 @@ export default function PatientDetailScreen() {
           )}
         </Card>
       ))}
+
+      {/* Nutrient targets */}
+      <AppText variant="heading">Qida hədəfləri</AppText>
+      <NutrientTargetsCard data={targets} doctor={{ patientId: id }} onChanged={load} />
 
       {/* Fluids */}
       <AppText variant="heading">Maye (bu gün)</AppText>

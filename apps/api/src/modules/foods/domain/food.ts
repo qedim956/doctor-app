@@ -27,6 +27,8 @@ export interface FoodRepository {
    */
   insertMissing(foods: Food[]): Promise<number>;
   findById(id: string): Promise<Food | null>;
+  /** Clinician verification (CLAUDE.md §9). `keys` empty = every food. Returns how many changed. */
+  setVerification(keys: string[], status: 'verified' | 'rejected', by: string, now: Date): Promise<number>;
   findByIds(ids: string[]): Promise<Food[]>;
   /** By readable key (any source version; newest first). */
   findByKeys(keys: string[]): Promise<Food[]>;

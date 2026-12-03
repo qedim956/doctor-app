@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import type { RecipeView } from '@clinic/api-client';
+import type { NutrientTargets, RecipeView } from '@clinic/api-client';
 import { api } from '../../src/lib/api';
+import { usePatientId } from '../../src/lib/auth/AuthProvider';
+import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
@@ -22,17 +24,21 @@ const fmt = (v: number | null, unit: string) => (v === null ? 'bilinmir' : `${Ma
 /** Azerbaijani dishes with nutrition per serving (from the verified-source food database). */
 export default function MealsScreen() {
   const { colors } = useTheme();
+  const patientId = usePatientId();
   const [recipes, setRecipes] = useState<RecipeView[] | null>(null);
+  const [targets, setTargets] = useState<NutrientTargets | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setRecipes(await api.recipes.list());
+      const [r, t] = await Promise.all([api.recipes.list(), api.nutrition.targets(patientId)]);
+      setRecipes(r);
+      setTargets(t);
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
     }
-  }, []);
+  }, [patientId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -43,6 +49,8 @@ export default function MealsScreen() {
   return (
     <Screen>
       {error && <ErrorBanner message={error} />}
+      {targets && <NutrientTargetsCard data={targets} />}
+      <AppText variant="heading">Milli yeməklər</AppText>
       {!recipes && !error && <ActivityIndicator color={colors.primary} />}
       {recipes?.some((r) => r.status === 'draft') && (
         <NoticeBanner message="Reseptlər hələ həkim tərəfindən yoxlanılmayıb. Dəyərlər məlumat üçündür; fərdi menyunuz ayrıca hazırlanacaq." />

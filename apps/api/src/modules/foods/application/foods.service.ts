@@ -54,6 +54,12 @@ export class FoodsService {
     });
   }
 
+  /** Clinician verification of food records (CLI). `keys` empty = every food. */
+  async verify(keys: string[], by: string, now: Date) {
+    if (by.trim().length < 2) throw new DomainError('Təsdiq edənin adı lazımdır');
+    return this.repo.setVerification(keys, 'verified', by.trim(), now);
+  }
+
   findByIds(ids: string[]) {
     return this.repo.findByIds([...new Set(ids)]);
   }

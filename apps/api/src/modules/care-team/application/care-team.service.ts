@@ -27,7 +27,11 @@ export class CareTeamService {
   // ---------- doctor profile ----------
 
   /** Create or edit the doctor's profile. Editing never changes the approval status. */
-  async setProfile(doctorUserId: string, input: DoctorProfileData, now: Date) {
+  async setProfile(
+    doctorUserId: string,
+    input: Omit<DoctorProfileData, 'workplaces'> & { workplaces: Array<{ clinicName: string; receptionHours?: string }> },
+    now: Date,
+  ) {
     const existing = await this.profiles.find(doctorUserId);
     await this.profiles.save({
       userId: doctorUserId,
