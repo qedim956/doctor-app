@@ -12,10 +12,11 @@ import { ClinicalNotesModule } from './modules/clinical-notes/clinical-notes.mod
 import { NutritionModule } from './modules/nutrition/nutrition.module.js';
 import { DialysisModule } from './modules/dialysis/dialysis.module.js';
 import { FoodsModule } from './modules/foods/foods.module.js';
+import { RecipesModule } from './modules/recipes/recipes.module.js';
 import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule],
+  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule],
   controllers: [AppController],
   providers: [AppService],
 })

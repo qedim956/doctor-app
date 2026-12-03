@@ -27,6 +27,7 @@ import type {
   DoctorProfile,
   DialysisSummary,
   DoctorSummary,
+  Food,
   FluidTarget,
   IdwgMonitor,
   IncomingLinkRequest,
@@ -38,6 +39,7 @@ import type {
   Patient,
   PatientAccount,
   QuestionnaireState,
+  RecipeView,
   Session,
 } from "./types.js";
 
@@ -280,6 +282,21 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<unknown>(`/patients/${patientId}/dialysis/sessions`, post(input)),
       addUrineOutput: (patientId: string, input: CreateUrineOutputInput) =>
         request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
+    },
+    foods: {
+      search: (query: { q?: string; category?: string; limit?: number } = {}, init?: RequestInit) => {
+        const params = new URLSearchParams();
+        if (query.q) params.set("q", query.q);
+        if (query.category) params.set("category", query.category);
+        if (query.limit) params.set("limit", String(query.limit));
+        const qs = params.toString();
+        return request<Food[]>(`/foods${qs ? `?${qs}` : ""}`, init);
+      },
+      get: (id: string, init?: RequestInit) => request<Food>(`/foods/${id}`, init),
+    },
+    recipes: {
+      list: (init?: RequestInit) => request<RecipeView[]>("/recipes", init),
+      get: (id: string, init?: RequestInit) => request<RecipeView>(`/recipes/${id}`, init),
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */

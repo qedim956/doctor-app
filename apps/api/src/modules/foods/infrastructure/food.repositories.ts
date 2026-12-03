@@ -48,6 +48,14 @@ export class DrizzleFoodRepository implements FoodRepository {
     return (await this.load(eq(foodItemsTable.id, id)))[0] ?? null;
   }
 
+  async findByIds(ids: string[]) {
+    return ids.length ? this.load(inArray(foodItemsTable.id, ids)) : [];
+  }
+
+  async findByKeys(keys: string[]) {
+    return keys.length ? this.load(inArray(foodItemsTable.key, keys)) : [];
+  }
+
   async search({ text, category, limit }: { text?: string; category?: FoodCategory; limit: number }) {
     const conditions: SQL[] = [];
     if (category) conditions.push(eq(foodItemsTable.category, category));
@@ -100,6 +108,12 @@ export class InMemoryFoodRepository implements FoodRepository {
   }
   async findById(id: string) {
     return this.rows.find((r) => r.id === id) ?? null;
+  }
+  async findByIds(ids: string[]) {
+    return this.rows.filter((r) => ids.includes(r.id));
+  }
+  async findByKeys(keys: string[]) {
+    return this.rows.filter((r) => keys.includes(r.key));
   }
   async search({ text, category, limit }: { text?: string; category?: FoodCategory; limit: number }) {
     const t = text?.toLocaleLowerCase();

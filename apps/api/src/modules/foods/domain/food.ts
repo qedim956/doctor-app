@@ -27,6 +27,9 @@ export interface FoodRepository {
    */
   insertMissing(foods: Food[]): Promise<number>;
   findById(id: string): Promise<Food | null>;
+  findByIds(ids: string[]): Promise<Food[]>;
+  /** By readable key (any source version; newest first). */
+  findByKeys(keys: string[]): Promise<Food[]>;
   /** Name match in any language (case-insensitive), optional category, ordered by name. */
   search(query: { text?: string; category?: FoodCategory; limit: number }): Promise<Food[]>;
 }

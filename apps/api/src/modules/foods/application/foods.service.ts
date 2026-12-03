@@ -54,6 +54,14 @@ export class FoodsService {
     });
   }
 
+  findByIds(ids: string[]) {
+    return this.repo.findByIds([...new Set(ids)]);
+  }
+
+  findByKeys(keys: string[]) {
+    return this.repo.findByKeys([...new Set(keys)]);
+  }
+
   async get(id: string) {
     const food = await this.repo.findById(id);
     if (!food) throw new NotFoundError('Qida tapılmadı');

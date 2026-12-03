@@ -1,5 +1,9 @@
 import type {
   Answers,
+  FoodCategory,
+  FoodNutrient,
+  FoodVerificationStatus,
+  RecipeNutrition,
   FluidResolution,
   FluidTargetKind,
   IdwgEntry,
@@ -206,4 +210,45 @@ export type IdwgMonitor = {
   ruleset: { key: string; version: number; status: "draft" | "approved" };
   currentDryWeightKg: number | null;
   entries: Array<IdwgEntry & { alert: boolean }>;
+};
+
+type Names = { az: string; ru: string; en: string };
+
+/** GET /foods, /foods/:id. Only reported nutrients are present (absent = unknown). */
+export type Food = {
+  id: string;
+  key: string;
+  source: string;
+  sourceVersion: string;
+  sourceFoodId: number;
+  sourceDescription: string;
+  category: FoodCategory;
+  state: "raw" | "cooked" | "dry" | "prepared";
+  verificationStatus: FoodVerificationStatus;
+  names: Names;
+  per100g: Partial<Record<FoodNutrient, number>>;
+};
+
+/** GET /recipes, /recipes/:id. Nutrition is recomputed from the food database. */
+export type RecipeView = {
+  id: string;
+  key: string;
+  version: number;
+  status: "draft" | "approved";
+  category: string;
+  servings: number;
+  waterMl: number | null;
+  preparation: string;
+  note: string | null;
+  names: Names;
+  ingredients: Array<{
+    position: number;
+    foodId: string;
+    grams: number;
+    foodKey: string | null;
+    names: Names | null;
+    verificationStatus: FoodVerificationStatus | null;
+  }>;
+  nutrition: RecipeNutrition;
+  disclosure: { saltIncluded: boolean; cookingLossApplied: boolean };
 };

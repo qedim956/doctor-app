@@ -36,6 +36,10 @@ export default function TabsLayout() {
         options={{ title: 'Analizlər', tabBarIcon: tabIcon('flask-outline', 'flask') }}
       />
       <Tabs.Screen
+        name="meals"
+        options={{ title: 'Yeməklər', tabBarIcon: tabIcon('restaurant-outline', 'restaurant') }}
+      />
+      <Tabs.Screen
         name="fluids"
         options={{ title: 'Maye', tabBarIcon: tabIcon('water-outline', 'water') }}
       />

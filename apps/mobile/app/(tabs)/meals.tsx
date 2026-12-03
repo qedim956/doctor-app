@@ -1,0 +1,75 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import type { RecipeView } from '@clinic/api-client';
+import { api } from '../../src/lib/api';
+import { errorMessage } from '../../src/lib/errors';
+import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
+import { useTheme } from '../../src/theme/useTheme';
+
+const CATEGORY: Record<string, string> = {
+  main: 'Əsas yemək',
+  soup: 'Şorba',
+  salad: 'Salat',
+  pastry: 'Xəmir yeməyi',
+  dessert: 'Desert',
+  side: 'Qarnir',
+  breakfast: 'Səhər yeməyi',
+};
+
+const fmt = (v: number | null, unit: string) => (v === null ? 'bilinmir' : `${Math.round(v)} ${unit}`);
+
+/** Azerbaijani dishes with nutrition per serving (from the verified-source food database). */
+export default function MealsScreen() {
+  const { colors } = useTheme();
+  const [recipes, setRecipes] = useState<RecipeView[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setRecipes(await api.recipes.list());
+      setError(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  return (
+    <Screen>
+      {error && <ErrorBanner message={error} />}
+      {!recipes && !error && <ActivityIndicator color={colors.primary} />}
+      {recipes?.some((r) => r.status === 'draft') && (
+        <NoticeBanner message="Reseptlər hələ həkim tərəfindən yoxlanılmayıb. Dəyərlər məlumat üçündür; fərdi menyunuz ayrıca hazırlanacaq." />
+      )}
+      {recipes?.length === 0 && <AppText variant="caption">Hələ resept yoxdur.</AppText>}
+      {recipes?.map((r) => {
+        const s = r.nutrition.perServing;
+        return (
+          <Pressable
+            key={r.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}
+            className="active:opacity-80"
+          >
+            <Card className="gap-2">
+              <View className="flex-row items-start justify-between gap-2">
+                <AppText className="flex-1 font-semibold">{r.names.az}</AppText>
+                <AppText variant="caption">{CATEGORY[r.category] ?? r.category}</AppText>
+              </View>
+              <AppText variant="caption">
+                1 porsiya: {fmt(s.energy_kcal, 'kkal')} · zülal {fmt(s.protein_g, 'q')} · kalium {fmt(s.potassium_mg, 'mq')} · fosfor{' '}
+                {fmt(s.phosphorus_mg, 'mq')} · natrium {fmt(s.sodium_mg, 'mq')}
+              </AppText>
+            </Card>
+          </Pressable>
+        );
+      })}
+    </Screen>
+  );
+}

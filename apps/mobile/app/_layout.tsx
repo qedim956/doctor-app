@@ -48,6 +48,7 @@ function RootNavigator() {
         <Stack.Screen name="questionnaire" options={{ headerShown: true, title: 'Anket' }} />
         <Stack.Screen name="doctors" options={{ headerShown: true, title: 'Həkimlər' }} />
         <Stack.Screen name="dialysis" options={{ headerShown: true, title: 'Dializ' }} />
+        <Stack.Screen name="recipe/[id]" options={{ headerShown: true, title: 'Resept' }} />
       </Stack.Protected>
       <Stack.Protected guard={isDoctor}>
         <Stack.Screen name="clinician" />

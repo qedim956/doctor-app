@@ -492,6 +492,7 @@ pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
 pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
 pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
 pnpm --filter @clinic/api import-foods -- content/foods/foods.v1.json   # USDA foods (idempotent)
+pnpm --filter @clinic/api import-recipes -- content/recipes/recipes.v1.json   # after import-foods
 ```
 
 ### Completion report (every task)
