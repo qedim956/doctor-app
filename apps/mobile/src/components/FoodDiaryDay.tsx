@@ -5,6 +5,7 @@ import type { FoodLogDay } from '@clinic/api-client';
 import { DEFAULT_TIME_ZONE, localDateOf } from '@clinic/domain';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
+import { type IconName, TargetBar } from './charts';
 import { AppText, Button, Card, ErrorBanner, NoticeBanner } from './ui';
 
 export const MEAL_LABEL: Record<string, string> = { breakfast: 'Səhər yeməyi', lunch: 'Nahar', dinner: 'Şam yeməyi', snack: 'Ara qəlyanaltı' };
@@ -19,6 +20,15 @@ const NUTRIENT: Record<string, string> = {
 };
 const UNIT: Record<string, string> = { mg: 'mq', g: 'q', kcal: 'kkal' };
 const r = (v: number) => Math.round(v);
+const ICON: Record<string, IconName> = {
+  energy: 'fire',
+  protein: 'food-drumstick',
+  animal_protein: 'food-steak',
+  sodium: 'shaker-outline',
+  potassium: 'fruit-cherries',
+  phosphorus: 'cheese',
+  calcium: 'cup-water',
+};
 
 export const todayLocal = () => localDateOf(new Date(), DEFAULT_TIME_ZONE);
 export const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -82,20 +92,11 @@ export function FoodDiaryDay({ patientId, editable, onAdd }: { patientId: string
       {error && <ErrorBanner message={error} />}
 
       {day && day.progress.length > 0 && (
-        <Card className="gap-1">
-          <AppText variant="label">Hədəflə müqayisə</AppText>
-          {day.progress.map((p) => {
-            const u = UNIT[p.unit] ?? p.unit;
-            const target = p.min !== null && p.max !== null ? (p.min === p.max ? `${r(p.min)}` : `${r(p.min)}–${r(p.max)}`) : p.max !== null ? `≤ ${r(p.max)}` : `≥ ${r(p.min ?? 0)}`;
-            return (
-              <View key={p.nutrient} className="flex-row justify-between">
-                <AppText>{NUTRIENT[p.nutrient] ?? p.nutrient}</AppText>
-                <AppText className={p.state === 'above' ? 'font-semibold text-danger' : 'font-semibold'}>
-                  {p.eaten === null ? 'bilinmir' : r(p.eaten)} / {target} {u}
-                </AppText>
-              </View>
-            );
-          })}
+        <Card className="gap-3">
+          <AppText variant="heading">Hədəflə müqayisə</AppText>
+          {day.progress.map((p) => (
+            <TargetBar key={p.nutrient} label={NUTRIENT[p.nutrient] ?? p.nutrient} icon={ICON[p.nutrient] ?? 'food'} value={p.eaten} min={p.min} max={p.max} unit={UNIT[p.unit] ?? p.unit} />
+          ))}
           {day.progress.some((p) => p.state === 'above') && <AppText variant="caption">Qırmızı: gündəlik hədd keçilib.</AppText>}
           <AppText variant="caption">Əlavə edilən duz natriuma daxil deyil.</AppText>
         </Card>

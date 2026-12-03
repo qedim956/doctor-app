@@ -3,10 +3,10 @@ import { ActivityIndicator, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
 import { LAB_UNITS, createLabSchema, type LabType } from '@clinic/domain';
 import type { LabResult } from '@clinic/api-client';
-import { api } from '../../src/lib/api';
-import { usePatientId } from '../../src/lib/auth/AuthProvider';
-import { errorMessage } from '../../src/lib/errors';
-import { LAB_LABELS } from '../../src/lib/labs';
+import { api } from '../src/lib/api';
+import { usePatientId } from '../src/lib/auth/AuthProvider';
+import { errorMessage } from '../src/lib/errors';
+import { LAB_LABELS } from '../src/lib/labs';
 import {
   AppText,
   Badge,
@@ -17,8 +17,8 @@ import {
   NoticeBanner,
   Screen,
   TextField,
-} from '../../src/components/ui';
-import { useTheme } from '../../src/theme/useTheme';
+} from '../src/components/ui';
+import { useTheme } from '../src/theme/useTheme';
 
 const LAB_TYPE_LIST = Object.keys(LAB_LABELS) as LabType[];
 

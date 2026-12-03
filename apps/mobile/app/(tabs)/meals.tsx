@@ -6,6 +6,7 @@ import { api } from '../../src/lib/api';
 import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { PatientMealPlanCard } from '../../src/components/PatientMealPlanCard';
+import { type IconName, IconBubble } from '../../src/components/charts';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
@@ -18,6 +19,16 @@ const CATEGORY: Record<string, string> = {
   dessert: 'Desert',
   side: 'Qarnir',
   breakfast: 'Səhər yeməyi',
+};
+
+const CATEGORY_ICON: Record<string, { icon: IconName; tone: 'primary' | 'accent' | 'success' | 'info' }> = {
+  main: { icon: 'pot-steam-outline', tone: 'primary' },
+  soup: { icon: 'bowl-mix-outline', tone: 'accent' },
+  salad: { icon: 'leaf', tone: 'success' },
+  pastry: { icon: 'bread-slice-outline', tone: 'accent' },
+  dessert: { icon: 'cupcake', tone: 'primary' },
+  side: { icon: 'rice', tone: 'info' },
+  breakfast: { icon: 'egg-fried', tone: 'accent' },
 };
 
 const fmt = (v: number | null, unit: string) => (v === null ? 'bilinmir' : `${Math.round(v)} ${unit}`);
@@ -67,10 +78,13 @@ export default function MealsScreen() {
             onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}
             className="active:opacity-80"
           >
-            <Card className="gap-2">
-              <View className="flex-row items-start justify-between gap-2">
-                <AppText className="flex-1 font-semibold">{r.names.az}</AppText>
-                <AppText variant="caption">{CATEGORY[r.category] ?? r.category}</AppText>
+            <Card className="gap-3">
+              <View className="flex-row items-center gap-3">
+                <IconBubble name={CATEGORY_ICON[r.category]?.icon ?? 'food'} tone={CATEGORY_ICON[r.category]?.tone ?? 'primary'} size={56} />
+                <View className="flex-1">
+                  <AppText variant="heading">{r.names.az}</AppText>
+                  <AppText variant="caption">{CATEGORY[r.category] ?? r.category}</AppText>
+                </View>
               </View>
               <AppText variant="caption">
                 1 porsiya: {fmt(s.energy_kcal, 'kkal')} · zülal {fmt(s.protein_g, 'q')} · kalium {fmt(s.potassium_mg, 'mq')} · fosfor{' '}
