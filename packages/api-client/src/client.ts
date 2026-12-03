@@ -241,6 +241,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Omit `consumedAt` for "I just drank": the server uses its own clock. */
       add: (patientId: string, input: CreateFluidIntakeInput) =>
         request<FluidIntake>(`/patients/${patientId}/fluids`, post(input)),
+      /** Last 7 local days, oldest first. */
+      week: (patientId: string, init?: RequestInit) =>
+        request<Array<{ date: string; totalMl: number }>>(`/patients/${patientId}/fluids/week`, init),
       today: (patientId: string, init?: RequestInit) =>
         request<FluidsToday>(`/patients/${patientId}/fluids/today`, init),
       /** Undo an entry: it stays in the history but stops counting. Idempotent. */

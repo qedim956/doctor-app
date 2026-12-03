@@ -101,3 +101,21 @@ describe('FluidsService', () => {
     await expect(service.today(UNKNOWN_ID, NOW)).rejects.toThrow(NotFoundError);
   });
 });
+
+describe('FluidsService.week', () => {
+  it('sums the last 7 local (Baku) days, oldest first, empty days as 0', async () => {
+    const patients = new PatientsService(new InMemoryPatientRepository());
+    const p = await patients.register({ fullName: 'Week Test', birthDate: new Date('1970-01-01'), sex: 'female' });
+    const service = new FluidsService(new InMemoryFluidIntakeRepository(), patients);
+    const now = new Date('2026-12-03T10:00:00.000Z');
+    await service.add(p.id, { amountMl: 250, consumedAt: new Date('2026-12-03T08:00:00.000Z') }, now);
+    await service.add(p.id, { amountMl: 300, consumedAt: new Date('2026-12-02T21:00:00.000Z') }, now); // 01:00 on 12-03 in Baku
+    await service.add(p.id, { amountMl: 200, consumedAt: new Date('2026-11-30T10:00:00.000Z') }, now);
+    const week = await service.week(p.id, now);
+    expect(week).toHaveLength(7);
+    expect(week[0]?.date).toBe('2026-11-27');
+    expect(week.at(-1)).toEqual({ date: '2026-12-03', totalMl: 550 });
+    expect(week.find((d) => d.date === '2026-11-30')?.totalMl).toBe(200);
+    expect(week.find((d) => d.date === '2026-12-01')?.totalMl).toBe(0);
+  });
+});

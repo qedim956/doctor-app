@@ -131,3 +131,30 @@ export function TargetBar({
     </View>
   );
 }
+
+const WEEKDAY = ['B', 'B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş'];
+
+/** Seven daily bars (oldest → today) with an optional target line. */
+export function WeekBars({ days, target, unit, tone = 'info' }: { days: Array<{ date: string; value: number }>; target: number | null; unit: string; tone?: Tone }) {
+  const { colors } = useTheme();
+  const top = Math.max(target ?? 0, ...days.map((d) => d.value), 1) * 1.1;
+  const H = 120;
+  return (
+    <View className="gap-2">
+      <View style={{ height: H, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        {target !== null && <View style={{ position: 'absolute', left: 0, right: 0, bottom: (target / top) * H, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colors.muted }} />}
+        {days.map((d, i) => (
+          <View key={d.date} style={{ flex: 1, height: Math.max((d.value / top) * H, d.value > 0 ? 4 : 2), borderRadius: 8, backgroundColor: i === days.length - 1 ? colors[tone] : colors[SOFT[tone]] }} />
+        ))}
+      </View>
+      <View className="flex-row" style={{ gap: 8 }}>
+        {days.map((d) => (
+          <AppText key={d.date} variant="caption" className="flex-1 text-center text-xs">
+            {WEEKDAY[new Date(`${d.date}T12:00:00Z`).getUTCDay()]}
+          </AppText>
+        ))}
+      </View>
+      {target !== null && <AppText variant="caption">Qırıq xətt: gündəlik hədəf ({target} {unit})</AppText>}
+    </View>
+  );
+}
