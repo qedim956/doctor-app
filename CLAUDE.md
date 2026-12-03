@@ -491,6 +491,7 @@ pnpm check        # lint + typecheck + test + build (same as CI and pre-push)
 pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
 pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
 pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
+pnpm --filter @clinic/api import-foods -- content/foods/foods.v1.json   # USDA foods (idempotent)
 ```
 
 ### Completion report (every task)
@@ -517,7 +518,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 | — | HD fluid and IDWG. **Decided and approved 2026-12-02 by Dr. Leyla Elmarlı Babayeva (fluid.v2 status approved):** allowance = fresh 24-h residual urine + 500 mL (starting estimate, doctor can override); IDWG alert ≥ 4 % of dry weight (KSN 2021). Urine freshness 3 months (confirmed). Stones: urine target 2.0–2.5 L/day (EAU 2026) | `apps/api/content/rules/fluid.v2.json` |
 | — | Sodium: < 2 g/day (KDIGO 2024), decided 2026-12-02. K/P restriction logic; stone rules by composition and 24-h urine | rules engine |
 | — | Fluid conflict resolution, **decided 2026-12-02:** doctor's individual prescription first; never average/add; two minimums → higher, two maximums → lower (same parameter); minimum vs maximum → conflict, no number until the doctor prescribes. Other nutrients: open | `packages/domain/src/rules/fluid.ts` |
-| — | Food database sources, verification workflow, data-quality levels | food DB |
+| — | Food database: **decided 2026-12-03** — source USDA FoodData Central SR Legacy (2018-04) for raw ingredients (`content/foods/foods.v1.json`, built by `content/foods/tools/build_from_sr_legacy.py`); ingredient choice and AZ/RU names by Claude, every food `pending` until the clinical owner verifies; recipes drafted by Claude, approved by the owner | `apps/api/src/modules/foods` |
 | — | Which menu types need doctor approval before patient display | meal plans |
 | — | Legal and regulatory assessment | launch |
 

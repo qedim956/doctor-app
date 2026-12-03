@@ -26,7 +26,8 @@
     "db:studio": "drizzle-kit studio",
     "create-doctor": "nest build && node dist/cli/create-doctor.js",
     "publish-questionnaire": "nest build && node dist/cli/publish-questionnaire.js",
-    "approve-doctor": "nest build && node dist/cli/approve-doctor.js"
+    "approve-doctor": "nest build && node dist/cli/approve-doctor.js",
+    "import-foods": "nest build && node dist/cli/import-foods.js"
   },
   "dependencies": {
     "@clinic/domain": "workspace:*",
