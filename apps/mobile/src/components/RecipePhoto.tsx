@@ -1,0 +1,19 @@
+import { Image, Linking, Pressable, View } from 'react-native';
+import { RECIPE_IMAGES } from '../lib/recipe-images';
+import { AppText } from './ui';
+
+/** Dish photo with the Unsplash credit, or nothing when the dish has no checked photo. */
+export function RecipePhoto({ recipeKey, height = 180 }: { recipeKey: string; height?: number }) {
+  const img = RECIPE_IMAGES[recipeKey];
+  if (!img) return null;
+  return (
+    <View className="gap-1">
+      <Image source={{ uri: img.uri }} style={{ width: '100%', height, borderRadius: 20 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(img.authorUrl)}>
+        <AppText variant="caption" className="text-xs">
+          Foto: {img.author} / Unsplash (təsviri şəkil)
+        </AppText>
+      </Pressable>
+    </View>
+  );
+}

@@ -6,6 +6,7 @@ import { api } from '../../src/lib/api';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
+import { RecipePhoto } from '../../src/components/RecipePhoto';
 
 const ROWS: Array<[keyof RecipeView['nutrition']['perServing'], string, string]> = [
   ['energy_kcal', 'Enerji', 'kkal'],
@@ -44,6 +45,7 @@ export default function RecipeScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: recipe.names.az }} />
+      <RecipePhoto recipeKey={recipe.key} height={220} />
       <Card className="gap-2">
         <AppText variant="heading">{recipe.names.az}</AppText>
         <AppText variant="caption">

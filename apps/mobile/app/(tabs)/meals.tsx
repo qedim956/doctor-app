@@ -7,6 +7,7 @@ import { usePatientId } from '../../src/lib/auth/AuthProvider';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { PatientMealPlanCard } from '../../src/components/PatientMealPlanCard';
 import { type IconName, IconBubble } from '../../src/components/charts';
+import { RecipePhoto } from '../../src/components/RecipePhoto';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
@@ -79,6 +80,7 @@ export default function MealsScreen() {
             className="active:opacity-80"
           >
             <Card className="gap-3">
+              <RecipePhoto recipeKey={r.key} height={160} />
               <View className="flex-row items-center gap-3">
                 <IconBubble name={CATEGORY_ICON[r.category]?.icon ?? 'food'} tone={CATEGORY_ICON[r.category]?.tone ?? 'primary'} size={56} />
                 <View className="flex-1">
