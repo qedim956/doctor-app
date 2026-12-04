@@ -1,9 +1,11 @@
 import '../global.css';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button } from '../src/components/ui';
 import { AuthProvider, useAuth } from '../src/lib/auth/AuthProvider';
+import { loadOnboarding, useOnboarding } from '../src/onboarding/state';
 import { themeVars } from '../src/theme/theme';
 import { useTheme } from '../src/theme/useTheme';
 
@@ -15,8 +17,24 @@ import { useTheme } from '../src/theme/useTheme';
 function RootNavigator() {
   const { status, user, retry } = useAuth();
   const { colors } = useTheme();
+  const onboarding = useOnboarding();
+  useEffect(() => {
+    void loadOnboarding();
+  }, []);
+  const segments = useSegments();
+  const launchChecked = useRef(false);
 
-  if (status === 'loading') {
+  // Once per launch: a signed-out user who has not finished onboarding resumes it,
+  // whatever screen the router opened first.
+  useEffect(() => {
+    if (launchChecked.current || status === 'loading' || !onboarding.loaded) return;
+    launchChecked.current = true;
+    if (status === 'signedOut' && !onboarding.state.completed && segments[0] !== 'onboarding') {
+      router.replace('/onboarding');
+    }
+  }, [status, onboarding.loaded, onboarding.state.completed, segments]);
+
+  if (status === 'loading' || !onboarding.loaded) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator color={colors.primary} />
@@ -58,6 +76,10 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={mustChange}>
         <Stack.Screen name="change-password" />
+      </Stack.Protected>
+      {/* Before welcome so it is the first screen until the onboarding flag is written. */}
+      <Stack.Protected guard={!signedIn && !onboarding.state.completed}>
+        <Stack.Screen name="onboarding" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />

@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import type { FluidTarget } from '@clinic/api-client';
 import { fluidReminderTimes } from '@clinic/domain';
+import { loadNotifications } from './notifications';
 
 // Local "drink water" reminders, planned on the phone (no server, no push service).
 // Lock-screen text never shows diagnoses or numbers (CLAUDE.md §18).
@@ -10,15 +10,6 @@ import { fluidReminderTimes } from '@clinic/domain';
 const CHANNEL = 'fluid-reminders';
 const TYPE = 'fluid-reminder';
 const ENABLED_KEY = 'fluidRemindersEnabled';
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
 
 export async function remindersEnabled(): Promise<boolean> {
   return (await SecureStore.getItemAsync(ENABLED_KEY)) !== 'off';
@@ -28,7 +19,9 @@ export async function setRemindersEnabled(enabled: boolean) {
   await SecureStore.setItemAsync(ENABLED_KEY, enabled ? 'on' : 'off');
 }
 
-async function ensurePermission(): Promise<boolean> {
+type NotificationsModule = NonNullable<Awaited<ReturnType<typeof loadNotifications>>>;
+
+async function ensurePermission(Notifications: NotificationsModule): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL, {
       name: 'Su xatırlatmaları',
@@ -41,7 +34,7 @@ async function ensurePermission(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
-async function cancelOurs() {
+async function cancelOurs(Notifications: NotificationsModule) {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(
     scheduled
@@ -59,10 +52,12 @@ export type ReminderState = 'on' | 'off' | 'not_applicable' | 'permission_denied
  * reached, today's remaining reminders are dropped.
  */
 export async function syncFluidReminders(target: FluidTarget | null, totalMl: number, now = new Date()): Promise<ReminderState> {
-  await cancelOurs();
+  const Notifications = await loadNotifications();
+  if (!Notifications) return 'not_applicable'; // reminders unavailable in this runtime
+  await cancelOurs(Notifications);
   if (!target?.remindToDrink) return 'not_applicable';
   if (!(await remindersEnabled())) return 'off';
-  if (!(await ensurePermission())) return 'permission_denied';
+  if (!(await ensurePermission(Notifications))) return 'permission_denied';
 
   const goal = target.intakeTarget;
   const reached = goal?.kind === 'minimum' && totalMl >= goal.ml;
