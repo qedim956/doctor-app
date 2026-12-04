@@ -140,6 +140,15 @@ export class FoodLogsService {
       .filter((e) => e.usable && Object.values(e.names).some((n) => n.toLocaleLowerCase('az').includes(t)))
       .sort((a, b) => (a.kind === b.kind ? a.names.az.localeCompare(b.names.az, 'az') : a.kind === 'recipe' ? -1 : 1))
       .slice(0, 30)
-      .map((e) => ({ ref: e.ref, kind: e.kind, names: e.names, category: e.category, per: e.kind === 'recipe' ? 'serving' : '100g', values: e.values }));
+      .map((e) => ({
+        ref: e.ref,
+        kind: e.kind,
+        names: e.names,
+        category: e.category,
+        per: e.kind === 'recipe' ? 'serving' : '100g',
+        values: e.values,
+        // Foods only: a recipe mixes sources.
+        phosphorusSource: e.kind === 'food' ? this.targets.phosphorusSource(e.category) : null,
+      }));
   }
 }

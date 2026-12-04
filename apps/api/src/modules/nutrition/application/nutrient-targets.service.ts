@@ -1,12 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type Activity,
   type Answer,
+  CKD_STAGES,
+  type CkdStage,
   computeNutrientTargets,
   labSignal,
   type NutrientPrescriptionInput,
-  type NutrientRuleset,
+  type NutritionGuidelines,
+  phosphorusSourceOf,
 } from '@clinic/domain';
+import { NUTRITION_GUIDELINES } from '../../../common/clinical-rules/guidelines.loader.js';
 import { NotFoundError } from '../../../common/errors.js';
 import { DialysisService } from '../../dialysis/application/dialysis.service.js';
 import { LabsService } from '../../labs/application/labs.service.js';
@@ -17,21 +20,21 @@ import {
   NUTRIENT_PRESCRIPTION_REPOSITORY,
   type NutrientPrescriptionRepository,
 } from '../infrastructure/nutrient-prescription.repositories.js';
+import { NUTRITION_CONFIG, type NutritionConfig } from './nutrition.service.js';
 
-export const NUTRIENT_RULESET = Symbol('NUTRIENT_RULESET');
-/** Bump when the calculation changes (CLAUDE.md §8). */
-export const NUTRIENT_ENGINE_VERSION = 1;
+/** Bump when the calculation changes (CLAUDE.md §8). v2: nutrition-guidelines reference (2026-12-05). */
+export const NUTRIENT_ENGINE_VERSION = 2;
 
 const num = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'number' ? a.value : null);
 const str = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'string' ? a.value : null);
-const ACTIVITIES: readonly Activity[] = ['low', 'moderate', 'high'];
-const isActivity = (v: string | null): v is Activity => v !== null && (ACTIVITIES as readonly string[]).includes(v);
+const isStage = (v: string | null): v is CkdStage => v !== null && (CKD_STAGES as readonly string[]).includes(v);
 
 /** Daily nutrient targets per patient, from the approved ruleset and the patient's own data. */
 @Injectable()
 export class NutrientTargetsService {
   constructor(
-    @Inject(NUTRIENT_RULESET) private readonly ruleset: NutrientRuleset,
+    @Inject(NUTRITION_GUIDELINES) private readonly guidelines: NutritionGuidelines,
+    @Inject(NUTRITION_CONFIG) private readonly config: NutritionConfig,
     @Inject(NUTRIENT_PRESCRIPTION_REPOSITORY) private readonly prescriptions: NutrientPrescriptionRepository,
     private readonly questionnaires: QuestionnairesService,
     private readonly dialysis: DialysisService,
@@ -55,29 +58,40 @@ export class NutrientTargetsService {
       const l = latestLabs.find((x) => x.type === type && x.freshness === 'fresh');
       return l ? { value: l.value, referenceHigh: l.referenceHigh } : null;
     };
-    const activity = str(answers['core.activity']);
+    const stage = str(answers['ckd.stage']);
     const inputs = {
       profiles: state?.progress.profiles ?? [],
       stops: state?.progress.stops ?? [],
       diagnosesAnswered: answers['dx.conditions'] !== undefined,
+      ckdStage: isStage(stage) ? stage : null,
+      stoneType: str(answers['stones.type']),
       heightCm: num(answers['core.height']),
       weightKg: num(answers['core.weight']),
       dryWeightKg: summary.currentDryWeightKg,
-      activity: isActivity(activity) ? activity : null,
       labs: {
         potassium: labSignal(fresh('potassium'), str(answers['lab.potassium'])),
         phosphorus: labSignal(fresh('phosphorus'), str(answers['lab.phosphorus'])),
       },
       prescriptions,
+      allowUnapproved: this.config.allowDraft,
     };
-    const result = computeNutrientTargets(this.ruleset, inputs);
+    const g = this.guidelines;
+    const result =
+      g.status === 'draft' && !this.config.allowDraft
+        ? { status: 'blocked' as const, weight: null, targets: [] as [] }
+        : computeNutrientTargets(g, inputs);
     return {
       ...result,
       inputs: { ...inputs, questionnaireVersion: state?.version.version ?? null },
-      ruleset: { key: this.ruleset.key, version: this.ruleset.version, status: this.ruleset.status, approvedBy: this.ruleset.approvedBy ?? null },
+      ruleset: { key: g.key, version: g.version, status: g.status, approvedBy: g.approvedBy ?? null },
       engineVersion: NUTRIENT_ENGINE_VERSION,
       calculatedAt: now,
     };
+  }
+
+  /** Phosphorus source of a food category (null while the mapping awaits approval). */
+  phosphorusSource(category: string) {
+    return phosphorusSourceOf(this.guidelines, category, this.config.allowDraft);
   }
 
   async prescribe(patientId: string, input: NutrientPrescriptionInput, doctorUserId: string, now: Date) {

@@ -44,20 +44,28 @@ export type DiaryProgress = {
   eaten: number | null;
   min: number | null;
   max: number | null;
-  /** above: past a max limit. Below a minimum is not flagged during the day. */
-  state: 'ok' | 'above' | 'unknown';
+  /** above: past a max limit. Below a minimum is not flagged during the day.
+   *  tracking: no limit (K/P without a clinician's limit): amount only, no red/green. */
+  state: 'ok' | 'above' | 'unknown' | 'tracking';
+  /** Latest lab above the laboratory range (K/P): "talk to your doctor". */
+  alert: 'lab_high' | null;
+  /** Phosphorus only: mg phosphorus per g protein of what was eaten (information). */
+  perProteinMgPerG: number | null;
 };
 
 /** Day totals of the diary against the targets that have numbers (no tolerance, no judgement of a partial day). */
 export function diaryProgress(totals: PlanValues, targets: NutrientTarget[]): DiaryProgress[] {
   const out: DiaryProgress[] = [];
   for (const t of targets) {
-    if (t.status !== 'ready' && t.status !== 'prescribed') continue;
+    if (t.status !== 'ready' && t.status !== 'prescribed' && t.status !== 'monitoring') continue;
     if (!isDiaryNutrient(t.nutrient)) continue;
     const key = TARGET_KEY[t.nutrient];
     const eaten = totals[key];
-    const state = eaten === null ? 'unknown' : t.max !== null && eaten > t.max ? 'above' : 'ok';
-    out.push({ nutrient: t.nutrient, unit: t.unit, eaten, min: t.min, max: t.max, state });
+    const state = eaten === null ? 'unknown' : t.status === 'monitoring' ? 'tracking' : t.max !== null && eaten > t.max ? 'above' : 'ok';
+    const protein = totals.protein_g;
+    const perProteinMgPerG =
+      t.nutrient === 'phosphorus' && eaten !== null && protein !== null && protein > 0 ? Math.round((eaten / protein) * 10) / 10 : null;
+    out.push({ nutrient: t.nutrient, unit: t.unit, eaten, min: t.min, max: t.max, state, alert: t.alert, perProteinMgPerG });
   }
   return out;
 }

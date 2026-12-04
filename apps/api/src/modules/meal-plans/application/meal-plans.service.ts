@@ -91,6 +91,7 @@ export class MealPlansService {
     const snapshot: TargetsSnapshot = {
       status: targets.status,
       targets: targets.targets,
+      rulesetKey: targets.ruleset.key,
       rulesetVersion: targets.ruleset.version,
       engineVersion: targets.engineVersion,
     };
@@ -248,9 +249,15 @@ export class MealPlansService {
     return review?.decision ?? 'awaiting_review';
   }
 
+  /** Built from an earlier clinical reference than the current one: never shown to the patient or approved. */
+  private outdated(p: StoredMealPlan) {
+    return p.targets.rulesetKey !== this.ruleset.key || p.targets.rulesetVersion !== this.ruleset.version;
+  }
+
   private summary(p: StoredMealPlan, review: MealPlanReview | undefined, now: Date) {
     return {
       id: p.id,
+      referenceOutdated: this.outdated(p),
       status: this.status(p, review, now),
       outcome: p.outcome,
       errorCode: p.generation === 'generating' && this.isStale(p, now) ? 'ai_timeout' : p.errorCode,
@@ -302,7 +309,7 @@ export class MealPlansService {
   /** The patient sees only plans the doctor approved. */
   async getForPatient(patientId: string, planId: string, now: Date) {
     const { p, review } = await this.load(patientId, planId);
-    if (review?.decision !== 'approved') throw new NotFoundError('Menyu tapılmadı');
+    if (review?.decision !== 'approved' || this.outdated(p)) throw new NotFoundError('Menyu tapılmadı');
     return this.patientDetail(p, review, now);
   }
 
@@ -310,7 +317,7 @@ export class MealPlansService {
   async current(patientId: string, now: Date) {
     const plans = await this.repo.listByPatient(patientId, 20);
     const reviews = await this.repo.latestReviews(plans.map((p) => p.id));
-    const p = plans.find((x) => reviews.get(x.id)?.decision === 'approved');
+    const p = plans.find((x) => reviews.get(x.id)?.decision === 'approved' && !this.outdated(x));
     return p ? this.patientDetail(p, reviews.get(p.id), now) : null;
   }
 
@@ -319,6 +326,9 @@ export class MealPlansService {
     const p = await this.repo.findById(planId);
     if (!p || p.patientId !== patientId) throw new NotFoundError('Menyu tapılmadı');
     if (p.generation !== 'done') throw new MealPlanError('Menyu hələ hazır deyil.', 'plan_not_ready');
+    if (input.decision === 'approved' && this.outdated(p)) {
+      throw new MealPlanError('Menyu köhnə klinik istinada əsasən hazırlanıb; yenisini yaradın.', 'plan_reference_outdated');
+    }
     if (input.decision === 'approved' && p.outcome !== 'passed' && p.outcome !== 'requires_review') {
       throw new MealPlanError('Yoxlamadan keçməyən menyu təsdiqlənə bilməz.', 'plan_not_approvable');
     }

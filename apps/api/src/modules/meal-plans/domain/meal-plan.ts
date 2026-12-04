@@ -2,6 +2,8 @@ import type { AiMealPlan, DayTotals, MealPlanOutcome, MealType, NutrientTarget, 
 import { DomainError } from '../../../common/errors.js';
 
 export type TargetsSnapshot = {
+  /** Reference the targets came from; absent on plans made before nutrition-guidelines (2026-12-05). */
+  rulesetKey?: string;
   status: string;
   targets: NutrientTarget[];
   rulesetVersion: number;

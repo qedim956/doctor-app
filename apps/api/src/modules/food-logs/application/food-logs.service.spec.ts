@@ -11,7 +11,7 @@ import { FoodCatalogService } from '../../meal-plans/application/food-catalog.se
 import { loadMealValidationRuleset } from '../../meal-plans/infrastructure/meal-plan-content.loader.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { InMemoryNutrientPrescriptionRepository } from '../../nutrition/infrastructure/nutrient-prescription.repositories.js';
-import { loadNutrientRuleset } from '../../nutrition/infrastructure/nutrient-ruleset.loader.js';
+import { loadNutritionGuidelines } from '../../../common/clinical-rules/guidelines.loader.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { InMemoryPatientRepository } from '../../patients/infrastructure/in-memory-patient.repository.js';
 import { QuestionnairesService } from '../../questionnaires/application/questionnaires.service.js';
@@ -39,7 +39,7 @@ async function setup({ verify = true } = {}) {
   await questionnaires.save(
     patient.id,
     'intake',
-    { versionId: version.id, answers: { 'core.has_diabetes': { value: false }, 'dx.conditions': { value: ['ckd'] }, 'core.height': { value: 170 }, 'core.weight': { value: 70 }, 'core.activity': { value: 'moderate' } } },
+    { versionId: version.id, answers: { 'core.has_diabetes': { value: false }, 'dx.conditions': { value: ['ckd'] }, 'ckd.stage': { value: 'g3a' }, 'core.height': { value: 170 }, 'core.weight': { value: 70 }, 'core.activity': { value: 'moderate' } } },
     USER,
     NOW,
   );
@@ -49,7 +49,7 @@ async function setup({ verify = true } = {}) {
   const recipes = new RecipesService(new InMemoryRecipeRepository(), foods);
   await recipes.import(read('../../../../content/recipes/recipes.v2.json'), NOW);
   const catalog = new FoodCatalogService(loadMealValidationRuleset(), recipes, foods);
-  const targets = new NutrientTargetsService(loadNutrientRuleset(), new InMemoryNutrientPrescriptionRepository(), questionnaires, new DialysisService(new InMemoryDialysisRepository(), patients), labs, patients);
+  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, new DialysisService(new InMemoryDialysisRepository(), patients), labs, patients);
   const service = new FoodLogsService(new InMemoryFoodLogRepository(), catalog, targets, patients);
   const add = (input: CreateFoodLogInput, now = NOW) => service.add(patient.id, createFoodLogSchema.parse(input), USER, now);
   return { service, add, patientId: patient.id };
@@ -83,13 +83,13 @@ describe('FoodLogsService (CLAUDE.md §12)', () => {
     await expect(service.void(patientId, '00000000-0000-4000-8000-000000000000', USER, NOW)).rejects.toThrow(NotFoundError);
   });
 
-  it('progress against the targets: sodium above the 2000 mg limit is flagged', async () => {
+  it('progress against the targets: protein range and the sodium maximum (2300 mg)', async () => {
     const { service, add, patientId } = await setup();
     await add({ ref: 'recipe:plov_lamb', amount: 1, unit: 'serving', mealType: 'lunch' });
     const day = await service.day(patientId, undefined, NOW);
     const protein = day.progress.find((p) => p.nutrient === 'protein');
-    expect(protein).toMatchObject({ min: 56, max: 56, state: 'ok' });
-    expect(day.progress.find((p) => p.nutrient === 'sodium')).toMatchObject({ max: 2000, state: 'ok' });
+    expect(protein).toMatchObject({ min: 39, max: 42 });
+    expect(day.progress.find((p) => p.nutrient === 'sodium')).toMatchObject({ max: 2300, state: 'ok' });
   });
 
   it('a future time is refused; search finds AZ / RU names; recent lists distinct items', async () => {

@@ -9,7 +9,7 @@ import { LabsService } from '../../labs/application/labs.service.js';
 import { InMemoryLabResultRepository } from '../../labs/infrastructure/in-memory-lab-result.repository.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { InMemoryNutrientPrescriptionRepository } from '../../nutrition/infrastructure/nutrient-prescription.repositories.js';
-import { loadNutrientRuleset } from '../../nutrition/infrastructure/nutrient-ruleset.loader.js';
+import { loadNutritionGuidelines } from '../../../common/clinical-rules/guidelines.loader.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { InMemoryPatientRepository } from '../../patients/infrastructure/in-memory-patient.repository.js';
 import { QuestionnairesService } from '../../questionnaires/application/questionnaires.service.js';
@@ -76,6 +76,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
         answers: {
           'core.has_diabetes': { value: opts.diabetes ?? false },
           'dx.conditions': { value: opts.dx },
+          ...(opts.dx.includes('ckd') ? { 'ckd.stage': { value: 'g3a' } } : {}),
           'core.height': { value: 170 },
           'core.weight': { value: 70 },
           'core.activity': { value: 'moderate' },
@@ -92,7 +93,8 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
   const recipes = new RecipesService(new InMemoryRecipeRepository(), foods);
   await recipes.import(read('../../../../content/recipes/recipes.v2.json'), NOW);
   const targets = new NutrientTargetsService(
-    loadNutrientRuleset(),
+    loadNutritionGuidelines(),
+    { allowDraft: false },
     new InMemoryNutrientPrescriptionRepository(),
     questionnaires,
     new DialysisService(new InMemoryDialysisRepository(), patients),
@@ -122,7 +124,7 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     expect(started.status).toBe('generating');
     // a plan that misses the targets is regenerated once (bounded), then kept for the doctor
     expect(plan.attempts).toBe(plan.outcome === 'failed' ? 2 : 1);
-    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v1', schema: 1, validationRuleset: 1, model: 'fake-model' } });
+    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v2', schema: 1, validationRuleset: 1, model: 'fake-model' } });
     expect(plan.days?.[0]?.meals[1]?.items[0]).toMatchObject({ ref: 'recipe:plov_lamb', names: { az: expect.any(String) } });
     expect(plan.totals?.[0]?.totals.energy_kcal).toBeGreaterThan(0);
   });
@@ -170,6 +172,21 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     const current = await s.service.current(s.patientId, NOW);
     expect(current?.id).toBe(started.id);
     expect(current).not.toHaveProperty('findings');
+  });
+
+  it('a plan built from an earlier clinical reference is hidden from the patient and cannot be approved', async () => {
+    const s = await setup([PLAN], { dx: ['ckd'] });
+    const { started } = await s.generate();
+    const stored = s.repo.plans[0];
+    if (!stored) throw new Error('no plan');
+    stored.outcome = 'requires_review';
+    await s.service.review(s.patientId, started.id, { decision: 'approved' }, DOCTOR, NOW);
+    // Simulate a plan stored before nutrition-guidelines v1 (no reference key in the snapshot).
+    delete stored.targets.rulesetKey;
+    expect((await s.service.list(s.patientId, NOW))[0]).toMatchObject({ referenceOutdated: true });
+    await expect(s.service.getForPatient(s.patientId, started.id, NOW)).rejects.toThrow(NotFoundError);
+    expect(await s.service.current(s.patientId, NOW)).toBeNull();
+    await expect(s.service.review(s.patientId, started.id, { decision: 'approved' }, DOCTOR, NOW)).rejects.toMatchObject({ code: 'plan_reference_outdated' });
   });
 
   it('one job at a time and at most 3 plans per 24 h', async () => {

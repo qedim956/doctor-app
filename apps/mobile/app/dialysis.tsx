@@ -29,7 +29,7 @@ export default function DialysisScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<Form | null>(null);
   const [dry, setDry] = useState({ weight: '', date: todayIso() });
-  const [session, setSession] = useState({ date: todayIso(), pre: '', post: '' });
+  const [session, setSession] = useState({ date: todayIso(), pre: '', post: '', hours: '' });
   const [urine, setUrine] = useState({ ml: '', date: todayIso() });
 
   const load = useCallback(async () => {
@@ -72,14 +72,16 @@ export default function DialysisScreen() {
 
   const saveSession = () => {
     const post = parseNumber(session.post);
+    const hours = parseNumber(session.hours);
     const parsed = createDialysisSessionSchema.safeParse({
       sessionDate: session.date.trim(),
       preWeightKg: parseNumber(session.pre) ?? Number.NaN,
       postWeightKg: post === null ? undefined : post,
+      durationMinutes: hours === null ? undefined : Math.round(hours * 60),
     });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
     void submit('session', () => api.dialysis.addSession(patientId, parsed.data), 'Seans yadda saxlanıldı.');
-    setSession({ date: todayIso(), pre: '', post: '' });
+    setSession({ date: todayIso(), pre: '', post: '', hours: '' });
   };
 
   const saveUrine = () => {
@@ -121,6 +123,7 @@ export default function DialysisScreen() {
             <TextField label="Seansdan sonra (kq)" value={session.post} onChangeText={(post) => setSession({ ...session, post })} keyboardType="decimal-pad" />
           </View>
         </View>
+        <TextField label="Seansın müddəti (saat, məs. 4)" value={session.hours} onChangeText={(hours) => setSession({ ...session, hours })} keyboardType="decimal-pad" />
         <AppText variant="caption">Seansdan sonrakı çəkini sonra da əlavə edə bilərsiniz: eyni tarixi yenidən yazın.</AppText>
         <Button title="Seansı yadda saxla" loading={busy === 'session'} onPress={saveSession} />
       </Card>

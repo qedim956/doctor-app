@@ -3,16 +3,18 @@ import {
   type AiMealPlan,
   aiMealPlanSchema,
   type CatalogEntry,
-  mealValidationRulesetSchema,
+  type MealValidationRuleset,
   type NutrientTarget,
+  nutritionGuidelinesSchema,
   planGenerationBlock,
   type PlanValues,
   validateMealPlan,
 } from '@clinic/domain';
 
-// Menu Validation Engine (CLAUDE.md §11) with the real, owner-approved ruleset (±10 %).
+// Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const ruleset = mealValidationRulesetSchema.parse(JSON.parse(readFileSync(new URL('./meal-validation.v1.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v1.json', import.meta.url), 'utf8')));
+const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({
   energy_kcal: 0, protein_g: 0, carbohydrate_g: 0, fat_g: 0, sodium_mg: 0, potassium_mg: 0, phosphorus_mg: 0, calcium_mg: 0, animal_protein_g: 0, ...o,
@@ -42,15 +44,15 @@ const plan = (over?: (d: number) => AiMealPlan['days'][number]['meals']): AiMeal
   })),
 });
 const target = (o: Partial<NutrientTarget> & Pick<NutrientTarget, 'nutrient' | 'unit'>): NutrientTarget => ({
-  status: 'ready', min: null, max: null, basis: null, ruleIds: [], sources: [], reason: null, ...o,
+  status: 'ready', min: null, max: null, basis: null, alert: null, alternatives: [], ruleIds: [], sources: [], reason: null, ...o,
 });
-const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2000 });
+const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2300 });
 const run = (p: AiMealPlan, targets: NutrientTarget[], allergiesText: string | null = null) =>
   validateMealPlan(p, catalog, targets, ruleset, { allergiesText });
 
-describe('meal validation v1 (approved by Dr. Leyla Elmarlı Babayeva)', () => {
-  it('is approved: ±10 %, hard max limits, doctor approval always', () => {
-    expect(ruleset).toMatchObject({ status: 'approved', tolerancePercent: 10, doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
+describe('meal validation (nutrition-guidelines v1)', () => {
+  it('±10 % for energy only, hard max limits, doctor approval always', () => {
+    expect(ruleset).toMatchObject({ tolerancePercent: 10, toleranceAppliesTo: ['energy'], doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
   });
 
   it('recalculates daily totals from the catalog; within targets → passed (salt disclosed as info)', () => {
@@ -60,11 +62,23 @@ describe('meal validation v1 (approved by Dr. Leyla Elmarlı Babayeva)', () => {
     expect(r.findings.map((f) => f.code)).toEqual(['salt_not_counted']);
   });
 
-  it('a range is checked with ±10 %; just outside fails', () => {
-    // protein 48 g vs 56 g: lower bound 50.4 → fail
-    const r = run(plan(), [target({ nutrient: 'protein', unit: 'g', min: 56, max: 56 })]);
+  it('energy range gets ±10 %; just outside fails', () => {
+    // 1450 kcal vs 1650–1700: lower bound 1485 → fail
+    const r = run(plan(), [target({ nutrient: 'energy', unit: 'kcal', min: 1650, max: 1700 })]);
     expect(r.outcome).toBe('failed');
-    expect(r.findings[0]).toMatchObject({ code: 'out_of_range', day: 1, value: 48 });
+    expect(r.findings[0]).toMatchObject({ code: 'out_of_range', day: 1, value: 1450 });
+  });
+
+  it('protein and other safety ranges get no tolerance', () => {
+    // protein 48 g vs 50–56 g: with ±10 % it would pass (45), without it fails
+    const r = run(plan(), [target({ nutrient: 'protein', unit: 'g', min: 50, max: 56 })]);
+    expect(r.outcome).toBe('failed');
+    expect(r.findings[0]).toMatchObject({ code: 'out_of_range', value: 48, limit: { min: 50, max: 56 } });
+  });
+
+  it('K/P in monitoring mode are tracked, not checked', () => {
+    const k = target({ nutrient: 'potassium', unit: 'mg', status: 'monitoring' });
+    expect(run(plan(), [k]).outcome).toBe('passed');
   });
 
   it('a max-only limit is hard: no tolerance', () => {
@@ -111,5 +125,8 @@ describe('meal validation v1 (approved by Dr. Leyla Elmarlı Babayeva)', () => {
     expect(planGenerationBlock({ status: 'ready', targets: [SODIUM] })).toBeNull();
     expect(planGenerationBlock({ status: 'ready', targets: [target({ nutrient: 'protein', unit: 'g', status: 'requires_clinician_review' })] })).toBe('targets_require_doctor');
     expect(planGenerationBlock({ status: 'incomplete_data', targets: [] })).toBe('targets_incomplete_data');
+    // High K lab without the clinician's limit: the doctor sets the limit first.
+    expect(planGenerationBlock({ status: 'ready', targets: [target({ nutrient: 'potassium', unit: 'mg', status: 'monitoring', alert: 'lab_high' })] })).toBe('targets_require_doctor');
+    expect(planGenerationBlock({ status: 'ready', targets: [target({ nutrient: 'potassium', unit: 'mg', status: 'monitoring' })] })).toBeNull();
   });
 });

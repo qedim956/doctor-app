@@ -1,18 +1,26 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  aboveTargetWeightAlert,
+  CKD_STAGES,
+  type CkdStage,
   DEFAULT_TIME_ZONE,
+  describeRule,
   type FluidPrescription,
   type FluidPrescriptionInput,
   type FluidResolution,
-  type FluidRuleset,
   idwgAlert,
   intakeTarget,
   localDateOf,
+  type NutritionGuidelines,
   recommendFluid,
   remindToDrink,
   resolveFluid,
+  ruleRuns,
   subtractMonths,
+  ufRate,
+  ufRateAlert,
 } from '@clinic/domain';
+import { NUTRITION_GUIDELINES } from '../../../common/clinical-rules/guidelines.loader.js';
 import { NotFoundError } from '../../../common/errors.js';
 import { DialysisService } from '../../dialysis/application/dialysis.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
@@ -23,7 +31,6 @@ import {
   newPrescriptionRow,
 } from '../infrastructure/fluid-prescription.repositories.js';
 
-export const FLUID_RULESET = Symbol('FLUID_RULESET');
 export const NUTRITION_CONFIG = Symbol('NUTRITION_CONFIG');
 
 export type NutritionConfig = {
@@ -35,8 +42,11 @@ export function readNutritionConfig(env: NodeJS.ProcessEnv): NutritionConfig {
   return { allowDraft: env.CLINICAL_RULES_ALLOW_DRAFT === 'true' };
 }
 
-/** Bump when the calculation code changes (CLAUDE.md §8: engine version in every output). */
-export const NUTRITION_ENGINE_VERSION = 2;
+/** Bump when the calculation code changes (CLAUDE.md §8: engine version in every output).
+ *  v3: nutrition-guidelines reference; no app-calculated fluid limit (2026-12-05). */
+export const NUTRITION_ENGINE_VERSION = 3;
+
+const isStage = (v: unknown): v is CkdStage => typeof v === 'string' && (CKD_STAGES as readonly string[]).includes(v);
 
 /** Questionnaire field holding the diagnoses (intake content). */
 const DIAGNOSES_FIELD = 'dx.conditions';
@@ -44,7 +54,7 @@ const DIAGNOSES_FIELD = 'dx.conditions';
 @Injectable()
 export class NutritionService {
   constructor(
-    @Inject(FLUID_RULESET) private readonly fluidRules: FluidRuleset,
+    @Inject(NUTRITION_GUIDELINES) private readonly guidelines: NutritionGuidelines,
     @Inject(NUTRITION_CONFIG) private readonly config: NutritionConfig,
     @Inject(FLUID_PRESCRIPTION_REPOSITORY) private readonly prescriptions: FluidPrescriptionRepository,
     private readonly questionnaires: QuestionnairesService,
@@ -53,8 +63,8 @@ export class NutritionService {
   ) {}
 
   private get rulesetMeta() {
-    const r = this.fluidRules;
-    return { key: r.key, version: r.version, status: r.status };
+    const g = this.guidelines;
+    return { key: g.key, version: g.version, status: g.status };
   }
 
   /**
@@ -73,7 +83,7 @@ export class NutritionService {
       residualUrine: null,
     };
 
-    if (this.fluidRules.status === 'draft' && !this.config.allowDraft && !prescription) {
+    if (this.guidelines.status === 'draft' && !this.config.allowDraft && !prescription) {
       resolution = { status: 'blocked' };
     } else {
       const state = await this.questionnaires.state(patientId, 'intake', now).catch((e: unknown) => {
@@ -81,15 +91,22 @@ export class NutritionService {
         throw e;
       });
       const urine = await this.freshUrine(patientId, now);
-      const { recommendations, missing } = recommendFluid(this.fluidRules, {
+      // Answer values by field (the rules compare plain values).
+      const answers: Record<string, unknown> = {};
+      for (const [field, a] of Object.entries(state?.answers ?? {})) if (a && 'value' in a) answers[field] = a.value;
+      const { recommendations, missing, reviews, prescriptionOnly } = recommendFluid(this.guidelines, {
         profiles: state?.progress.profiles ?? [],
-        residualUrineMl: urine.fresh ? urine.record?.volumeMl ?? null : null,
+        ckdStage: isStage(answers['ckd.stage']) ? answers['ckd.stage'] : null,
+        answers,
+        allowUnapproved: this.config.allowDraft,
       });
-      resolution = resolveFluid({
+      resolution = resolveFluid(this.guidelines, {
         stops: state?.progress.stops ?? [],
         diagnosesAnswered: state ? state.answers[DIAGNOSES_FIELD] !== undefined : false,
         recommendations,
         missing,
+        reviews,
+        prescriptionOnly,
         prescription,
       });
       inputs = {
@@ -110,16 +127,33 @@ export class NutritionService {
     };
   }
 
-  /** InterdialyticWeightGainMonitor: IDWG entries with the ≥ X % alert. Separate from the allowance. */
+  /**
+   * Hemodialysis monitor: IDWG (% of target weight), estimated UF rate and weight above target.
+   * Soft alerts for assessment by the dialysis team; never a diagnosis, treatment or limit change.
+   */
   async idwgMonitor(patientId: string, now: Date) {
     const { idwg, currentDryWeightKg } = await this.dialysis.summary(patientId, now);
-    const { alertPercent, source } = this.fluidRules.idwg;
+    const f = this.guidelines.fluid;
+    const src = (gov: Parameters<typeof describeRule>[1]) => describeRule(this.guidelines.sources, gov);
+    const above = ruleRuns(f.aboveTargetWeight.governance, this.config.allowDraft)
+      ? aboveTargetWeightAlert(idwg, f.aboveTargetWeight.alertAboveKg, f.aboveTargetWeight.consecutiveSessions)
+      : null;
     return {
-      alertPercent,
-      source,
+      alertPercent: f.idwg.alertPercentOfTargetWeight,
+      source: src(f.idwg.governance),
+      ufRate: { alertAboveMlPerHourPerKg: f.ufRate.alertAboveMlPerHourPerKg, source: src(f.ufRate.governance) },
+      aboveTargetWeight: { alertAboveKg: f.aboveTargetWeight.alertAboveKg, alert: above, source: src(f.aboveTargetWeight.governance) },
       ruleset: this.rulesetMeta,
       currentDryWeightKg,
-      entries: idwg.map((e) => ({ ...e, alert: idwgAlert(e.percentOfDryWeight, alertPercent) })),
+      entries: idwg.map((e) => {
+        const rate = ufRate(e.idwgKg, e.durationMinutes, e.dryWeightKg);
+        return {
+          ...e,
+          alert: idwgAlert(e.percentOfDryWeight, f.idwg.alertPercentOfTargetWeight),
+          ufRateMlPerHourPerKg: rate,
+          ufRateAlert: ufRateAlert(rate, f.ufRate.alertAboveMlPerHourPerKg),
+        };
+      }),
     };
   }
 
@@ -147,7 +181,7 @@ export class NutritionService {
   private async freshUrine(patientId: string, now: Date) {
     const { latestUrineOutput } = await this.dialysis.summary(patientId, now);
     if (!latestUrineOutput) return { record: null, fresh: false };
-    const oldest = subtractMonths(localDateOf(now, DEFAULT_TIME_ZONE), this.fluidRules.urineFreshnessMonths);
+    const oldest = subtractMonths(localDateOf(now, DEFAULT_TIME_ZONE), this.guidelines.fluid.residualUrineFreshness.months);
     return { record: latestUrineOutput, fresh: latestUrineOutput.measuredOn >= oldest };
   }
 }

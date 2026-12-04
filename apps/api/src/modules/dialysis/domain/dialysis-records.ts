@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 type Base = { id: string; patientId: string; enteredBy: string; createdAt: Date };
 
 export type DryWeightRow = Base & { weightKg: number; effectiveFrom: string };
-export type SessionRow = Base & { sessionDate: string; preWeightKg: number; postWeightKg: number | null };
+export type SessionRow = Base & { sessionDate: string; preWeightKg: number; postWeightKg: number | null; durationMinutes: number | null };
 export type UrineOutputRow = Base & { volumeMl: number; periodHours: number; measuredOn: string };
 
 export function newRecord<T extends object>(

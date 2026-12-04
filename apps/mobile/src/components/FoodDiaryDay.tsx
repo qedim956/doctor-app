@@ -6,6 +6,7 @@ import { DEFAULT_TIME_ZONE, localDateOf } from '@clinic/domain';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { type IconName, TargetBar } from './charts';
+import { Disclaimer } from './RuleInfo';
 import { AppText, Button, Card, ErrorBanner, NoticeBanner } from './ui';
 
 export const MEAL_LABEL: Record<string, string> = { breakfast: 'Səhər yeməyi', lunch: 'Nahar', dinner: 'Şam yeməyi', snack: 'Ara qəlyanaltı' };
@@ -94,11 +95,24 @@ export function FoodDiaryDay({ patientId, editable, onAdd }: { patientId: string
       {day && day.progress.length > 0 && (
         <Card className="gap-3">
           <AppText variant="heading">Hədəflə müqayisə</AppText>
-          {day.progress.map((p) => (
-            <TargetBar key={p.nutrient} label={NUTRIENT[p.nutrient] ?? p.nutrient} icon={ICON[p.nutrient] ?? 'food'} value={p.eaten} min={p.min} max={p.max} unit={UNIT[p.unit] ?? p.unit} />
-          ))}
+          {day.progress.map((p) =>
+            p.state === 'tracking' || (p.state === 'unknown' && p.min === null && p.max === null) ? (
+              // K/P without a clinician's limit: amount only, no red/green.
+              <View key={p.nutrient} className="gap-0.5">
+                <View className="flex-row justify-between gap-3">
+                  <AppText>{NUTRIENT[p.nutrient] ?? p.nutrient} · İzləmə</AppText>
+                  <AppText className="font-semibold">{p.eaten === null ? 'məlum deyil' : `${r(p.eaten)} ${UNIT[p.unit] ?? p.unit}`}</AppText>
+                </View>
+                {p.perProteinMgPerG !== null && <AppText variant="caption">Fosfor/zülal nisbəti: {p.perProteinMgPerG} mq/q</AppText>}
+                {p.alert === 'lab_high' && <AppText variant="caption">Son analiziniz normadan yüksəkdir; həkiminizlə danışın.</AppText>}
+              </View>
+            ) : (
+              <TargetBar key={p.nutrient} label={NUTRIENT[p.nutrient] ?? p.nutrient} icon={ICON[p.nutrient] ?? 'food'} value={p.eaten} min={p.min} max={p.max} unit={UNIT[p.unit] ?? p.unit} />
+            ),
+          )}
           {day.progress.some((p) => p.state === 'above') && <AppText variant="caption">Qırmızı: gündəlik hədd keçilib.</AppText>}
           <AppText variant="caption">Əlavə edilən duz natriuma daxil deyil.</AppText>
+          <Disclaimer />
         </Card>
       )}
       {day && day.targetsStatus !== 'ready' && <NoticeBanner message="Hədəflər hazır olanda müqayisə burada görünəcək." />}

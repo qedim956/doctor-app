@@ -17,6 +17,8 @@ import type {
   FluidTargetKind,
   IdwgEntry,
   RuleSource,
+  PhosphorusSource,
+  WarningLevel,
   CareTeamStatus,
   DoctorApprovalStatus,
   LinkRequestStatus,
@@ -206,19 +208,22 @@ export type DialysisRecordBase = { id: string; patientId: string; enteredBy: str
 export type DialysisSummary = {
   currentDryWeightKg: number | null;
   dryWeights: Array<DialysisRecordBase & { weightKg: number; effectiveFrom: string }>;
-  sessions: Array<DialysisRecordBase & { sessionDate: string; preWeightKg: number; postWeightKg: number | null }>;
+  sessions: Array<DialysisRecordBase & { sessionDate: string; preWeightKg: number; postWeightKg: number | null; durationMinutes: number | null }>;
   latestUrineOutput: (DialysisRecordBase & { volumeMl: number; periodHours: number; measuredOn: string }) | null;
   urineOutputs: Array<DialysisRecordBase & { volumeMl: number; periodHours: number; measuredOn: string }>;
   idwg: IdwgEntry[];
 };
 
-/** GET /patients/:id/nutrition/idwg */
+/** GET /patients/:id/nutrition/idwg — soft alerts for the dialysis team's assessment. */
 export type IdwgMonitor = {
   alertPercent: number;
   source: RuleSource;
+  ufRate: { alertAboveMlPerHourPerKg: number; source: RuleSource };
+  /** alert null: "sustained" is not defined in the reference yet (not evaluated). */
+  aboveTargetWeight: { alertAboveKg: number; alert: boolean | null; source: RuleSource };
   ruleset: { key: string; version: number; status: "draft" | "approved" };
   currentDryWeightKg: number | null;
-  entries: Array<IdwgEntry & { alert: boolean }>;
+  entries: Array<IdwgEntry & { alert: boolean; ufRateMlPerHourPerKg: number | null; ufRateAlert: boolean }>;
 };
 
 type Names = { az: string; ru: string; en: string };
@@ -282,6 +287,8 @@ export type MealPlanSummary = {
   createdAt: string;
   finishedAt: string | null;
   review: { decision: "approved" | "rejected"; note: string | null; reviewedAt: string } | null;
+  /** Built from an earlier clinical reference: hidden from the patient, cannot be approved. */
+  referenceOutdated: boolean;
 };
 export type MealPlanItem = {
   ref: string;
@@ -313,4 +320,13 @@ export type FoodLogEntry = {
 };
 export type FoodLogDay = { date: string; entries: FoodLogEntry[]; totals: PlanValues; targetsStatus: string; progress: DiaryProgress[] };
 export type FoodLogRecent = Pick<FoodLogEntry, "ref" | "names" | "amount" | "unit" | "mealType">;
-export type FoodCatalogHit = { ref: string; kind: "recipe" | "food"; names: { az: string; ru: string; en: string }; category: string; per: "serving" | "100g"; values: PlanValues };
+export type FoodCatalogHit = {
+  ref: string;
+  kind: "recipe" | "food";
+  names: { az: string; ru: string; en: string };
+  category: string;
+  per: "serving" | "100g";
+  values: PlanValues;
+  /** Foods only; null when unknown or while the mapping awaits approval. */
+  phosphorusSource: { source: PhosphorusSource; warning: WarningLevel; rule: RuleSource } | null;
+};

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { FoodCategory, FoodNutrient } from './foods.js';
 import type { NutrientTarget } from './rules/nutrients.js';
+import type { NutritionGuidelines } from './rules/guidelines.js';
 
 // 7-day meal plans (CLAUDE.md §10, §11). The LLM proposes only references to verified
 // foods / approved recipes and amounts; every number shown is recalculated here from the
@@ -94,23 +95,8 @@ export const AI_MEAL_PLAN_JSON_SCHEMA = {
   },
 } as const;
 
-export const mealValidationRulesetSchema = z.strictObject({
-  key: z.literal('meal-validation'),
-  version: z.number().int().positive(),
-  status: z.enum(['draft', 'approved']),
-  approvedBy: z.string().optional(),
-  approvedAt: z.iso.date().optional(),
-  note: z.string().optional(),
-  /** Daily total may differ from a target range by this percentage (both ends). */
-  tolerancePercent: z.number().min(0).max(50),
-  /** A "max only" limit (sodium, the doctor's K/P limit) is never exceeded. */
-  maxLimitsAreHard: z.literal(true),
-  requiredMeals: z.array(z.enum(MEAL_TYPES)).min(1),
-  /** Every plan goes to the doctor before the patient sees it. */
-  doctorApproval: z.literal('always'),
-  animalProteinCategories: z.array(z.string()).min(1),
-});
-export type MealValidationRuleset = z.infer<typeof mealValidationRulesetSchema>;
+/** Menu validation section of the clinical reference (content/rules/nutrition-guidelines.v*.json) + its version. */
+export type MealValidationRuleset = NutritionGuidelines['mealValidation'] & { key: 'nutrition-guidelines'; version: number };
 
 /** Nutrients the validator sums per day. */
 export const PLAN_NUTRIENTS = ['energy_kcal', 'protein_g', 'carbohydrate_g', 'fat_g', 'sodium_mg', 'potassium_mg', 'phosphorus_mg', 'calcium_mg'] as const satisfies readonly FoodNutrient[];
@@ -203,6 +189,8 @@ export function computeDayTotals(plan: AiMealPlan, catalog: Map<string, CatalogE
 export function planGenerationBlock(targets: { status: string; targets: NutrientTarget[] }): string | null {
   if (targets.status !== 'ready') return `targets_${targets.status}`;
   if (targets.targets.some((t) => t.status === 'requires_clinician_review')) return 'targets_require_doctor';
+  // High K/P lab without the clinician's individual limit: the doctor sets the limit first.
+  if (targets.targets.some((t) => t.status === 'monitoring' && t.alert === 'lab_high')) return 'targets_require_doctor';
   return null;
 }
 
@@ -248,7 +236,8 @@ export function validateMealPlan(
   }
 
   const days = computeDayTotals(plan, catalog);
-  const t = ruleset.tolerancePercent / 100;
+  // Tolerance only where the reference allows it (energy); never for K, P, Na, fluid or other safety limits.
+  const tol = (n: NutrientTarget['nutrient']) => ((ruleset.toleranceAppliesTo as readonly string[]).includes(n) ? ruleset.tolerancePercent / 100 : 0);
 
   for (const target of targets) {
     const n = TARGET_TO_PLAN[target.nutrient];
@@ -258,6 +247,7 @@ export function validateMealPlan(
       continue;
     }
     if (target.status !== 'ready' && target.status !== 'prescribed') continue;
+    const t = tol(target.nutrient);
     for (const { day, totals } of days) {
       const v = totals[n];
       if (v === null) {

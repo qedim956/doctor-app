@@ -1,0 +1,1 @@
+ALTER TABLE "dialysis_sessions" ADD COLUMN "duration_minutes" integer;

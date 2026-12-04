@@ -2,14 +2,16 @@ import { z } from 'zod';
 
 // Hemodialysis records (CLAUDE.md §6, §8): dry weight, sessions with pre/post weights,
 // residual urine output, and interdialytic weight gain (IDWG). No clinical threshold here:
-// the IDWG limit (X % of dry weight) and the fluid allowance (urine + Y mL) are approved
-// clinical parameters stored with the rules, not in this file.
+// alert thresholds live in content/rules/nutrition-guidelines.v*.json.
 
 /** Sanity bounds for a body weight entry (technical, not clinical). */
 export const WEIGHT_MIN_KG = 20;
 export const WEIGHT_MAX_KG = 300;
 /** Sanity bound for one 24-hour urine volume (technical). */
 export const URINE_MAX_ML = 10000;
+/** Sanity bounds for one session's duration (technical, not clinical). */
+export const SESSION_MIN_MINUTES = 30;
+export const SESSION_MAX_MINUTES = 720;
 
 const weightKg = z
   .number()
@@ -28,6 +30,13 @@ export const createDialysisSessionSchema = z.object({
   sessionDate: z.iso.date(),
   preWeightKg: weightKg,
   postWeightKg: weightKg.optional(),
+  /** Session length, for the estimated ultrafiltration rate. Optional: unknown is not guessed. */
+  durationMinutes: z
+    .number()
+    .int()
+    .min(SESSION_MIN_MINUTES, `Ən azı ${SESSION_MIN_MINUTES} dəqiqə`)
+    .max(SESSION_MAX_MINUTES, `Ən çox ${SESSION_MAX_MINUTES} dəqiqə`)
+    .optional(),
 });
 export type CreateDialysisSessionInput = z.infer<typeof createDialysisSessionSchema>;
 
@@ -42,7 +51,7 @@ export const createUrineOutputSchema = z.object({
 });
 export type CreateUrineOutputInput = z.input<typeof createUrineOutputSchema>;
 
-export type SessionWeights = { sessionDate: string; preWeightKg: number; postWeightKg: number | null };
+export type SessionWeights = { sessionDate: string; preWeightKg: number; postWeightKg: number | null; durationMinutes?: number | null };
 export type DryWeightRecord = { weightKg: number; effectiveFrom: string };
 
 export type IdwgEntry = {
@@ -57,6 +66,10 @@ export type IdwgEntry = {
   dryWeightKg: number | null;
   /** idwgKg as % of dry weight; null when either is missing. */
   percentOfDryWeight: number | null;
+  /** This session's length; null if not recorded. */
+  durationMinutes: number | null;
+  /** This session's post-dialysis weight. */
+  postWeightKg: number | null;
 };
 
 const round = (n: number, digits: number) => Math.round(n * 10 ** digits) / 10 ** digits;
@@ -89,6 +102,8 @@ export function computeIdwg(sessions: SessionWeights[], dryWeights: DryWeightRec
       idwgKg,
       dryWeightKg,
       percentOfDryWeight: idwgKg !== null && dryWeightKg ? round((idwgKg / dryWeightKg) * 100, 1) : null,
+      durationMinutes: cur.durationMinutes ?? null,
+      postWeightKg: cur.postWeightKg,
     });
   }
   return out;
