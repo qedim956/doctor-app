@@ -10,6 +10,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CareTeamModule } from './modules/care-team/care-team.module.js';
 import { ClinicalNotesModule } from './modules/clinical-notes/clinical-notes.module.js';
 import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
+import { WeightsModule } from './modules/weights/weights.module.js';
 import { NutritionModule } from './modules/nutrition/nutrition.module.js';
 import { DialysisModule } from './modules/dialysis/dialysis.module.js';
 import { FoodsModule } from './modules/foods/foods.module.js';
@@ -19,7 +20,7 @@ import { FoodLogsModule } from './modules/food-logs/food-logs.module.js';
 import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule, MealPlansModule, FoodLogsModule, MonitoringModule],
+  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule, MealPlansModule, FoodLogsModule, MonitoringModule, WeightsModule],
   controllers: [AppController],
   providers: [AppService],
 })

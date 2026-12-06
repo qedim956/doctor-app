@@ -162,6 +162,13 @@
       "when": 1796479505677,
       "tag": "0022_nutrition_assessments",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796586211735,
+      "tag": "0023_weight_records",
+      "breakpoints": true
     }
   ]
 }

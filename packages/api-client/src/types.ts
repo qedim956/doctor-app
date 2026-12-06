@@ -359,3 +359,7 @@ export type MonitoringOverview = {
   lastSga?: { rating: SgaRating | null; assessedOn: string; note: string | null } | null;
   ruleset: { key: string; version: number; status: "draft" | "approved" };
 };
+
+/** GET /patients/:id/weights: one weight per day (newest record of the day), oldest first. */
+export type WeightRecordView = { id: string; measuredOn: string; weightKg: number; enteredBy: string; createdAt: string };
+export type WeightHistory = { latest: WeightRecordView | null; records: WeightRecordView[] };

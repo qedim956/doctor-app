@@ -124,6 +124,24 @@
       },
       "proteinBelowGPerKg": { "dialysis": 0.8, "nonDialysis": 0.6 },
       "energyBelowKcalPerKg": 25
+    },
+    "weightLoss": {
+      "governance": {
+        "id": "pew.weight_loss",
+        "category": "physician_threshold",
+        "source": "ISRNM_PEW",
+        "section": "Body mass criterion: unintended weight loss > 5 % over 3 months or > 10 % over 6 months; the app cannot tell intended from unintended loss and compares the oldest and newest weight inside each window (on hemodialysis: dry weight) (proposal, awaiting approval)",
+        "evidenceGrade": null,
+        "note": "Son aylarda çəkiniz azalıbsa, dietoloqla danışmaq tövsiyə olunur. Bu, diaqnoz deyil.",
+        "populations": ["CKD G3–G5", "hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "requires_approval"
+      },
+      "windows": [
+        { "months": 3, "percentAbove": 5 },
+        { "months": 6, "percentAbove": 10 }
+      ]
     }
   }
 }

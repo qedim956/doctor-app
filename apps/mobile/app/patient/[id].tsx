@@ -23,6 +23,7 @@ import { useTheme } from '../../src/theme/useTheme';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
 import { IdwgList } from '../../src/components/IdwgList';
+import { WeightCard } from '../../src/components/WeightCard';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
 import { FoodDiaryDay } from '../../src/components/FoodDiaryDay';
@@ -242,6 +243,7 @@ export default function PatientDetailScreen() {
       </Card>
       <DoctorFluidPanel patientId={id} target={fluidTarget} onChanged={load} />
       {(idwg.entries.length > 0 || idwg.currentDryWeightKg !== null) && <IdwgList monitor={idwg} />}
+      <WeightCard patientId={id} editable={false} />
 
       {/* Notes */}
       <AppText variant="heading">Həkim qeydləri</AppText>

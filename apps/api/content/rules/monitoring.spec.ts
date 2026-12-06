@@ -103,24 +103,47 @@ describe('PEW signals ("talk to your dietitian", no diagnosis)', () => {
     assessDiary(m, { population: HD, days: [day('2026-12-01', protein), day('2026-12-02', protein), day('2026-12-03', protein)], dialysisDates: new Set(['2026-12-01']), weightKg: 70, allowUnapproved });
 
   it('approved rules only: albumin below the laboratory range; BMI and intake wait for approval', () => {
-    const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: 35 }, bmi: 20, diary: diary(false), allowUnapproved: false });
+    const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: 35 }, bmi: 20, diary: diary(false), weights: [], today: '2026-12-05', allowUnapproved: false });
     expect(r).toMatchObject({ status: 'evaluated', message: 'Qidalanmanızı dietoloqunuzla müzakirə edin.' });
     if (r.status !== 'evaluated') throw new Error('x');
     expect(r.signals.map((s) => s.kind)).toEqual(['albumin_below_lab_range']);
   });
 
   it('albumin without the laboratory range is not evaluated (no app number)', () => {
-    const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: null }, bmi: null, diary: diary(false), allowUnapproved: false });
+    const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: null }, bmi: null, diary: diary(false), weights: [], today: '2026-12-05', allowUnapproved: false });
     expect(r).toMatchObject({ status: 'evaluated', signals: [], message: null, notEvaluated: ['albumin_below_lab_range'] });
   });
 
   it('with the pending criteria allowed (draft mode): BMI and diary intake per kg', () => {
-    const r = pewSignals(m, { population: HD, albumin: null, bmi: 22, diary: diary(true), allowUnapproved: true });
+    const r = pewSignals(m, { population: HD, albumin: null, bmi: 22, diary: diary(true), weights: [], today: '2026-12-05', allowUnapproved: true });
     if (r.status !== 'evaluated') throw new Error('x');
     expect(r.signals.map((s) => s.kind)).toEqual(['bmi_low', 'protein_intake_low']);
   });
 
+  it('weight loss waits for approval; in draft mode > 5 % in 3 months or > 10 % in 6 months', () => {
+    const w = (measuredOn: string, weightKg: number) => ({ measuredOn, weightKg });
+    const base = { population: HD, albumin: null, bmi: null, diary: { status: 'not_applicable' as const }, today: '2026-12-05' };
+    const approvedOnly = pewSignals(m, { ...base, weights: [w('2026-10-01', 70), w('2026-12-01', 65)], allowUnapproved: false });
+    if (approvedOnly.status !== 'evaluated') throw new Error('x');
+    expect(approvedOnly.signals).toEqual([]);
+    expect(approvedOnly.notEvaluated).not.toContain('weight_loss');
+
+    const draft = (weights: Array<{ measuredOn: string; weightKg: number }>) => {
+      const r = pewSignals(m, { ...base, weights, allowUnapproved: true });
+      if (r.status !== 'evaluated') throw new Error('x');
+      return r;
+    };
+    // 70 → 66 within 3 months = 5.7 %
+    expect(draft([w('2026-10-01', 70), w('2026-12-01', 66)]).signals.map((s) => s.kind)).toEqual(['weight_loss']);
+    // exactly 5 % is not "more than"
+    expect(draft([w('2026-10-01', 70), w('2026-12-01', 66.5)]).signals).toEqual([]);
+    // 8 % over 5 months: under 10 % in 6 months, and the 3-month window has a single point
+    expect(draft([w('2026-07-10', 75), w('2026-12-01', 69)]).signals).toEqual([]);
+    // a single measurement: not evaluated, never assumed stable
+    expect(draft([w('2026-12-01', 66)]).notEvaluated).toContain('weight_loss');
+  });
+
   it('not for kidney stones alone', () => {
-    expect(pewSignals(m, { population: { profiles: ['stones'], ckdStage: null }, albumin: null, bmi: null, diary: { status: 'not_applicable' }, allowUnapproved: false })).toEqual({ status: 'not_applicable' });
+    expect(pewSignals(m, { population: { profiles: ['stones'], ckdStage: null }, albumin: null, bmi: null, diary: { status: 'not_applicable' }, weights: [], today: '2026-12-05', allowUnapproved: false })).toEqual({ status: 'not_applicable' });
   });
 });

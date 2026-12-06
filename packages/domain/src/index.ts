@@ -21,6 +21,7 @@ export * from "./rules/monitoring.js";
 export * from "./rules/fluid.js";
 export * from "./rules/fluid-reminders.js";
 export * from "./rules/diary-reminders.js";
+export * from "./weights.js";
 export * from "./rules/fluid-prescription.schema.js";
 export * from "./rules/nutrients.js";
 export * from "./meal-plans.js";

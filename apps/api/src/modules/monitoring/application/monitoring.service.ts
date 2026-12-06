@@ -17,6 +17,7 @@ import { LabsService } from '../../labs/application/labs.service.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { NUTRITION_CONFIG, type NutritionConfig } from '../../nutrition/application/nutrition.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
+import { WeightsService } from '../../weights/application/weights.service.js';
 import { ASSESSMENT_REPOSITORY, type AssessmentRepository, newAssessment } from '../domain/assessment.js';
 
 const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -36,6 +37,7 @@ export class MonitoringService {
     private readonly dialysis: DialysisService,
     private readonly labs: LabsService,
     private readonly patients: PatientsService,
+    private readonly weights: WeightsService,
   ) {}
 
   async addAssessment(patientId: string, input: ParsedAssessmentInput, userId: string, now: Date) {
@@ -60,11 +62,12 @@ export class MonitoringService {
     const window = this.rules.diaryAssessment.lookbackDays;
     const dates = Array.from({ length: window }, (_, i) => shiftDate(today, -(window - 1 - i)));
 
-    const [days, summary, latestLabs, records] = await Promise.all([
+    const [days, summary, latestLabs, records, weightHistory] = await Promise.all([
       this.foodLogs.dailyTotals(patientId, dates),
       this.dialysis.summary(patientId, now),
       this.labs.latest(patientId, now),
       this.repo.listByPatient(patientId),
+      this.weights.history(patientId),
     ]);
     const dialysisDates = new Set(summary.sessions.map((s) => s.sessionDate));
     // Per-kg intake on the same weight the targets use (dry weight on dialysis).
@@ -79,6 +82,12 @@ export class MonitoringService {
       albumin: albuminLab ? { value: albuminLab.value, referenceLow: albuminLab.referenceLow } : null,
       bmi,
       diary,
+      // Weight trend: on hemodialysis the prescribed dry weight (body weight swings between
+      // sessions), otherwise the recorded body weight.
+      weights: profiles.includes('hemodialysis')
+        ? summary.dryWeights.map((d) => ({ measuredOn: d.effectiveFrom, weightKg: d.weightKg }))
+        : weightHistory.records.map((r) => ({ measuredOn: r.measuredOn, weightKg: r.weightKg })),
+      today,
       allowUnapproved,
     });
 

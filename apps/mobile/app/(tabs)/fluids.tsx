@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
 import type { FluidTarget, FluidsToday } from '@clinic/api-client';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
+import { WeightCard } from '../../src/components/WeightCard';
 import { WeekBars } from '../../src/components/charts';
 import {
   type ReminderState,
@@ -247,6 +248,8 @@ export default function FluidsScreen() {
           </Card>
         </>
       )}
+
+      <WeightCard patientId={patientId} editable />
     </Screen>
   );
 }

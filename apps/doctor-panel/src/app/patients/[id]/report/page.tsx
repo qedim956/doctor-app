@@ -67,13 +67,14 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
   await getCurrentDoctor();
   const { id } = await params;
   const api = renderApi();
-  const [patient, targets, labs, idwg, monitoring, assessments] = await Promise.all([
+  const [patient, targets, labs, idwg, monitoring, assessments, weights] = await Promise.all([
     api.patients.get(id),
     api.nutrition.targets(id),
     api.labs.list(id),
     api.nutrition.idwg(id),
     api.monitoring.overview(id),
     api.monitoring.assessments(id),
+    api.weights.history(id),
   ]);
   const m: MonitoringOverview = monitoring;
   const generated = new Date().toLocaleString("az-AZ", { timeZone: "Asia/Baku" });
@@ -191,6 +192,17 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
             </tbody>
           </table>
           <p className="text-xs text-muted-foreground">Xəbərdarlıqlar qiymətləndirmə üçündür, diaqnoz deyil.</p>
+        </Section>
+      )}
+
+      {weights.records.length > 0 && (
+        <Section title="Çəki">
+          <p>
+            {weights.records
+              .slice(-8)
+              .map((w) => `${w.measuredOn}: ${w.weightKg} kq`)
+              .join(" · ")}
+          </p>
         </Section>
       )}
 

@@ -13,14 +13,14 @@ export const URINE_MAX_ML = 10000;
 export const SESSION_MIN_MINUTES = 30;
 export const SESSION_MAX_MINUTES = 720;
 
-const weightKg = z
+export const weightKgSchema = z
   .number()
   .min(WEIGHT_MIN_KG, `Çəki ən azı ${WEIGHT_MIN_KG} kq olmalıdır`)
   .max(WEIGHT_MAX_KG, `Çəki ən çox ${WEIGHT_MAX_KG} kq ola bilər`);
 
 /** Dry weight as prescribed by the nephrologist, valid from a date. */
 export const createDryWeightSchema = z.object({
-  weightKg,
+  weightKg: weightKgSchema,
   effectiveFrom: z.iso.date(),
 });
 export type CreateDryWeightInput = z.infer<typeof createDryWeightSchema>;
@@ -28,8 +28,8 @@ export type CreateDryWeightInput = z.infer<typeof createDryWeightSchema>;
 /** One dialysis session. Post weight may be added later by a new record for the same date. */
 export const createDialysisSessionSchema = z.object({
   sessionDate: z.iso.date(),
-  preWeightKg: weightKg,
-  postWeightKg: weightKg.optional(),
+  preWeightKg: weightKgSchema,
+  postWeightKg: weightKgSchema.optional(),
   /** Session length, for the estimated ultrafiltration rate. Optional: unknown is not guessed. */
   durationMinutes: z
     .number()

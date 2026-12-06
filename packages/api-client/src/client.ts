@@ -3,6 +3,7 @@ import type {
   CreateClinicalNoteInput,
   CreateDialysisSessionInput,
   CreateDryWeightInput,
+  CreateWeightInput,
   CreateLinkRequestInput,
   CreateUrineOutputInput,
   FluidPrescriptionInput,
@@ -32,6 +33,7 @@ import type {
   MonitoringOverview,
   DoctorProfile,
   DialysisSummary,
+  WeightHistory,
   DoctorSummary,
   Food,
   FluidTarget,
@@ -307,6 +309,11 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<unknown>(`/patients/${patientId}/dialysis/sessions`, post(input)),
       addUrineOutput: (patientId: string, input: CreateUrineOutputInput) =>
         request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
+    },
+    weights: {
+      history: (patientId: string, init?: RequestInit) => request<WeightHistory>(`/patients/${patientId}/weights`, init),
+      /** A correction is a new record for the same day (insert only). */
+      add: (patientId: string, input: CreateWeightInput) => request<unknown>(`/patients/${patientId}/weights`, post(input)),
     },
     foods: {
       search: (query: { q?: string; category?: string; limit?: number } = {}, init?: RequestInit) => {

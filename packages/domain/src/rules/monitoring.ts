@@ -84,6 +84,11 @@ const monitoringObject = z.strictObject({
       proteinBelowGPerKg: z.strictObject({ dialysis: positive, nonDialysis: positive }),
       energyBelowKcalPerKg: positive,
     }),
+    /** Loss of body weight within a window: a signal fires when any window's loss exceeds its percent. */
+    weightLoss: z.strictObject({
+      governance: governanceSchema,
+      windows: z.array(z.strictObject({ months: z.number().int().min(1).max(24), percentAbove: positive })).min(1),
+    }),
   }),
 });
 
@@ -91,13 +96,13 @@ export type MonitoringRules = z.infer<typeof monitoringObject>;
 export const monitoringRulesSchema = monitoringObject
   .refine((m) => m.status !== 'approved' || (m.approvedBy && m.approvedAt), { message: 'approved needs approvedBy/approvedAt' })
   .superRefine((m, ctx) => {
-    const ids = [m.diaryAssessment.governance, ...m.reminders.map((r) => r.governance), m.pewSignals.albuminBelowLabRange.governance, m.pewSignals.bmi.governance, m.pewSignals.intake.governance].map((g) => g.id);
+    const ids = [m.diaryAssessment.governance, ...m.reminders.map((r) => r.governance), m.pewSignals.albuminBelowLabRange.governance, m.pewSignals.bmi.governance, m.pewSignals.intake.governance, m.pewSignals.weightLoss.governance].map((g) => g.id);
     const dup = ids.find((id, i) => ids.indexOf(id) !== i);
     if (dup) ctx.addIssue({ code: 'custom', message: `duplicate rule id ${dup}` });
     for (const g of [m.diaryAssessment.governance, ...m.reminders.map((r) => r.governance)]) {
       if (!m.sources[g.source]) ctx.addIssue({ code: 'custom', message: `unknown source ${g.source}` });
     }
-    for (const g of [m.pewSignals.albuminBelowLabRange.governance, m.pewSignals.bmi.governance, m.pewSignals.intake.governance]) {
+    for (const g of [m.pewSignals.albuminBelowLabRange.governance, m.pewSignals.bmi.governance, m.pewSignals.intake.governance, m.pewSignals.weightLoss.governance]) {
       if (!m.sources[g.source]) ctx.addIssue({ code: 'custom', message: `unknown source ${g.source}` });
     }
   });
@@ -229,7 +234,7 @@ export function assessmentsDue(
 
 // ---------- PEW signals ("talk to your dietitian", never a diagnosis) ----------
 
-export type PewSignalKind = 'albumin_below_lab_range' | 'bmi_low' | 'protein_intake_low' | 'energy_intake_low';
+export type PewSignalKind = 'albumin_below_lab_range' | 'bmi_low' | 'protein_intake_low' | 'energy_intake_low' | 'weight_loss';
 export type PewSignals =
   | { status: 'not_applicable' | 'blocked' }
   | { status: 'evaluated'; signals: Array<{ kind: PewSignalKind; source: RuleSource }>; message: string | null; notEvaluated: PewSignalKind[] };
@@ -243,6 +248,9 @@ export function pewSignals(
     bmi: number | null;
     /** Diary assessment (complete only); per-kg means by group. */
     diary: DiaryAssessment;
+    /** Body weight series (on hemodialysis: dry weight), any order. */
+    weights: WeightPoint[];
+    today: string;
     allowUnapproved: boolean;
   },
 ): PewSignals {
@@ -275,7 +283,29 @@ export function pewSignals(
       else if (values.some((v) => (v.energyKcal ?? 0) < p.intake.energyBelowKcalPerKg)) signals.push({ kind: 'energy_intake_low', source: src });
     }
   }
-  if (!runs(p.albuminBelowLabRange.governance) && !runs(p.bmi.governance) && !runs(p.intake.governance)) return { status: 'blocked' };
+  if (runs(p.weightLoss.governance)) {
+    const losses = p.weightLoss.windows.map((w) => ({ w, pct: weightLossPercent(input.weights, input.today, w.months) }));
+    if (losses.every((l) => l.pct === null)) notEvaluated.push('weight_loss');
+    else if (losses.some((l) => l.pct !== null && l.pct > l.w.percentAbove)) signals.push({ kind: 'weight_loss', source: describe(m, p.weightLoss.governance) });
+  }
+  if (![p.albuminBelowLabRange, p.bmi, p.intake, p.weightLoss].some((r) => runs(r.governance))) return { status: 'blocked' };
   return { status: 'evaluated', signals, message: signals.length ? p.message : null, notEvaluated };
 }
 
+
+export type WeightPoint = { measuredOn: string; weightKg: number };
+
+/**
+ * Weight lost within the last `months` (up to today), in % of the oldest weight in that window:
+ * (oldest − newest) / oldest × 100. Negative = gain. null when the window holds fewer than two
+ * measurements on different days: never guessed from older or missing data.
+ */
+export function weightLossPercent(weights: WeightPoint[], today: string, months: number): number | null {
+  const from = addMonths(today, -months);
+  const inWindow = weights.filter((w) => w.measuredOn >= from && w.measuredOn <= today).sort((a, b) => a.measuredOn.localeCompare(b.measuredOn));
+  if (inWindow.length < 2) return null;
+  const oldest = inWindow[0]!;
+  const newest = inWindow[inWindow.length - 1]!;
+  if (oldest.measuredOn === newest.measuredOn) return null;
+  return Math.round(((oldest.weightKg - newest.weightKg) / oldest.weightKg) * 1000) / 10;
+}
