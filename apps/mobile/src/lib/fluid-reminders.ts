@@ -21,12 +21,20 @@ export async function setRemindersEnabled(enabled: boolean) {
 
 type NotificationsModule = NonNullable<Awaited<ReturnType<typeof loadNotifications>>>;
 
+let channelId: string | undefined = CHANNEL;
+
 async function ensurePermission(Notifications: NotificationsModule): Promise<boolean> {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Su xatırlatmaları',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
+    // Expo Go on Android rejects channel creation; fall back to the default channel there.
+    try {
+      await Notifications.setNotificationChannelAsync(CHANNEL, {
+        name: 'Su xatırlatmaları',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+      channelId = CHANNEL;
+    } catch {
+      channelId = undefined;
+    }
   }
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
@@ -65,7 +73,7 @@ export async function syncFluidReminders(target: FluidTarget | null, totalMl: nu
   for (const date of times) {
     await Notifications.scheduleNotificationAsync({
       content: { title: 'Su vaxtıdır 💧', body: 'Bir stəkan su için və tətbiqdə qeyd edin.', data: { type: TYPE } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId },
     });
   }
   return 'on';
