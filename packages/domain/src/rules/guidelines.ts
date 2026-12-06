@@ -11,6 +11,7 @@ export const SOURCE_IDS = [
   'KDIGO2017',
   'UKKA_HD',
   'ISRNM',
+  'ISRNM_PEW',
   'EAU_UROLITHIASIS',
   'ADA_SOC',
   'KSN_HD',
@@ -37,7 +38,8 @@ export type RuleCategory = (typeof RULE_CATEGORIES)[number];
 export const APPROVAL_STATES = ['approved', 'reconfirm', 'requires_approval'] as const;
 export type ApprovalState = (typeof APPROVAL_STATES)[number];
 
-const key = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/);
+export const ruleKey = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/);
+const key = ruleKey;
 export const CKD_STAGES = ['g1', 'g2', 'g3a', 'g3b', 'g4', 'g5'] as const;
 export type CkdStage = (typeof CKD_STAGES)[number];
 
@@ -84,7 +86,7 @@ const range = z
   .refine((r) => r.min <= r.max, { message: 'min > max' });
 
 /** Who a rule applies to: any listed profile, CKD stage filter for the CKD profiles, exclusions. */
-const population = {
+export const populationShape = {
   profiles: z.array(key).min(1),
   /** Applies to the ckd/dkd profiles only; null = every stage. */
   ckdStages: z.array(z.enum(CKD_STAGES)).nullable(),
@@ -92,8 +94,8 @@ const population = {
   excludeCkdStages: z.array(z.enum(CKD_STAGES)),
 };
 
-const perKgRule = z.strictObject({ governance: governanceSchema, ...population, perKg: range });
-const mgRule = z.strictObject({ governance: governanceSchema, ...population, maxMg: z.number().positive() });
+const perKgRule = z.strictObject({ governance: governanceSchema, ...populationShape, perKg: range });
+const mgRule = z.strictObject({ governance: governanceSchema, ...populationShape, maxMg: z.number().positive() });
 
 export const PHOSPHORUS_SOURCES = ['additive', 'animal', 'plant'] as const;
 export type PhosphorusSource = (typeof PHOSPHORUS_SOURCES)[number];
@@ -102,7 +104,7 @@ export type WarningLevel = (typeof WARNING_LEVELS)[number];
 
 const fluidRule = z.strictObject({
   governance: governanceSchema,
-  ...population,
+  ...populationShape,
   parameter: z.enum(['fluid_intake', 'urine_volume']),
   kind: z.enum(['minimum', 'maximum']),
   ml: z.number().int().positive(),
@@ -129,7 +131,7 @@ const guidelinesObject = z.strictObject({
       others: z.literal('actual_capped_at_ideal_bmi'),
       idealBmi: z.number().positive(),
     }),
-    energy: z.array(z.strictObject({ governance: governanceSchema, ...population, kcalPerKg: range })),
+    energy: z.array(z.strictObject({ governance: governanceSchema, ...populationShape, kcalPerKg: range })),
     protein: z.array(
       perKgRule.extend({
         /** Stored only, never the default (e.g. ISRNM simplified range). */
@@ -141,10 +143,10 @@ const guidelinesObject = z.strictObject({
     /** Conditional (stone type + metabolic evaluation): shown as guidance, never enforced automatically. */
     animalProtein: z.array(perKgRule.extend({ stoneTypes: z.array(key).min(1).nullable() })),
     sodium: z.array(mgRule.extend({ fluidLink: z.string().min(1).nullable() })),
-    potassium: z.strictObject({ governance: governanceSchema, ...population, mode: z.literal('monitor') }),
+    potassium: z.strictObject({ governance: governanceSchema, ...populationShape, mode: z.literal('monitor') }),
     phosphorus: z.strictObject({
       governance: governanceSchema,
-      ...population,
+      ...populationShape,
       mode: z.literal('monitor'),
       warningBySource: z.strictObject({ additive: z.enum(WARNING_LEVELS), animal: z.enum(WARNING_LEVELS), plant: z.enum(WARNING_LEVELS) }),
       /** Food category → phosphorus source (food data curation). */
@@ -155,14 +157,14 @@ const guidelinesObject = z.strictObject({
     calcium: z.array(
       z.strictObject({
         governance: governanceSchema,
-        ...population,
+        ...populationShape,
         /** Stones only: these stone types (null = not stone-specific). */
         stoneTypes: z.array(key).nullable(),
         mg: range,
       }),
     ),
-    fiber: z.strictObject({ governance: governanceSchema, ...population, g: range }),
-    carbohydrate: z.strictObject({ governance: governanceSchema, ...population }),
+    fiber: z.strictObject({ governance: governanceSchema, ...populationShape, g: range }),
+    carbohydrate: z.strictObject({ governance: governanceSchema, ...populationShape }),
 
     fluid: z.strictObject({
       neutralProfiles: z.array(key),
@@ -234,8 +236,10 @@ export function ruleRuns(g: Governance, allowUnapproved: boolean): boolean {
   return g.approval !== 'requires_approval' || allowUnapproved;
 }
 
-export function describeRule(sources: NutritionGuidelines['sources'], g: Governance): RuleSource {
+export function describeRule(sources: Partial<Record<SourceId, GuidelineSource>>, g: Governance): RuleSource {
   const s = sources[g.source];
+  // The schemas check every governance source exists; reaching this is a content bug.
+  if (!s) throw new Error(`rule ${g.id}: source ${g.source} is not listed`);
   return {
     ruleId: g.id,
     sourceId: g.source,

@@ -91,6 +91,9 @@ async function PatientList() {
           <span>
             {p.fullName}, {p.age} yaş
           </span>
+          <Link href={`/patients/${p.id}/report`} className="text-sm underline">
+            Hesabat
+          </Link>
           <OpenAccountButton id={p.id} name={p.fullName} />
           <DeletePatientButton id={p.id} name={p.fullName} />
         </li>

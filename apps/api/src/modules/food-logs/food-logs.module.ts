@@ -10,5 +10,6 @@ import { DrizzleFoodLogRepository } from './infrastructure/food-log.repositories
   imports: [MealPlansModule, PatientsModule],
   controllers: [FoodLogsController],
   providers: [FoodLogsService, { provide: FOOD_LOG_REPOSITORY, useClass: DrizzleFoodLogRepository }],
+  exports: [FoodLogsService],
 })
 export class FoodLogsModule {}

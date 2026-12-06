@@ -118,6 +118,18 @@ export class FoodLogsService {
     };
   }
 
+  /** Totals and entry count per local day (food-record assessment). */
+  async dailyTotals(patientId: string, dates: string[]) {
+    await this.patients.get(patientId);
+    return Promise.all(
+      dates.map(async (date) => {
+        const { start, end } = dayRange(date, DEFAULT_TIME_ZONE);
+        const entries = await this.repo.listBetween(patientId, start, end);
+        return { date, entries: entries.length, totals: sum(entries) };
+      }),
+    );
+  }
+
   /** Distinct recent items to log again with one tap. */
   async recent(patientId: string) {
     const seen = new Set<string>();

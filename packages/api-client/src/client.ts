@@ -20,13 +20,16 @@ import type {
   LoginInput,
   ResetPasswordInput,
   SaveAnswersInput,
+  CreateAssessmentInput,
 } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
+  AssessmentView,
   AuthTokens,
   AuthUser,
   CareTeamEntry,
   ClinicalNote,
+  MonitoringOverview,
   DoctorProfile,
   DialysisSummary,
   DoctorSummary,
@@ -342,6 +345,16 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
     recipes: {
       list: (init?: RequestInit) => request<RecipeView[]>("/recipes", init),
       get: (id: string, init?: RequestInit) => request<RecipeView>(`/recipes/${id}`, init),
+    },
+    monitoring: {
+      /** 3-day food record, assessment reminders, dietitian signals; the doctor also gets the latest SGA. */
+      overview: (patientId: string, init?: RequestInit) => request<MonitoringOverview>(`/patients/${patientId}/monitoring`, init),
+      /** Doctor only. Newest first. */
+      assessments: (patientId: string, init?: RequestInit) =>
+        request<AssessmentView[]>(`/patients/${patientId}/monitoring/assessments`, init),
+      /** Doctor only: SGA rating is entered, never calculated. */
+      addAssessment: (patientId: string, input: CreateAssessmentInput) =>
+        request<AssessmentView>(`/patients/${patientId}/monitoring/assessments`, post(input)),
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */

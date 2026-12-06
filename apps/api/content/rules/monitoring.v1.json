@@ -1,0 +1,129 @@
+{
+  "key": "monitoring",
+  "version": 1,
+  "status": "approved",
+  "approvedBy": "Dr. Leyla Elmarlı Babayeva",
+  "approvedAt": "2026-12-05",
+  "sources": {
+    "KDOQI2020_ASSESS": { "title": "KDOQI Clinical Practice Guideline for Nutrition in CKD: 2020 Update — Nutrition assessment", "citation": "Am J Kidney Dis. 2020;76(3 Suppl 1):S1–S107", "year": 2020, "version": "2020 Update" },
+    "UKKA_HD": { "title": "UK Kidney Association (Renal Association) Haemodialysis Guideline", "citation": "UK Renal Association Clinical Practice Guideline: Haemodialysis, 2019, sections 4.1–4.2", "year": 2019, "version": "2019" },
+    "ISRNM_PEW": { "title": "ISRNM nomenclature and diagnostic criteria for protein-energy wasting", "citation": "Fouque D, et al. Kidney Int. 2008;73(4):391–398", "year": 2008, "version": "2008" }
+  },
+  "diaryAssessment": {
+    "governance": {
+      "id": "monitoring.diary_3day",
+      "category": "guideline",
+      "source": "KDOQI2020_ASSESS",
+      "section": "Dietary assessment: 3-day food record, on dialysis and non-dialysis days when applicable",
+      "evidenceGrade": null,
+      "note": "Qida qəbulu 3 günlük qeydlə qiymətləndirilir; dializ xəstələrində həm dializ, həm dializsiz gün daxil olmalı və ayrıca göstərilməlidir.",
+      "populations": ["CKD G3–G5", "hemodialysis", "transplant"],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": ["ckd", "dkd", "hemodialysis", "transplant"],
+    "ckdStages": ["g3a", "g3b", "g4", "g5"],
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "days": 3,
+    "lookbackDays": 7,
+    "splitDialysisDays": true
+  },
+  "reminders": [
+    {
+      "governance": {
+        "id": "monitoring.fluid_assessment",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 Fluid management: regular clinical assessment of fluid status",
+        "evidenceGrade": null,
+        "note": "Maye statusu dializ komandası tərəfindən ayda bir, stabil xəstədə 3 ayda bir qiymətləndirilir. Xatırlatmadır, diaqnoz deyil.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["hemodialysis"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "kind": "fluid_assessment",
+      "intervalMonths": 1,
+      "stableIntervalMonths": 3
+    },
+    {
+      "governance": {
+        "id": "monitoring.nutrition_screening",
+        "category": "guideline",
+        "source": "KDOQI2020_ASSESS",
+        "section": "Nutrition screening: routinely, at least twice a year",
+        "evidenceGrade": null,
+        "note": "Qidalanma skrininqi ildə ən azı iki dəfə aparılır.",
+        "populations": ["CKD G3–G5", "hemodialysis", "transplant"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["ckd", "dkd", "hemodialysis", "transplant"],
+      "ckdStages": ["g3a", "g3b", "g4", "g5"],
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "kind": "nutrition_screening",
+      "intervalMonths": 6,
+      "stableIntervalMonths": null
+    }
+  ],
+  "pewSignals": {
+    "profiles": ["ckd", "dkd", "hemodialysis"],
+    "ckdStages": ["g3a", "g3b", "g4", "g5"],
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "message": "Qidalanmanızı dietoloqunuzla müzakirə edin.",
+    "albuminBelowLabRange": {
+      "governance": {
+        "id": "pew.albumin_below_lab_range",
+        "category": "conditional",
+        "source": "ISRNM_PEW",
+        "section": "Serum chemistry criterion (albumin); here against the laboratory's own lower limit",
+        "evidenceGrade": null,
+        "note": "Albumin laboratoriyanın öz aralığından aşağıdırsa, dietoloqla danışmaq tövsiyə olunur. Bu, diaqnoz deyil.",
+        "populations": ["CKD G3–G5", "hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "reconfirm"
+      }
+    },
+    "bmi": {
+      "governance": {
+        "id": "pew.bmi_low",
+        "category": "physician_threshold",
+        "source": "ISRNM_PEW",
+        "section": "Body mass criterion: BMI < 23 kg/m² (proposal, awaiting approval)",
+        "evidenceGrade": null,
+        "note": "Bədən kütlə indeksi aşağıdırsa, dietoloqla danışmaq tövsiyə olunur. Bu, diaqnoz deyil.",
+        "populations": ["CKD G3–G5", "hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "requires_approval"
+      },
+      "below": 23
+    },
+    "intake": {
+      "governance": {
+        "id": "pew.intake_low",
+        "category": "physician_threshold",
+        "source": "ISRNM_PEW",
+        "section": "Dietary intake criterion: protein < 0.8 g/kg (dialysis) / < 0.6 g/kg (CKD 2–5), energy < 25 kcal/kg; the source requires ≥ 2 months, the app sees only the food record (proposal, awaiting approval)",
+        "evidenceGrade": null,
+        "note": "Qeyd olunan qida qəbulu aşağıdırsa, dietoloqla danışmaq tövsiyə olunur. Bu, diaqnoz deyil.",
+        "populations": ["CKD G3–G5", "hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "requires_approval"
+      },
+      "proteinBelowGPerKg": { "dialysis": 0.8, "nonDialysis": 0.6 },
+      "energyBelowKcalPerKg": 25
+    }
+  }
+}

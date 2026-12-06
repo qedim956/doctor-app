@@ -26,6 +26,7 @@ import { IdwgList } from '../../src/components/IdwgList';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
 import { FoodDiaryDay } from '../../src/components/FoodDiaryDay';
+import { DiaryAssessmentCard, DoctorAssessmentsPanel, useMonitoring } from '../../src/components/MonitoringCards';
 
 type Data = {
   patient: Patient;
@@ -46,6 +47,7 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString('az-AZ');
  */
 export default function PatientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const monitoring = useMonitoring(id);
   const { colors } = useTheme();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -226,7 +228,9 @@ export default function PatientDetailScreen() {
 
       {/* Food diary (read only) */}
       <AppText variant="heading">Qida gündəliyi</AppText>
+      {monitoring.data && <DiaryAssessmentCard data={monitoring.data} />}
       <FoodDiaryDay patientId={id} editable={false} />
+      {monitoring.data && <DoctorAssessmentsPanel patientId={id} data={monitoring.data} onChanged={monitoring.load} />}
 
       {/* Fluids */}
       <AppText variant="heading">Maye (bu gün)</AppText>

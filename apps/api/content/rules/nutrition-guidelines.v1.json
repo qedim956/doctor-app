@@ -11,6 +11,7 @@
     "KDIGO2017": { "title": "KDIGO 2017 CKD-MBD Guideline Update", "citation": "KDIGO 2017 Clinical Practice Guideline Update for CKD-MBD", "year": 2017, "version": "2017 Update" },
     "UKKA_HD": { "title": "UK Kidney Association (Renal Association) Haemodialysis Guideline", "citation": "UK Renal Association Clinical Practice Guideline: Haemodialysis, 2019, sections 4.1–4.2", "year": 2019, "version": "2019" },
     "ISRNM": { "title": "ISRNM Commentary on the KDOQI 2020 Nutrition Guideline", "citation": "J Ren Nutr. 2021;31(2):116–120", "year": 2021, "version": "2021" },
+    "ISRNM_PEW": { "title": "ISRNM nomenclature and diagnostic criteria for protein-energy wasting", "citation": "Fouque D, et al. Kidney Int. 2008;73(4):391–398", "year": 2008, "version": "2008" },
     "EAU_UROLITHIASIS": { "title": "EAU Guidelines on Urolithiasis", "citation": "European Association of Urology, Guidelines on Urolithiasis, 2026 edition", "year": 2026, "version": "2026" },
     "ADA_SOC": { "title": "ADA Standards of Care in Diabetes", "citation": "American Diabetes Association, Standards of Care in Diabetes — 2026, Nutrition therapy", "year": 2026, "version": "2026" },
     "KSN_HD": { "title": "Korean Society of Nephrology hemodialysis guideline", "citation": "Cited by the clinical owner (2026-12-02)", "year": 2021, "version": "2021" },

@@ -1,5 +1,10 @@
 import type {
   Answers,
+  AssessmentDue,
+  AssessmentKind,
+  DiaryAssessment,
+  PewSignals,
+  SgaRating,
   DiaryProgress,
   FoodLogSource,
   DayTotals,
@@ -329,4 +334,28 @@ export type FoodCatalogHit = {
   values: PlanValues;
   /** Foods only; null when unknown or while the mapping awaits approval. */
   phosphorusSource: { source: PhosphorusSource; warning: WarningLevel; rule: RuleSource } | null;
+};
+
+/** POST/GET /patients/:id/monitoring/assessments — clinician records (insert only). */
+export type AssessmentView = {
+  id: string;
+  patientId: string;
+  kind: AssessmentKind;
+  assessedOn: string;
+  sgaRating: SgaRating | null;
+  stable: boolean | null;
+  note: string | null;
+  recordedBy: string;
+  createdAt: string;
+};
+
+/** GET /patients/:id/monitoring */
+export type MonitoringOverview = {
+  today: string;
+  diary: DiaryAssessment;
+  reminders: AssessmentDue[];
+  pew: PewSignals;
+  /** Doctor only. */
+  lastSga?: { rating: SgaRating | null; assessedOn: string; note: string | null } | null;
+  ruleset: { key: string; version: number; status: "draft" | "approved" };
 };
