@@ -1,4 +1,4 @@
-import type { LabType } from '@clinic/domain';
+import type { LabType, PageQuery } from '@clinic/domain';
 import type { LabResult, LabVerification } from './lab-result.js';
 
 export const LAB_RESULT_REPOSITORY = Symbol('LAB_RESULT_REPOSITORY');
@@ -10,6 +10,7 @@ export interface LabResultRepository {
   findById(id: string): Promise<LabResult | null>;
   /** Insert only; a second verification of the same result is ignored. */
   saveVerification(verification: LabVerification): Promise<void>;
-  listByPatient(patientId: string, type?: LabType): Promise<LabResult[]>;
+  /** Newest taken first, after the page cursor; up to `limit + 1` results (the extra one says "more"). */
+  listByPatient(patientId: string, page: PageQuery, type?: LabType): Promise<LabResult[]>;
   latestByPatient(patientId: string): Promise<LabResult[]>;
 }

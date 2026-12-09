@@ -370,3 +370,5 @@ export type WeightHistory = { latest: WeightRecordView | null; records: WeightRe
 export type BloodPressureView = { id: string; measuredAt: string; systolic: number; diastolic: number; pulse: number | null; enteredBy: string; createdAt: string };
 /** GET /patients/:id/glucose, newest first; value in the unit it was entered in. */
 export type GlucoseView = { id: string; measuredAt: string; value: number; unit: GlucoseUnit; context: GlucoseContext; enteredBy: string; createdAt: string };
+
+export type { Page } from "@clinic/domain";

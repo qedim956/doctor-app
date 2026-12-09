@@ -69,17 +69,19 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
   await getCurrentDoctor();
   const { id } = await params;
   const api = renderApi();
-  const [patient, targets, labs, idwg, monitoring, assessments, weights, bp, glucose] = await Promise.all([
+  const [patient, targets, labPages, idwg, monitoring, assessments, weights, bpPage, glucosePage] = await Promise.all([
     api.patients.get(id),
     api.nutrition.targets(id),
-    api.labs.list(id),
+    // Last 4 results of each monitored type, one page per type.
+    Promise.all(REPORT_LABS.map(({ type }) => api.labs.list(id, type, { limit: 4 }))),
     api.nutrition.idwg(id),
     api.monitoring.overview(id),
     api.monitoring.assessments(id),
     api.weights.history(id),
-    api.vitals.bloodPressure(id),
-    api.vitals.glucose(id),
+    api.vitals.bloodPressure(id, { limit: 8 }),
+    api.vitals.glucose(id, { limit: 8 }),
   ]);
+  const [labs, bp, glucose] = [labPages.flatMap((p) => p.items), bpPage.items, glucosePage.items];
   const m: MonitoringOverview = monitoring;
   const generated = new Date().toLocaleString("az-AZ", { timeZone: "Asia/Baku" });
 

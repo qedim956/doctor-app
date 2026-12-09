@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { GlucoseContext, GlucoseUnit } from '@clinic/domain';
+import type { GlucoseContext, GlucoseUnit, PageQuery } from '@clinic/domain';
 
 // Blood pressure and glucose self-monitoring (CLAUDE.md §6, §15 `glucose_records`).
 // Insert only (medical facts); the value is stored as entered, with its unit.
@@ -18,8 +18,8 @@ export const VITALS_REPOSITORY = Symbol('VITALS_REPOSITORY');
 export interface VitalsRepository {
   insertBloodPressure(row: BloodPressureRow): Promise<void>;
   insertGlucose(row: GlucoseRow): Promise<void>;
-  /** Newest measurement first. */
-  bloodPressure(patientId: string, limit: number): Promise<BloodPressureRow[]>;
-  /** Newest measurement first. */
-  glucose(patientId: string, limit: number): Promise<GlucoseRow[]>;
+  /** Newest measurement first, after the cursor; returns up to `limit + 1` rows (the extra one says "more"). */
+  bloodPressure(patientId: string, page: PageQuery): Promise<BloodPressureRow[]>;
+  /** Newest measurement first, after the cursor; up to `limit + 1` rows. */
+  glucose(patientId: string, page: PageQuery): Promise<GlucoseRow[]>;
 }

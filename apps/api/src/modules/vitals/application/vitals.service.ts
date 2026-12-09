@@ -1,11 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CreateBloodPressureInput, CreateGlucoseInput } from '@clinic/domain';
+import { type CreateBloodPressureInput, type CreateGlucoseInput, type PageQuery, toPage } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { newVitalRecord, VITALS_REPOSITORY, type VitalsRepository } from '../domain/vital-records.js';
 
-/** How many latest measurements a list returns (pagination comes with §26.7). */
-export const VITALS_LIST_LIMIT = 100;
 /** Clock skew allowed between the phone and the server. */
 const FUTURE_SKEW_MS = 5 * 60_000;
 
@@ -33,14 +31,16 @@ export class VitalsService {
     return row;
   }
 
-  async bloodPressure(patientId: string) {
+  /** Newest first, one page. */
+  async bloodPressure(patientId: string, page: PageQuery) {
     await this.patients.get(patientId);
-    return this.repo.bloodPressure(patientId, VITALS_LIST_LIMIT);
+    return toPage(await this.repo.bloodPressure(patientId, page), page.limit, (r) => ({ at: r.measuredAt.toISOString(), id: r.id }));
   }
 
-  async glucose(patientId: string) {
+  /** Newest first, one page. */
+  async glucose(patientId: string, page: PageQuery) {
     await this.patients.get(patientId);
-    return this.repo.glucose(patientId, VITALS_LIST_LIMIT);
+    return toPage(await this.repo.glucose(patientId, page), page.limit, (r) => ({ at: r.measuredAt.toISOString(), id: r.id }));
   }
 
   private measuredAt(iso: string, now: Date) {
