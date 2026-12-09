@@ -6,18 +6,16 @@ import { usePatientId } from '../src/lib/auth/AuthProvider';
 import { errorMessage } from '../src/lib/errors';
 import { AppText, Badge, Button, Card, ErrorBanner, NoticeBanner, Screen } from '../src/components/ui';
 import { useTheme } from '../src/theme/useTheme';
+import { useI18n } from '../src/i18n/I18nProvider';
 
-const STATUS_LABEL: Record<CareTeamEntry['status'], string | null> = {
-  linked: 'Həkimim',
-  pending: 'Cavab gözlənilir',
-  available: null,
-};
+const STATUS_LABEL = { linked: 'doctors.linked', pending: 'doctors.pending', available: null } as const satisfies Record<CareTeamEntry['status'], string | null>;
 
 /**
  * CLAUDE.md §5: the patient chooses a doctor. Sending the request is consent; the doctor
  * sees the patient's data only after accepting. The patient can withdraw at any time.
  */
 export default function DoctorsScreen() {
+  const { t } = useI18n();
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [entries, setEntries] = useState<CareTeamEntry[] | null>(null);
@@ -56,44 +54,45 @@ export default function DoctorsScreen() {
   const choose = (e: CareTeamEntry) =>
     Alert.alert(
       e.doctor.fullName,
-      'Həkim müraciətinizi qəbul etsə, anketinizi, analizlərinizi və digər sağlamlıq məlumatlarınızı görəcək. Razısınız?',
+      t('doctors.consent'),
       [
-        { text: 'Xeyr', style: 'cancel' },
+        { text: t('common.no'), style: 'cancel' },
         {
-          text: 'Bəli, göndər',
+          text: t('doctors.yesSend'),
           onPress: () =>
             void run(
               e.doctor.id,
               () => api.careTeam.request(patientId, { doctorUserId: e.doctor.id }),
-              'Müraciət göndərildi. Həkim qəbul edəndə burada "Həkimim" yazılacaq.',
+              t('doctors.sent'),
             ),
         },
       ],
     );
 
   const remove = (e: CareTeamEntry) =>
-    Alert.alert(e.doctor.fullName, 'Bu həkim artıq məlumatlarınızı görməyəcək. Davam edək?', [
-      { text: 'Xeyr', style: 'cancel' },
+    Alert.alert(e.doctor.fullName, t('doctors.removeConfirm'), [
+      { text: t('common.no'), style: 'cancel' },
       {
-        text: 'Bəli, sil',
+        text: t('doctors.yesRemove'),
         style: 'destructive',
         onPress: () =>
-          void run(e.doctor.id, () => api.careTeam.removeDoctor(patientId, e.doctor.id), 'Həkim siyahınızdan çıxarıldı.'),
+          void run(e.doctor.id, () => api.careTeam.removeDoctor(patientId, e.doctor.id), t('doctors.removed')),
       },
     ]);
 
   return (
     <Screen>
       <AppText variant="caption">
-        Həkim seçin. Həkim müraciətinizi qəbul etdikdən sonra məlumatlarınızı görə biləcək.
+        {t('doctors.intro')}
       </AppText>
       {error && <ErrorBanner message={error} />}
       {notice && <NoticeBanner message={notice} />}
       {!entries && !error && <ActivityIndicator color={colors.primary} />}
-      {entries?.length === 0 && <AppText variant="caption">Hələ qeydiyyatdan keçmiş həkim yoxdur.</AppText>}
+      {entries?.length === 0 && <AppText variant="caption">{t('doctors.none')}</AppText>}
 
       {entries?.map((e) => {
-        const label = STATUS_LABEL[e.status];
+        const statusKey = STATUS_LABEL[e.status];
+        const label = statusKey ? t(statusKey) : null;
         return (
           <Card key={e.doctor.id} className="gap-3">
             <View className="flex-row items-start justify-between gap-2">
@@ -112,21 +111,21 @@ export default function DoctorsScreen() {
               {label && <Badge label={label} />}
             </View>
             {e.status === 'available' && (
-              <Button title="Bu həkimi seç" loading={busy === e.doctor.id} onPress={() => choose(e)} />
+              <Button title={t('doctors.choose')} loading={busy === e.doctor.id} onPress={() => choose(e)} />
             )}
             {e.status === 'pending' && e.requestId && (
               <Button
-                title="Müraciəti ləğv et"
+                title={t('doctors.cancelRequest')}
                 variant="secondary"
                 loading={busy === e.doctor.id}
                 onPress={() => {
                   const requestId = e.requestId;
-                  if (requestId) void run(e.doctor.id, () => api.careTeam.cancel(patientId, requestId), 'Müraciət ləğv edildi.');
+                  if (requestId) void run(e.doctor.id, () => api.careTeam.cancel(patientId, requestId), t('doctors.cancelled'));
                 }}
               />
             )}
             {e.status === 'linked' && (
-              <Button title="Həkimi sil" variant="secondary" loading={busy === e.doctor.id} onPress={() => remove(e)} />
+              <Button title={t('doctors.remove')} variant="secondary" loading={busy === e.doctor.id} onPress={() => remove(e)} />
             )}
           </Card>
         );

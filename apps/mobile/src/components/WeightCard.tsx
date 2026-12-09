@@ -8,6 +8,8 @@ import { errorMessage } from '../lib/errors';
 import { parseNumber } from '../lib/questionnaire';
 import { useTheme } from '../theme/useTheme';
 import { AppText, Button, Card, ErrorBanner, TextField } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
+import { txt } from '../i18n/translate';
 
 const TREND_POINTS = 8;
 
@@ -25,6 +27,7 @@ const shortDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
  * On hemodialysis, session weights and the dry weight stay on the dialysis screen.
  */
 export function WeightCard({ patientId, editable }: { patientId: string; editable: boolean }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const [data, setData] = useState<WeightHistory | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,7 @@ export function WeightCard({ patientId, editable }: { patientId: string; editabl
 
   const save = async () => {
     const parsed = createWeightSchema.safeParse({ weightKg: parseNumber(form.weight) ?? Number.NaN, measuredOn: form.date.trim() });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || t('weight.checkData'));
     setBusy(true);
     try {
       await api.weights.add(patientId, parsed.data);
@@ -72,17 +75,17 @@ export function WeightCard({ patientId, editable }: { patientId: string; editabl
 
   return (
     <Card className="gap-3">
-      <AppText variant="heading">Çəki</AppText>
+      <AppText variant="heading">{t('weight.title')}</AppText>
       {error && <ErrorBanner message={error} />}
-      {data && !data.latest && <AppText variant="caption">Hələ çəki qeyd olunmayıb.</AppText>}
+      {data && !data.latest && <AppText variant="caption">{t('weight.none')}</AppText>}
       {data?.latest && (
         <View className="flex-row items-end gap-3">
           <AppText variant="value">
-            {data.latest.weightKg} <AppText variant="caption">kq</AppText>
+            {data.latest.weightKg} <AppText variant="caption">{t('units.kg')}</AppText>
           </AppText>
           <AppText variant="caption" className="pb-1">
             {shortDate(data.latest.measuredOn)}
-            {diff !== null ? ` · əvvəlkindən ${diff > 0 ? '+' : ''}${diff} kq` : ''}
+            {diff !== null ? t('weight.sincePrevious', { diff: `${diff > 0 ? '+' : ''}${diff}` }) : ''}
           </AppText>
         </View>
       )}
@@ -104,7 +107,7 @@ export function WeightCard({ patientId, editable }: { patientId: string; editabl
             ))}
           </View>
           <AppText variant="caption">
-            Son {points.length} ölçmə: {min}–{max} kq
+            {t('weight.range', { n: points.length, min, max })}
           </AppText>
         </View>
       )}
@@ -112,14 +115,14 @@ export function WeightCard({ patientId, editable }: { patientId: string; editabl
         <View className="gap-2">
           <View className="flex-row gap-2">
             <View className="flex-1">
-              <TextField label="Çəki (kq)" value={form.weight} onChangeText={(weight) => setForm({ ...form, weight })} keyboardType="decimal-pad" />
+              <TextField label={t('weight.weightKg')} value={form.weight} onChangeText={(weight) => setForm({ ...form, weight })} keyboardType="decimal-pad" />
             </View>
             <View className="flex-1">
-              <TextField label="Tarix" value={form.date} onChangeText={(date) => setForm({ ...form, date })} autoCapitalize="none" />
+              <TextField label={t('weight.date')} value={form.date} onChangeText={(date) => setForm({ ...form, date })} autoCapitalize="none" />
             </View>
           </View>
-          <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
-          <AppText variant="caption">Eyni gün üçün yeni qeyd əvvəlkini düzəldir. Dializ seansının çəkiləri dializ bölməsində qalır.</AppText>
+          <Button title={t('weight.save')} loading={busy} onPress={() => void save()} />
+          <AppText variant="caption">{t('weight.hint')}</AppText>
         </View>
       )}
     </Card>

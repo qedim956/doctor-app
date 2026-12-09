@@ -5,8 +5,10 @@ import { type DoctorProfileForm, DoctorProfileFields, emptyDoctorProfile } from 
 import { useAuth } from '../src/lib/auth/AuthProvider';
 import { errorMessage } from '../src/lib/errors';
 import { fieldErrors } from '../src/lib/forms';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 export default function RegisterDoctorScreen() {
+  const { t } = useI18n();
   const { registerDoctor } = useAuth();
   const [profile, setProfile] = useState<DoctorProfileForm>(emptyDoctorProfile);
   const [email, setEmail] = useState('');
@@ -20,7 +22,7 @@ export default function RegisterDoctorScreen() {
     const parsed = registerDoctorSchema.safeParse({ ...profile, email, password });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
-      setError('Məlumatları yoxlayın');
+      setError(t('auth.checkFields'));
       return;
     }
     setErrors({});
@@ -36,14 +38,14 @@ export default function RegisterDoctorScreen() {
   return (
     <Screen>
       <AppText variant="caption">
-        Hesabınız administrator tərəfindən təsdiqlənəndən sonra pasiyentlər sizi həkimlər siyahısında görəcək.
+        {t('auth.doctorRegisterHint')}
       </AppText>
       <Card className="gap-4">
         <DoctorProfileFields value={profile} onChange={setProfile} errors={errors} />
       </Card>
       <Card className="gap-4">
         <TextField
-          label="Email"
+          label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           error={errors.email}
@@ -52,7 +54,7 @@ export default function RegisterDoctorScreen() {
           keyboardType="email-address"
         />
         <TextField
-          label="Parol"
+          label={t('auth.password')}
           value={password}
           onChangeText={setPassword}
           error={errors.password}
@@ -61,7 +63,7 @@ export default function RegisterDoctorScreen() {
           textContentType="newPassword"
         />
         {error && <ErrorBanner message={error} />}
-        <Button title="Qeydiyyatdan keç" loading={busy} onPress={() => void submit()} />
+        <Button title={t('auth.register')} loading={busy} onPress={() => void submit()} />
       </Card>
     </Screen>
   );

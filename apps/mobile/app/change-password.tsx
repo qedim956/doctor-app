@@ -5,9 +5,11 @@ import { AppText, Button, Card, ErrorBanner, Screen, TextField } from '../src/co
 import { useAuth } from '../src/lib/auth/AuthProvider';
 import { errorMessage } from '../src/lib/errors';
 import { fieldErrors } from '../src/lib/forms';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 /** Shown right after the first login with the doctor-issued temporary password. */
 export default function ChangePasswordScreen() {
+  const { t } = useI18n();
   const { changePassword, signOut } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -20,7 +22,7 @@ export default function ChangePasswordScreen() {
     setError(null);
     const parsed = changePasswordSchema.safeParse({ currentPassword, newPassword });
     const next = parsed.success ? {} : fieldErrors(parsed.error);
-    if (newPassword !== repeat) next.repeat = 'Parollar eyni deyil';
+    if (newPassword !== repeat) next.repeat = t('auth.passwordsDiffer');
     setErrors(next);
     if (!parsed.success || Object.keys(next).length > 0) return;
 
@@ -36,15 +38,15 @@ export default function ChangePasswordScreen() {
   return (
     <Screen contentContainerClassName="flex-grow justify-center gap-6 p-6">
       <View className="gap-1">
-        <AppText variant="title">Öz parolunu qoy</AppText>
+        <AppText variant="title">{t('auth.setOwnPassword')}</AppText>
         <AppText variant="caption">
-          Həkimin verdiyi müvəqqəti parolu yalnız sən bildiyin yeni parolla əvəz et.
+          {t('auth.setOwnPasswordHint')}
         </AppText>
       </View>
 
       <Card className="gap-4">
         <TextField
-          label="Müvəqqəti parol"
+          label={t('auth.temporaryPassword')}
           value={currentPassword}
           onChangeText={setCurrentPassword}
           error={errors.currentPassword}
@@ -53,7 +55,7 @@ export default function ChangePasswordScreen() {
           textContentType="password"
         />
         <TextField
-          label="Yeni parol (ən azı 8 simvol)"
+          label={t('auth.newPassword')}
           value={newPassword}
           onChangeText={setNewPassword}
           error={errors.newPassword}
@@ -62,7 +64,7 @@ export default function ChangePasswordScreen() {
           textContentType="newPassword"
         />
         <TextField
-          label="Yeni parolu təkrarla"
+          label={t('auth.repeatPassword')}
           value={repeat}
           onChangeText={setRepeat}
           error={errors.repeat}
@@ -71,10 +73,10 @@ export default function ChangePasswordScreen() {
           textContentType="newPassword"
         />
         {error && <ErrorBanner message={error} />}
-        <Button title="Parolu saxla" loading={busy} onPress={() => void submit()} />
+        <Button title={t('auth.savePassword')} loading={busy} onPress={() => void submit()} />
       </Card>
 
-      <Button title="Çıxış" variant="secondary" onPress={() => void signOut()} />
+      <Button title={t('profile.signOut')} variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );
 }

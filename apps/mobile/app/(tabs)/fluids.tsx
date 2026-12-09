@@ -26,6 +26,8 @@ import {
   TextField,
 } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
+import { useI18n } from '../../src/i18n/I18nProvider';
+import { txt } from '../../src/i18n/translate';
 
 // Common cup/bottle sizes for one-tap entry. Convenience only, not a clinical value.
 const QUICK_AMOUNTS_ML = [150, 200, 250, 330, 500];
@@ -36,6 +38,7 @@ function timeOf(iso: string) {
 }
 
 export default function FluidsScreen() {
+  const { t } = useI18n();
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
@@ -85,7 +88,7 @@ export default function FluidsScreen() {
     setSubmitError(null);
     const parsed = createFluidIntakeSchema.safeParse({ amountMl });
     if (!parsed.success) {
-      setSubmitError(parsed.error.issues.map((i) => i.message).join('\n'));
+      setSubmitError(parsed.error.issues.map((i) => txt(i.message)).join('\n'));
       return;
     }
 
@@ -99,9 +102,9 @@ export default function FluidsScreen() {
       if (goal && after) {
         const total = after.today.totalMl;
         if (goal.kind === 'maximum' && total > goal.ml) {
-          Alert.alert('Daha içməyin', `Bugünkü maye həddini (${goal.ml} ml) keçdiniz. Bu gün daha maye qəbul etməyin.`);
+          Alert.alert(t('fluids.stopTitle'), t('fluids.stopBody', { ml: goal.ml }));
         } else if (goal.kind === 'minimum' && total >= goal.ml && before < goal.ml) {
-          Alert.alert('Afərin!', 'Bugünkü su hədəfinə çatdınız. Bu günün xatırlatmaları dayandırıldı.');
+          Alert.alert(t('fluids.wellDoneTitle'), t('fluids.wellDoneBody'));
         }
       }
     } catch (e) {
@@ -113,10 +116,10 @@ export default function FluidsScreen() {
 
   /** Undo (CLAUDE.md §4: insert-only): asks first, then records a void; the entry stays in the history. */
   function confirmVoid(intakeId: string, amountMl: number) {
-    Alert.alert('Qeydi geri al', `${amountMl} ml qeydi bugünkü cəmdən çıxarılsın?`, [
-      { text: 'Xeyr', style: 'cancel' },
+    Alert.alert(t('fluids.undoTitle'), t('fluids.undoBody', { ml: amountMl }), [
+      { text: t('common.no'), style: 'cancel' },
       {
-        text: 'Geri al',
+        text: t('fluids.undo'),
         style: 'destructive',
         onPress: () => {
           void (async () => {
@@ -138,7 +141,7 @@ export default function FluidsScreen() {
     const text = customAmount.trim().replace(',', '.');
     const amountMl = text === '' ? Number.NaN : Number(text);
     if (Number.isNaN(amountMl)) {
-      setSubmitError('Miqdarı rəqəmlə yaz (ml), məs. 180');
+      setSubmitError(t('fluids.amountError'));
       return;
     }
     void add(amountMl, 'custom');
@@ -152,18 +155,18 @@ export default function FluidsScreen() {
       {today && target && <FluidTargetCard target={target} totalMl={today.totalMl} />}
       {week && (
         <Card className="gap-3">
-          <AppText variant="heading">Son 7 gün</AppText>
+          <AppText variant="heading">{t('fluids.last7')}</AppText>
           <WeekBars days={week.map((d) => ({ date: d.date, value: d.totalMl }))} target={target?.intakeTarget?.ml ?? null} unit="ml" />
         </Card>
       )}
       {reminders !== null && reminders !== 'not_applicable' && (
         <Card className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
-            <AppText className="font-semibold">Su xatırlatmaları</AppText>
+            <AppText className="font-semibold">{t('fluids.waterReminders')}</AppText>
             <AppText variant="caption">
               {reminders === 'permission_denied'
-                ? 'Bildirişlərə icazə verilməyib. Telefonun ayarlarından icazə verin.'
-                : 'Hər saat, 08:00–22:00. Hədəfə çatanda həmin gün dayanır.'}
+                ? t('diary.permissionDenied')
+                : t('fluids.waterRemindersHint')}
             </AppText>
           </View>
           <Switch value={remindersOn} onValueChange={(on) => void toggleReminders(on)} />
@@ -171,7 +174,7 @@ export default function FluidsScreen() {
       )}
 
       <Card tone="primary">
-        <AppText variant="label">Bu gün içdiyin maye</AppText>
+        <AppText variant="label">{t('fluids.drankToday')}</AppText>
         {today ? (
           <AppText variant="value">
             {today.totalMl} <AppText variant="caption">ml</AppText>
@@ -181,16 +184,16 @@ export default function FluidsScreen() {
         )}
         {today && (
           <AppText variant="caption">
-            {today.entries.length === 0 ? 'Hələ qeyd yoxdur' : `${today.entries.length} qeyd`}
+            {today.entries.length === 0 ? t('fluids.noEntries') : t('fluids.entries', { n: today.entries.length })}
           </AppText>
         )}
       </Card>
 
       <Card className="gap-4">
-        <AppText variant="heading">İçdim</AppText>
+        <AppText variant="heading">{t('fluids.iDrank')}</AppText>
 
         <View className="gap-1.5">
-          <AppText variant="label">Tez əlavə et</AppText>
+          <AppText variant="label">{t('fluids.quickAdd')}</AppText>
           <View className="flex-row flex-wrap gap-2">
             {QUICK_AMOUNTS_ML.map((ml) => (
               <Chip
@@ -206,11 +209,11 @@ export default function FluidsScreen() {
         </View>
 
         <TextField
-          label="Başqa miqdar (ml)"
+          label={t('fluids.otherAmount')}
           value={customAmount}
           onChangeText={setCustomAmount}
           keyboardType="number-pad"
-          placeholder="məs. 180"
+          placeholder={t('fluids.amountPlaceholder')}
           returnKeyType="done"
           onSubmitEditing={addCustom}
         />
@@ -218,7 +221,7 @@ export default function FluidsScreen() {
         {submitError && <ErrorBanner message={submitError} />}
 
         <Button
-          title="Əlavə et"
+          title={t('fluids.add')}
           loading={submitting === 'custom'}
           disabled={busy}
           onPress={addCustom}
@@ -228,7 +231,7 @@ export default function FluidsScreen() {
       {today && today.entries.length > 0 && (
         <>
           <AppText variant="heading" className="mt-2">
-            Bugünkü qeydlər
+            {t('fluids.todayEntries')}
           </AppText>
           <Card className="gap-3">
             {today.entries.map((e) => (
@@ -242,7 +245,7 @@ export default function FluidsScreen() {
                   hitSlop={8}
                   className="rounded-full px-2 py-1 active:opacity-60"
                 >
-                  <AppText className="text-sm font-semibold text-primary">Geri al</AppText>
+                  <AppText className="text-sm font-semibold text-primary">{t('fluids.undo')}</AppText>
                 </Pressable>
               </View>
             ))}

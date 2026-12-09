@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { FluidTarget } from '@clinic/api-client';
 import { fluidReminderTimes } from '@clinic/domain';
 import { loadNotifications } from './notifications';
+import { tr } from '../i18n/translate';
 
 // Local "drink water" reminders, planned on the phone (no server, no push service).
 // Lock-screen text never shows diagnoses or numbers (CLAUDE.md §18).
@@ -28,7 +29,7 @@ async function ensurePermission(Notifications: NotificationsModule): Promise<boo
     // Expo Go on Android rejects channel creation; fall back to the default channel there.
     try {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'Su xatırlatmaları',
+        name: tr('reminders.waterChannel'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
       channelId = CHANNEL;
@@ -72,7 +73,7 @@ export async function syncFluidReminders(target: FluidTarget | null, totalMl: nu
   const times = fluidReminderTimes(now, { skipToday: reached });
   for (const date of times) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Su vaxtıdır 💧', body: 'Bir stəkan su için və tətbiqdə qeyd edin.', data: { type: TYPE } },
+      content: { title: tr('reminders.waterTitle'), body: tr('reminders.waterBody'), data: { type: TYPE } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId },
     });
   }

@@ -8,14 +8,16 @@ import { fieldErrors } from '../../src/lib/forms';
 import { type DoctorProfileForm, DoctorProfileFields, emptyDoctorProfile } from '../../src/components/DoctorProfileFields';
 import { AppText, Button, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
 const APPROVAL_LABEL = {
-  pending: 'Təsdiq gözləyir',
-  approved: 'Təsdiqlənib',
-  rejected: 'Təsdiqlənməyib',
+  pending: 'doctor.approvalPending',
+  approved: 'doctor.approvalApproved',
+  rejected: 'doctor.approvalRejected',
 } as const;
 
 export default function DoctorProfileScreen() {
+  const { t } = useI18n();
   const { user, signOut } = useAuth();
   const { colors } = useTheme();
   const [form, setForm] = useState<DoctorProfileForm | null>(null);
@@ -76,23 +78,23 @@ export default function DoctorProfileScreen() {
     <Screen>
       <Card>
         <AppText variant="caption">{user?.email}</AppText>
-        {approval && <AppText className="font-semibold">Hesab: {APPROVAL_LABEL[approval]}</AppText>}
+        {approval && <AppText className="font-semibold">{t('doctor.account', { status: t(APPROVAL_LABEL[approval]) })}</AppText>}
       </Card>
 
       {!form ? (
         error ? <ErrorBanner message={error} /> : <ActivityIndicator color={colors.primary} />
       ) : (
         <Card className="gap-4">
-          <AppText variant="heading">Profilim</AppText>
-          <AppText variant="caption">Pasiyentlər həkim seçərkən bu məlumatları görür. Email göstərilmir.</AppText>
+          <AppText variant="heading">{t('doctor.myProfile')}</AppText>
+          <AppText variant="caption">{t('doctor.profileHint')}</AppText>
           <DoctorProfileFields value={form} onChange={setForm} errors={errors} />
           {error && <ErrorBanner message={error} />}
-          {saved && <NoticeBanner message="Yadda saxlanıldı." />}
-          <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
+          {saved && <NoticeBanner message={t('doctor.saved')} />}
+          <Button title={t('doctor.save')} loading={busy} onPress={() => void save()} />
         </Card>
       )}
 
-      <Button title="Çıxış" variant="secondary" onPress={() => void signOut()} />
+      <Button title={t('profile.signOut')} variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );
 }

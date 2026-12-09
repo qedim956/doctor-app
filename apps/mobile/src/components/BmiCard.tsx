@@ -14,6 +14,7 @@ import {
 import { type GaugeZone, IconBubble, SemiGauge } from './charts';
 import { AppText, Button, Card } from './ui';
 import { useTheme } from '../theme/useTheme';
+import { intlTag, tr, txt } from '../i18n/translate';
 
 /** Category → palette tone (warm redesign). */
 const TONE: Record<BmiCategoryKey, GaugeZone['tone']> = {
@@ -52,9 +53,9 @@ export function BmiCard({ answers, known }: { answers: Answers; known: KnownValu
   if (bmi === undefined) {
     return (
       <Card className="gap-3">
-        <AppText variant="label">Bədən kütlə indeksi (BMI)</AppText>
-        <AppText>BMI-nizi görmək üçün anketdə boyunuzu və çəkinizi qeyd edin.</AppText>
-        <Button title="Anketə keç" onPress={() => router.push('/questionnaire')} />
+        <AppText variant="label">{tr('bmi.titleFull')}</AppText>
+        <AppText>{tr('bmi.needData')}</AppText>
+        <Button title={tr('bmi.toQuestionnaire')} onPress={() => router.push('/questionnaire')} />
       </Card>
     );
   }
@@ -67,26 +68,26 @@ export function BmiCard({ answers, known }: { answers: Answers; known: KnownValu
       <View className="flex-row items-center gap-3">
         <IconBubble name="human-male-height" tone="primary" />
         <AppText variant="heading" className="flex-1">
-          Bədən kütlə indeksi
+          {tr('bmi.title')}
         </AppText>
       </View>
       <View className="items-center">
         <SemiGauge value={bmi} min={SCALE_FROM} max={SCALE_TO} zones={ZONES} />
         <AppText accessibilityLabel={`BMI ${bmi}`} style={{ fontSize: 48, lineHeight: 52, fontWeight: '800', color, marginTop: -8 }}>
-          {bmi.toLocaleString('az-AZ', { maximumFractionDigits: 1 })}
+          {bmi.toLocaleString(intlTag(), { maximumFractionDigits: 1 })}
         </AppText>
-        <AppText style={{ color, fontWeight: '700', fontSize: 18 }}>{cat.label}</AppText>
+        <AppText style={{ color, fontWeight: '700', fontSize: 18 }}>{tr(`bmi.cat_${cat.key}`)}</AppText>
         {heightCm && weightKg ? (
           <AppText variant="caption">
-            {heightCm} sm · {weightKg} kq
+            {tr('bmi.heightWeight', { cm: heightCm, kg: weightKg })}
           </AppText>
         ) : null}
       </View>
 
       <AppText variant="caption">
-        Normal aralıq: {BMI_NORMAL_RANGE.from}–{BMI_NORMAL_RANGE.to} · {BMI_SOURCE}. Həkiminiz BMI-nizi izləyir.
+        {tr('bmi.normal', { from: BMI_NORMAL_RANGE.from, to: BMI_NORMAL_RANGE.to, source: txt(BMI_SOURCE) })}
       </AppText>
-      <Button title="Çəkini yenilə" variant="secondary" onPress={() => router.push('/questionnaire')} />
+      <Button title={tr('bmi.updateWeight')} variant="secondary" onPress={() => router.push('/questionnaire')} />
     </Card>
   );
 }

@@ -16,7 +16,7 @@ import {
 import { api } from '../../src/lib/api';
 import { formatAnswer } from '../../src/lib/answers';
 import { errorMessage } from '../../src/lib/errors';
-import { LAB_LABELS } from '../../src/lib/labs';
+import { labLabel } from '../../src/lib/labs';
 import { INTAKE_KEY } from '../../src/lib/questionnaire';
 import { AppText, Badge, Button, Card, ErrorBanner, NoticeBanner, Screen, TextField } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
@@ -29,6 +29,8 @@ import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
 import { FoodDiaryDay } from '../../src/components/FoodDiaryDay';
 import { DiaryAssessmentCard, DoctorAssessmentsPanel, useMonitoring } from '../../src/components/MonitoringCards';
+import { intlTag, txt } from '../../src/i18n/translate';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
 type Data = {
   patient: Patient;
@@ -41,13 +43,14 @@ type Data = {
   notes: ClinicalNote[];
 };
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('az-AZ');
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString(intlTag());
 
 /**
  * Doctor's view of one patient (CLAUDE.md §13). The API lets a doctor in only with an
  * accepted link; anything else is 403.
  */
 export default function PatientDetailScreen() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const monitoring = useMonitoring(id);
   const { colors } = useTheme();
@@ -100,7 +103,7 @@ export default function PatientDetailScreen() {
   const addNote = async () => {
     const parsed = createClinicalNoteSchema.safeParse({ text: note });
     if (!parsed.success) {
-      setNoteError(parsed.error.issues[0]?.message ?? 'Qeyd düzgün deyil');
+      setNoteError(txt(parsed.error.issues[0]?.message ?? '') || t('doctor.noteInvalid'));
       return;
     }
     setNoteError(null);
@@ -139,29 +142,32 @@ export default function PatientDetailScreen() {
       <Card>
         <AppText variant="heading">{patient.fullName}</AppText>
         <AppText variant="caption">
-          {patient.age} yaş, {patient.sex === 'female' ? 'qadın' : 'kişi'} · doğum tarixi {patient.birthDate.slice(0, 10)}
+          {t('doctor.patientLine', { age: patient.age, sex: t(patient.sex === 'female' ? 'doctor.female' : 'doctor.male'), birthDate: patient.birthDate.slice(0, 10) })}
         </AppText>
         {bmi !== undefined && (
           <AppText className="font-semibold">
-            BMI {bmi} · {bmiCategory(bmi).label} (ÜST)
+            {t('doctor.bmiLine', { bmi, category: t(`bmi.cat_${bmiCategory(bmi).key}`) })}
           </AppText>
         )}
       </Card>
 
       {/* Questionnaire */}
-      <AppText variant="heading">Anket</AppText>
+      <AppText variant="heading">{t('doctor.questionnaire')}</AppText>
       {!intake ? (
-        <AppText variant="caption">Anket yoxdur.</AppText>
+        <AppText variant="caption">{t('doctor.noQuestionnaire')}</AppText>
       ) : (
         <Card className="gap-3">
           {intake.version.status === 'draft' && (
-            <AppText variant="caption">Anketin məzmunu hələ klinik təsdiqdən keçməyib (qaralama).</AppText>
+            <AppText variant="caption">{t('doctor.questionnaireDraft')}</AppText>
           )}
           <AppText>
-            {intake.progress.answered} / {intake.progress.total} sual ·{' '}
-            {intake.progress.complete ? 'tamamlanıb' : `${intake.progress.requiredMissing.length} məcburi sual cavabsız`}
+            {t('doctor.progress', {
+              answered: intake.progress.answered,
+              total: intake.progress.total,
+              state: intake.progress.complete ? t('doctor.complete') : t('doctor.missing', { n: intake.progress.requiredMissing.length }),
+            })}
           </AppText>
-          {profileTitles.length > 0 && <AppText>Profillər: {profileTitles.join(', ')}</AppText>}
+          {profileTitles.length > 0 && <AppText>{t('doctor.profiles', { list: profileTitles.join(', ') })}</AppText>}
           {intake.progress.stops.map((s) => (
             <NoticeBanner key={s.key} message={s.message} />
           ))}
@@ -178,7 +184,7 @@ export default function PatientDetailScreen() {
                   </AppText>
                   <AppText className="flex-1 text-right">
                     {f.kind === 'lab' && intake.answers[f.key] === undefined
-                      ? 'Analizlərə bax'
+                      ? t('doctor.seeLabs')
                       : formatAnswer(f, intake.answers[f.key])}
                   </AppText>
                 </View>
@@ -189,19 +195,19 @@ export default function PatientDetailScreen() {
       )}
 
       {/* Labs */}
-      <AppText variant="heading">Analizlər</AppText>
-      {labs.length === 0 && <AppText variant="caption">Hələ analiz yoxdur.</AppText>}
+      <AppText variant="heading">{t('doctor.labs')}</AppText>
+      {labs.length === 0 && <AppText variant="caption">{t('doctor.noLabs')}</AppText>}
       {labs.map((r) => (
         <Card key={r.id} className="gap-2">
           <View className="flex-row items-start justify-between gap-2">
             <View className="flex-1 gap-0.5">
-              <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
+              <AppText className="font-semibold">{labLabel(r.type)}</AppText>
               <AppText variant="caption">
-                {r.takenAt.slice(0, 10)} · {r.source === 'clinician_entry' ? 'həkim daxil edib' : 'pasiyent daxil edib'}
+                {r.takenAt.slice(0, 10)} · {t(r.source === 'clinician_entry' ? 'doctor.byClinician' : 'doctor.byPatient')}
               </AppText>
               {(r.referenceLow !== null || r.referenceHigh !== null) && (
                 <AppText variant="caption">
-                  Norma: {r.referenceLow ?? '…'} – {r.referenceHigh ?? '…'} {r.unit}
+                  {t('labs.normRange', { low: r.referenceLow ?? '…', high: r.referenceHigh ?? '…', unit: r.unit })}
                 </AppText>
               )}
             </View>
@@ -209,33 +215,33 @@ export default function PatientDetailScreen() {
               <AppText className="font-semibold">
                 {r.value} {r.unit}
               </AppText>
-              {r.freshness === 'stale' && <Badge label="Köhnə" />}
+              {r.freshness === 'stale' && <Badge label={t('common.stale')} />}
             </View>
           </View>
           {r.verificationStatus === 'verified' ? (
-            <AppText variant="caption">Təsdiqlənib ✓</AppText>
+            <AppText variant="caption">{t('doctor.verified')}</AppText>
           ) : (
-            <Button title="Təsdiqlə" variant="secondary" loading={busy === r.id} onPress={() => void verify(r.id)} />
+            <Button title={t('doctor.verify')} variant="secondary" loading={busy === r.id} onPress={() => void verify(r.id)} />
           )}
         </Card>
       ))}
 
       {/* Nutrient targets */}
-      <AppText variant="heading">Qida hədəfləri</AppText>
+      <AppText variant="heading">{t('doctor.targets')}</AppText>
       <NutrientTargetsCard data={targets} doctor={{ patientId: id }} onChanged={load} />
 
       {/* Meal plans */}
-      <AppText variant="heading">Həftəlik menyu</AppText>
+      <AppText variant="heading">{t('doctor.weeklyMenu')}</AppText>
       <DoctorMealPlans patientId={id} />
 
       {/* Food diary (read only) */}
-      <AppText variant="heading">Qida gündəliyi</AppText>
+      <AppText variant="heading">{t('doctor.foodDiary')}</AppText>
       {monitoring.data && <DiaryAssessmentCard data={monitoring.data} />}
       <FoodDiaryDay patientId={id} editable={false} />
       {monitoring.data && <DoctorAssessmentsPanel patientId={id} data={monitoring.data} onChanged={monitoring.load} />}
 
       {/* Fluids */}
-      <AppText variant="heading">Maye (bu gün)</AppText>
+      <AppText variant="heading">{t('doctor.fluidToday')}</AppText>
       <FluidTargetCard target={fluidTarget} totalMl={fluids.totalMl} />
       <Card>
         <AppText>
@@ -249,17 +255,17 @@ export default function PatientDetailScreen() {
       <GlucoseCard patientId={id} editable={false} />
 
       {/* Notes */}
-      <AppText variant="heading">Həkim qeydləri</AppText>
+      <AppText variant="heading">{t('doctor.notes')}</AppText>
       <Card className="gap-3">
-        <AppText variant="caption">Qeydləri yalnız bu pasiyentin həkimləri görür. Yazılan qeyd dəyişdirilmir.</AppText>
-        <TextField label="Yeni qeyd" value={note} onChangeText={setNote} multiline error={noteError ?? undefined} />
-        <Button title="Qeydi əlavə et" loading={busy === 'note'} onPress={() => void addNote()} />
+        <AppText variant="caption">{t('doctor.notesHint')}</AppText>
+        <TextField label={t('doctor.newNote')} value={note} onChangeText={setNote} multiline error={noteError ?? undefined} />
+        <Button title={t('doctor.addNote')} loading={busy === 'note'} onPress={() => void addNote()} />
       </Card>
       {notes.map((n) => (
         <Card key={n.id} className="gap-1">
           <AppText>{n.text}</AppText>
           <AppText variant="caption">
-            {n.author.fullName ?? 'Həkim'} · {formatDate(n.createdAt)}
+            {n.author.fullName ?? t('doctor.doctorFallback')} · {formatDate(n.createdAt)}
           </AppText>
         </Card>
       ))}

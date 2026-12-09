@@ -11,16 +11,19 @@ import { RecipePhoto } from '../../src/components/RecipePhoto';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
+import { localName, tr } from '../../src/i18n/translate';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
-const CATEGORY: Record<string, string> = {
-  main: 'Əsas yemək',
-  soup: 'Şorba',
-  salad: 'Salat',
-  pastry: 'Xəmir yeməyi',
-  dessert: 'Desert',
-  side: 'Qarnir',
-  breakfast: 'Səhər yeməyi',
-};
+const CATEGORY = {
+  main: 'meals.catMain',
+  soup: 'meals.catSoup',
+  salad: 'meals.catSalad',
+  pastry: 'meals.catPastry',
+  dessert: 'meals.catDessert',
+  side: 'meals.catSide',
+  breakfast: 'meals.catBreakfast',
+} as const;
+const categoryLabel = (c: string) => (c in CATEGORY ? tr(CATEGORY[c as keyof typeof CATEGORY]) : c);
 
 const CATEGORY_ICON: Record<string, { icon: IconName; tone: 'primary' | 'accent' | 'success' | 'info' }> = {
   main: { icon: 'pot-steam-outline', tone: 'primary' },
@@ -32,10 +35,11 @@ const CATEGORY_ICON: Record<string, { icon: IconName; tone: 'primary' | 'accent'
   breakfast: { icon: 'egg-fried', tone: 'accent' },
 };
 
-const fmt = (v: number | null, unit: string) => (v === null ? 'bilinmir' : `${Math.round(v)} ${unit}`);
+const fmt = (v: number | null, unit: 'kcal' | 'g' | 'mg') => (v === null ? tr('meals.unknownValue') : `${Math.round(v)} ${tr(`units.${unit}`)}`);
 
 /** Azerbaijani dishes with nutrition per serving (from the verified-source food database). */
 export default function MealsScreen() {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const patientId = usePatientId();
   const [recipes, setRecipes] = useState<RecipeView[] | null>(null);
@@ -64,12 +68,12 @@ export default function MealsScreen() {
       {error && <ErrorBanner message={error} />}
       <PatientMealPlanCard patientId={patientId} canGenerate={targets?.status === 'ready'} />
       {targets && <NutrientTargetsCard data={targets} />}
-      <AppText variant="heading">Milli yeməklər</AppText>
+      <AppText variant="heading">{t('meals.national')}</AppText>
       {!recipes && !error && <ActivityIndicator color={colors.primary} />}
       {recipes?.some((r) => r.status === 'draft') && (
-        <NoticeBanner message="Reseptlər hələ həkim tərəfindən yoxlanılmayıb. Dəyərlər məlumat üçündür; fərdi menyunuz ayrıca hazırlanacaq." />
+        <NoticeBanner message={t('meals.unreviewed')} />
       )}
-      {recipes?.length === 0 && <AppText variant="caption">Hələ resept yoxdur.</AppText>}
+      {recipes?.length === 0 && <AppText variant="caption">{t('meals.none')}</AppText>}
       {recipes?.map((r) => {
         const s = r.nutrition.perServing;
         return (
@@ -84,13 +88,18 @@ export default function MealsScreen() {
               <View className="flex-row items-center gap-3">
                 <IconBubble name={CATEGORY_ICON[r.category]?.icon ?? 'food'} tone={CATEGORY_ICON[r.category]?.tone ?? 'primary'} size={56} />
                 <View className="flex-1">
-                  <AppText variant="heading">{r.names.az}</AppText>
-                  <AppText variant="caption">{CATEGORY[r.category] ?? r.category}</AppText>
+                  <AppText variant="heading">{localName(r.names)}</AppText>
+                  <AppText variant="caption">{categoryLabel(r.category)}</AppText>
                 </View>
               </View>
               <AppText variant="caption">
-                1 porsiya: {fmt(s.energy_kcal, 'kkal')} · zülal {fmt(s.protein_g, 'q')} · kalium {fmt(s.potassium_mg, 'mq')} · fosfor{' '}
-                {fmt(s.phosphorus_mg, 'mq')} · natrium {fmt(s.sodium_mg, 'mq')}
+                {t('meals.perServing', {
+                  energy: fmt(s.energy_kcal, 'kcal'),
+                  protein: fmt(s.protein_g, 'g'),
+                  potassium: fmt(s.potassium_mg, 'mg'),
+                  phosphorus: fmt(s.phosphorus_mg, 'mg'),
+                  sodium: fmt(s.sodium_mg, 'mg'),
+                })}
               </AppText>
             </Card>
           </Pressable>

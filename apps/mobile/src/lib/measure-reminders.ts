@@ -1,21 +1,26 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { loadNotifications } from './notifications';
+import { tr } from '../i18n/translate';
 
 // Daily local reminders to measure blood pressure or glucose, at times the patient picks.
 // Planned on the phone (no server). Lock-screen text has no values or diagnoses (CLAUDE.md §18).
 
 export type MeasureKind = 'bp' | 'glucose';
 export const REMINDER_SLOTS = [
-  { key: 'morning', label: 'Səhər 08:00', hour: 8, minute: 0 },
-  { key: 'evening', label: 'Axşam 20:00', hour: 20, minute: 0 },
+  { key: 'morning', hour: 8, minute: 0 },
+  { key: 'evening', hour: 20, minute: 0 },
 ] as const;
 export type ReminderSlot = (typeof REMINDER_SLOTS)[number]['key'];
 
-const TEXT: Record<MeasureKind, { title: string; body: string }> = {
-  bp: { title: 'Təzyiq ölçmə vaxtı', body: 'Təzyiqinizi ölçüb tətbiqdə qeyd edin.' },
-  glucose: { title: 'Şəkər ölçmə vaxtı', body: 'Şəkərinizi ölçüb tətbiqdə qeyd edin.' },
-};
+/** Chip text for a slot, e.g. "Səhər 08:00". */
+export function slotLabel(slot: (typeof REMINDER_SLOTS)[number]) {
+  const time = `${String(slot.hour).padStart(2, '0')}:${String(slot.minute).padStart(2, '0')}`;
+  return tr(`reminders.${slot.key}`, { time });
+}
+
+const text = (kind: MeasureKind) =>
+  kind === 'bp' ? { title: tr('reminders.bpTitle'), body: tr('reminders.bpBody') } : { title: tr('reminders.glucoseTitle'), body: tr('reminders.glucoseBody') };
 
 const storeKey = (kind: MeasureKind) => `measureReminders.${kind}`;
 const typeOf = (kind: MeasureKind) => `measure-reminder-${kind}`;
@@ -49,7 +54,7 @@ export async function setMeasureReminderSlots(kind: MeasureKind, slots: Reminder
   if (Platform.OS === 'android') {
     try {
       await Notifications.setNotificationChannelAsync('measure-reminders', {
-        name: 'Ölçmə xatırlatmaları',
+        name: tr('reminders.measureChannel'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
       channelId = 'measure-reminders';
@@ -59,7 +64,7 @@ export async function setMeasureReminderSlots(kind: MeasureKind, slots: Reminder
   }
   for (const slot of REMINDER_SLOTS.filter((s) => slots.includes(s.key))) {
     await Notifications.scheduleNotificationAsync({
-      content: { ...TEXT[kind], data: { type: typeOf(kind) } },
+      content: { ...text(kind), data: { type: typeOf(kind) } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: slot.hour, minute: slot.minute, channelId },
     });
   }

@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import type { ColorToken } from '../theme/colors';
 import { useTheme } from '../theme/useTheme';
 import { AppText } from './ui';
+import { tr } from '../i18n/translate';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 type Tone = 'primary' | 'accent' | 'success' | 'info' | 'danger';
@@ -132,7 +133,6 @@ export function TargetBar({
   );
 }
 
-const WEEKDAY = ['B', 'B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş'];
 
 /** Seven daily bars (oldest → today) with an optional target line. */
 export function WeekBars({ days, target, unit, tone = 'info' }: { days: Array<{ date: string; value: number }>; target: number | null; unit: string; tone?: Tone }) {
@@ -150,11 +150,11 @@ export function WeekBars({ days, target, unit, tone = 'info' }: { days: Array<{ 
       <View className="flex-row" style={{ gap: 8 }}>
         {days.map((d) => (
           <AppText key={d.date} variant="caption" className="flex-1 text-center text-xs">
-            {WEEKDAY[new Date(`${d.date}T12:00:00Z`).getUTCDay()]}
+            {tr('common.weekdaysShort').split(',')[new Date(`${d.date}T12:00:00Z`).getUTCDay()]}
           </AppText>
         ))}
       </View>
-      {target !== null && <AppText variant="caption">Qırıq xətt: gündəlik hədəf ({target} {unit})</AppText>}
+      {target !== null && <AppText variant="caption">{tr('common.chartTarget', { target, unit })}</AppText>}
     </View>
   );
 }

@@ -7,37 +7,39 @@ import { errorMessage } from '../lib/errors';
 import { parseNumber } from '../lib/questionnaire';
 import { Disclaimer, RuleInfo } from './RuleInfo';
 import { AppText, Button, Card, Chip, ErrorBanner, TextField } from './ui';
+import { type MessageKey, tr, txt } from '../i18n/translate';
 
-const LABEL: Record<NutrientTarget['nutrient'], string> = {
-  sodium: 'Natrium',
-  protein: 'Zülal',
-  animal_protein: 'Heyvan mənşəli zülal',
-  energy: 'Enerji',
-  calcium: 'Kalsium',
-  potassium: 'Kalium',
-  phosphorus: 'Fosfor',
-  carbohydrate: 'Karbohidrat',
-  fiber: 'Lif',
-};
-const UNIT = { mg: 'mq', g: 'q', kcal: 'kkal' } as const;
+const LABEL = {
+  sodium: 'nutrient.sodium',
+  protein: 'nutrient.protein',
+  animal_protein: 'targets.animalProtein',
+  energy: 'nutrient.energy',
+  calcium: 'nutrient.calcium',
+  potassium: 'nutrient.potassium',
+  phosphorus: 'nutrient.phosphorus',
+  carbohydrate: 'nutrient.carbohydrate',
+  fiber: 'nutrient.fiber',
+} as const satisfies Record<NutrientTarget['nutrient'], MessageKey>;
+const label = (n: NutrientTarget['nutrient']) => tr(LABEL[n]);
+const unitText = (u: NutrientTarget['unit']) => tr(`units.${u}`);
 
 function value(t: NutrientTarget): string {
-  const u = UNIT[t.unit];
+  const u = unitText(t.unit);
   // K/P without the clinician's limit: tracked, never shown as a limit.
-  if (t.status === 'monitoring') return 'İzləmə';
+  if (t.status === 'monitoring') return tr('targets.monitoring');
   if (t.min !== null && t.max !== null) return t.min === t.max ? `${t.min} ${u}` : `${t.min}–${t.max} ${u}`;
-  if (t.max !== null) return `ən çox ${t.max} ${u}`;
-  if (t.min !== null) return `ən azı ${t.min} ${u}`;
-  if (t.status === 'requires_clinician_review') return 'həkim təyin edəcək';
-  if (t.status === 'incomplete_data') return 'məlumat çatışmır';
+  if (t.max !== null) return tr('targets.atMost', { value: `${t.max} ${u}` });
+  if (t.min !== null) return tr('targets.atLeast', { value: `${t.min} ${u}` });
+  if (t.status === 'requires_clinician_review') return tr('targets.doctorWillSet');
+  if (t.status === 'incomplete_data') return tr('targets.missingData');
   return '—';
 }
 
-const STATUS_TEXT: Record<string, string> = {
-  incomplete_data: 'Hədəfləri hesablamaq üçün anketdə diaqnozlarınızı, mərhələni, boyunuzu və çəkinizi qeyd edin.',
-  out_of_scope: 'Sizin vəziyyətiniz üçün tətbiq qida hədəfləri hesablamır. Həkiminizə müraciət edin.',
-  requires_clinician_review: 'Qida hədəflərinizi həkim müəyyən etməlidir.',
-  blocked: 'Qida hədəfləri hələ aktiv deyil.',
+const STATUS_TEXT: Record<string, MessageKey> = {
+  incomplete_data: 'targets.incomplete',
+  out_of_scope: 'targets.outOfScope',
+  requires_clinician_review: 'targets.review',
+  blocked: 'targets.blocked',
 };
 
 /**
@@ -61,8 +63,8 @@ export function NutrientTargetsCard({
   if (data.status !== 'ready') {
     return (
       <Card>
-        <AppText variant="label">Gündəlik qida hədəfləri</AppText>
-        <AppText>{STATUS_TEXT[data.status] ?? STATUS_TEXT.blocked}</AppText>
+        <AppText variant="label">{tr('targets.title')}</AppText>
+        <AppText>{tr(STATUS_TEXT[data.status] ?? 'targets.blocked')}</AppText>
         <Disclaimer />
       </Card>
     );
@@ -84,29 +86,29 @@ export function NutrientTargetsCard({
 
   const prescribe = () => {
     const parsed = nutrientPrescriptionSchema.safeParse({ nutrient, maxMg: parseNumber(mg) ?? Number.NaN });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Miqdarı yoxlayın');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || tr('targets.checkAmount'));
     if (doctor) void run(() => api.nutrition.prescribeNutrient(doctor.patientId, parsed.data));
   };
 
   return (
     <Card className="gap-3">
-      <AppText variant="label">{doctor ? 'Gündəlik qida hədəfləri' : 'Gündəlik qida hədəfləriniz'}</AppText>
+      <AppText variant="label">{tr(doctor ? 'targets.title' : 'targets.titleYours')}</AppText>
       {data.targets.map((t) => (
         <View key={t.nutrient} className="gap-0.5">
           <View className="flex-row items-start justify-between gap-2">
             <AppText className="flex-1">
-              {LABEL[t.nutrient]}
-              {t.status === 'info' ? ' (məlumat üçün)' : ''}
+              {label(t.nutrient)}
+              {t.status === 'info' ? tr('targets.infoOnly') : ''}
             </AppText>
             <AppText className="font-semibold">{value(t)}</AppText>
             <RuleInfo sources={t.sources} />
           </View>
-          {t.basis && <AppText variant="caption">{t.basis}</AppText>}
-          {t.reason && <AppText variant="caption">{t.reason}</AppText>}
+          {t.basis && <AppText variant="caption">{txt(t.basis)}</AppText>}
+          {t.reason && <AppText variant="caption">{txt(t.reason)}</AppText>}
           {doctor &&
             t.alternatives.map((a) => (
               <AppText key={a.kind} variant="caption">
-                {a.kind === 'alternative' ? 'Alternativ' : 'Yalnız təyinatla'}: {a.min}–{a.max} {UNIT[t.unit]} ({a.basis}, {a.source.guideline})
+                {tr(a.kind === 'alternative' ? 'targets.alternative' : 'targets.prescriptionOnly')}: {a.min}–{a.max} {unitText(t.unit)} ({txt(a.basis)}, {a.source.guideline})
               </AppText>
             ))}
         </View>
@@ -114,33 +116,33 @@ export function NutrientTargetsCard({
       {data.weight && (
         <View className="flex-row items-start gap-2">
           <AppText variant="caption" className="flex-1">
-            Hesablama çəkisi: {data.weight.kg} kq ({data.weight.label})
+            {tr('targets.weightBasis', { kg: data.weight.kg, label: data.weight.label })}
           </AppText>
           <RuleInfo sources={[data.weight.source]} />
         </View>
       )}
       <AppText variant="caption">
-        Qaydalar: v{data.ruleset.version}
-        {data.ruleset.approvedBy ? `, təsdiq: ${data.ruleset.approvedBy}` : ''}
+        {tr('targets.ruleset', { version: data.ruleset.version })}
+        {data.ruleset.approvedBy ? tr('targets.approvedBy', { name: data.ruleset.approvedBy }) : ''}
       </AppText>
       <Disclaimer />
 
       {doctor && (
         <View className="gap-2">
-          <AppText variant="label">Kalium / fosfor üçün gündəlik hədd</AppText>
+          <AppText variant="label">{tr('targets.kpLimit')}</AppText>
           <View className="flex-row gap-2">
-            <Chip label="Kalium" selected={nutrient === 'potassium'} onPress={() => setNutrient('potassium')} />
-            <Chip label="Fosfor" selected={nutrient === 'phosphorus'} onPress={() => setNutrient('phosphorus')} />
+            <Chip label={tr('nutrient.potassium')} selected={nutrient === 'potassium'} onPress={() => setNutrient('potassium')} />
+            <Chip label={tr('nutrient.phosphorus')} selected={nutrient === 'phosphorus'} onPress={() => setNutrient('phosphorus')} />
           </View>
-          <TextField label="Ən çox (mq/gün)" value={mg} onChangeText={setMg} keyboardType="number-pad" />
+          <TextField label={tr('targets.maxMgDay')} value={mg} onChangeText={setMg} keyboardType="number-pad" />
           {error && <ErrorBanner message={error} />}
-          <Button title="Təyin et" loading={busy} onPress={prescribe} />
+          <Button title={tr('targets.prescribe')} loading={busy} onPress={prescribe} />
           {data.targets
             .filter((t) => t.status === 'prescribed' && (t.nutrient === 'potassium' || t.nutrient === 'phosphorus'))
             .map((t) => (
               <Button
                 key={t.nutrient}
-                title={`${LABEL[t.nutrient]} təyinatını ləğv et`}
+                title={tr('targets.clear', { nutrient: label(t.nutrient) })}
                 variant="secondary"
                 disabled={busy}
                 onPress={() => {

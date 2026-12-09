@@ -12,9 +12,11 @@ import {
   setDiaryRemindersEnabled,
   syncDiaryReminders,
 } from '../../src/lib/diary-reminders';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
 /** Food diary tab (CLAUDE.md §12). */
 export default function DiaryScreen() {
+  const { t } = useI18n();
   const patientId = usePatientId();
   const monitoring = useMonitoring(patientId);
   const [reminders, setReminders] = useState<DiaryReminderState | null>(null);
@@ -48,23 +50,23 @@ export default function DiaryScreen() {
       {monitoring.data?.diary.status === 'not_applicable' && (
         <Card className="gap-2">
           <AppText variant="caption">
-            3 günlük qida qiymətləndirməsi diaqnozunuza aid deyil və ya anketdə diaqnoz seçilməyib.
+            {t('diary.notApplicable')}
           </AppText>
           <Pressable onPress={() => router.push('/questionnaire')} accessibilityRole="link">
-            <AppText className="font-semibold text-primary">Anketə keç</AppText>
+            <AppText className="font-semibold text-primary">{t('diary.toQuestionnaire')}</AppText>
           </Pressable>
         </Card>
       )}
       {showToggle && (
         <Card className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
-            <AppText className="font-semibold">Gündəlik xatırlatmaları</AppText>
+            <AppText className="font-semibold">{t('diary.reminders')}</AppText>
             <AppText variant="caption">
               {reminders === 'permission_denied'
-                ? 'Bildirişlərə icazə verilməyib. Telefonun ayarlarından icazə verin.'
+                ? t('diary.permissionDenied')
                 : reminders === 'unavailable'
-                  ? 'Bu mühitdə bildirişlər işləmir.'
-                  : `Hər gün ${reminderTimeLabel}-da, 3 günlük qeyd tamamlanana qədər.`}
+                  ? t('diary.unavailable')
+                  : t('diary.remindersHint', { time: reminderTimeLabel })}
             </AppText>
           </View>
           <Switch value={remindersOn} onValueChange={(on) => void toggle(on)} />

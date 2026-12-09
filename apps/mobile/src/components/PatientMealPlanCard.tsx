@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import type { MealPlanDetail, MealPlanSummary } from '@clinic/api-client';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
-import { MealPlanView, PLAN_ERROR } from './MealPlanView';
+import { MealPlanView, planError } from './MealPlanView';
 import { AppText, Button, Card, ErrorBanner, NoticeBanner } from './ui';
+import { tr } from '../i18n/translate';
 
 const POLL_MS = 5000;
 
@@ -54,27 +55,27 @@ export function PatientMealPlanCard({ patientId, canGenerate }: { patientId: str
 
   return (
     <View className="gap-3">
-      <AppText variant="heading">Həftəlik menyunuz</AppText>
+      <AppText variant="heading">{tr('mealPlan.yourWeekly')}</AppText>
       {error && <ErrorBanner message={error} />}
-      {pending?.status === 'generating' && <NoticeBanner message="Menyu hazırlanır, bir neçə dəqiqə çəkə bilər…" />}
-      {pending?.status === 'awaiting_review' && <NoticeBanner message="Yeni menyu hazırdır və həkiminizin təsdiqini gözləyir." />}
+      {pending?.status === 'generating' && <NoticeBanner message={tr('mealPlan.generating')} />}
+      {pending?.status === 'awaiting_review' && <NoticeBanner message={tr('mealPlan.awaitingReview')} />}
       {pending?.status === 'rejected' && (
-        <NoticeBanner message={`Həkim menyunu qəbul etmədi${pending.review?.note ? `: ${pending.review.note}` : '.'}`} />
+        <NoticeBanner message={pending.review?.note ? tr('mealPlan.rejectedNote', { note: pending.review.note }) : tr('mealPlan.rejected')} />
       )}
-      {pending?.status === 'generation_failed' && <ErrorBanner message={PLAN_ERROR[pending.errorCode ?? ''] ?? 'Menyu hazırlanmadı.'} />}
+      {pending?.status === 'generation_failed' && <ErrorBanner message={planError(pending.errorCode) ?? tr('mealPlan.failed')} />}
 
       {current ? (
         <MealPlanView plan={current} />
       ) : (
         loaded && (
           <Card>
-            <AppText>Həkiminizin təsdiqlədiyi menyu hələ yoxdur.</AppText>
+            <AppText>{tr('mealPlan.noneApproved')}</AppText>
           </Card>
         )
       )}
 
       {canGenerate && pending?.status !== 'generating' && pending?.status !== 'awaiting_review' && (
-        <Button title={current ? 'Yeni menyu hazırla' : 'Menyu hazırla'} loading={busy} onPress={() => void generate()} />
+        <Button title={tr(current ? 'mealPlan.generateNew' : 'mealPlan.generate')} loading={busy} onPress={() => void generate()} />
       )}
     </View>
   );

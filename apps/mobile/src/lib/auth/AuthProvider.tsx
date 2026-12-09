@@ -9,6 +9,7 @@ import type {
 } from '@clinic/domain';
 import { api, setSessionExpiredListener } from '../api';
 import { secureTokenStore } from './secure-token-store';
+import { tr } from '../../i18n/translate';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'offline';
 
@@ -70,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [attempt, accept, signedOut]);
 
   useEffect(() => {
-    setSessionExpiredListener(() => signedOut('Sessiya bitib, yenidən daxil olun.'));
+    setSessionExpiredListener(() => signedOut(tr('common.sessionExpired')));
     return () => setSessionExpiredListener(null);
   }, [signedOut]);
 
