@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import {
@@ -12,6 +12,13 @@ import {
 import type { BloodPressureView, GlucoseView } from '@clinic/api-client';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
+import {
+  type MeasureKind,
+  measureReminderSlots,
+  REMINDER_SLOTS,
+  type ReminderSlot,
+  setMeasureReminderSlots,
+} from '../lib/measure-reminders';
 import { parseNumber } from '../lib/questionnaire';
 import { AppText, Button, Card, Chip, ErrorBanner, TextField } from './ui';
 
@@ -51,6 +58,32 @@ function useList<T>(load: () => Promise<T[]>) {
     }, [reload]),
   );
   return { items, error, setError, reload };
+}
+
+/** Daily reminder times for one measurement kind (local notifications). */
+function ReminderRow({ kind }: { kind: MeasureKind }) {
+  const [slots, setSlots] = useState<ReminderSlot[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    void measureReminderSlots(kind).then(setSlots);
+  }, [kind]);
+  const toggle = async (key: ReminderSlot) => {
+    const next = slots.includes(key) ? slots.filter((k) => k !== key) : [...slots, key];
+    setSlots(next);
+    const r = await setMeasureReminderSlots(kind, next).catch(() => 'unavailable' as const);
+    setNote(r === 'permission_denied' ? 'Bildirişlərə icazə verilməyib. Telefonun ayarlarından icazə verin.' : r === 'unavailable' ? 'Bu mühitdə bildirişlər işləmir.' : null);
+  };
+  return (
+    <View className="gap-1">
+      <AppText variant="label">Hər gün xatırlat</AppText>
+      <View className="flex-row flex-wrap gap-2">
+        {REMINDER_SLOTS.map((s) => (
+          <Chip key={s.key} label={s.label} selected={slots.includes(s.key)} onPress={() => void toggle(s.key)} />
+        ))}
+      </View>
+      {note && <AppText variant="caption">{note}</AppText>}
+    </View>
+  );
 }
 
 /** Blood pressure: "120 / 80", optional pulse, measured now. */
@@ -126,6 +159,7 @@ export function BloodPressureCard({ patientId, editable }: { patientId: string; 
           </View>
           <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
           <AppText variant="caption">Ölçmə vaxtı olaraq indiki vaxt yazılır. Nəbz istəyə bağlıdır.</AppText>
+          <ReminderRow kind="bp" />
         </View>
       )}
     </Card>
@@ -204,6 +238,7 @@ export function GlucoseCard({ patientId, editable }: { patientId: string; editab
             ))}
           </View>
           <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
+          <ReminderRow kind="glucose" />
         </View>
       )}
     </Card>
