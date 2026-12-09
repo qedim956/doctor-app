@@ -363,7 +363,7 @@ Normalized relational design. JSONB only for versioned snapshots (calculation in
 
 ## 16. API conventions
 
-Target: base path `/api/v1` (currently routes have no prefix — see §26).
+Base path `/api/v1` (`API_PREFIX` in `packages/domain`). OpenAPI: `GET /api/v1/openapi.json` (development only).
 
 Resource groups: `/auth`, `/users`, `/patients`, `/patients/me`, `/diagnoses`, `/labs`, `/dialysis`, `/weights`, `/glucose`, `/urine-output`, `/foods`, `/recipes`, `/nutrition/targets`, `/nutrition/calculations`, `/meal-plans`, `/meal-validations`, `/food-logs`, `/fluid-logs`, `/doctor/patients`, `/doctor/meal-plans`, `/admin/users`, `/admin/foods`, `/admin/clinical-rules`, `/notifications`. Patient-scoped data currently lives under `/patients/:patientId/<resource>`.
 
@@ -536,7 +536,7 @@ Known gaps (fix in this order unless decided otherwise):
 4. ~~Every doctor sees every patient~~ — done 2026-12-01: `doctor_patient_links`, guard checks the link, registering doctor is linked. Open: patient invitation/consent flow, sharing with another doctor, unlinking.
 5. ~~No audit log~~ — done 2026-12-01: `audit_logs` (insert only) via `@Audit` + interceptor, 403s logged by the guard; no bodies or values. Open: auth events (login/reset), alerting on audit write failures, retention.
 6. Lab record lacks source, verification status, reference range, updatedAt; only 4 lab types.
-7. API: no `/api/v1` prefix, no OpenAPI, no pagination.
+7. API: ~~`/api/v1` prefix~~ and ~~OpenAPI~~ done 2026-12-09 (`/api/v1/openapi.json`, generated from Nest metadata + shared Zod schemas, dev only; responses generic). Open: pagination.
 8. Localization: user-facing strings hardcoded in Azerbaijani (API messages, mobile, panel, questionnaire) → az/ru/en resources, API returns codes.
 9. Patient profile lacks height, weight history, language preference, consents.
 10. Not started: dialysis, weight, glucose, urine output, foods/recipes, clinical rules, nutrition engine, AI, meal plans, notifications, admin UI.
