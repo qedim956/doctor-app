@@ -52,4 +52,23 @@ export class FluidsService {
 
     return { date, totalMl, entries };
   }
+
+  /** Daily totals of the last `days` local days, oldest first (derived, never stored). */
+  async week(patientId: string, now: Date, days = 7) {
+    await this.patients.get(patientId);
+    const today = localDateOf(now, DEFAULT_TIME_ZONE);
+    const dates = Array.from({ length: days }, (_, i) =>
+      new Date(Date.parse(`${today}T12:00:00Z`) - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+    );
+    const first = dates[0] ?? today;
+    const { start } = dayRange(first, DEFAULT_TIME_ZONE);
+    const { end } = dayRange(today, DEFAULT_TIME_ZONE);
+    const entries = await this.repo.listByPatientBetween(patientId, start, end);
+    const totals = new Map(dates.map((d) => [d, 0]));
+    for (const e of entries) {
+      const d = localDateOf(e.consumedAt, DEFAULT_TIME_ZONE);
+      totals.set(d, (totals.get(d) ?? 0) + e.amountMl);
+    }
+    return dates.map((date) => ({ date, totalMl: totals.get(date) ?? 0 }));
+  }
 }

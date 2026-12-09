@@ -35,7 +35,7 @@ function fakeApi(opts: { validAccess: number; refreshOk?: boolean }) {
   const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
     const headers = new Headers(init.headers);
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ url: url.replace(BASE, ''), auth: headers.get('Authorization') ?? undefined, body });
+    calls.push({ url: url.replace(`${BASE}/api/v1`, ''), auth: headers.get('Authorization') ?? undefined, body });
 
     if (url.endsWith('/auth/refresh')) {
       if (opts.refreshOk === false) return json(401, { message: 'Sessiya bitib' });

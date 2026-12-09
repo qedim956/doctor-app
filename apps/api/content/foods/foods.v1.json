@@ -1,0 +1,2205 @@
+{
+ "source": "USDA FoodData Central, SR Legacy (April 2018 release)",
+ "sourceVersion": "SR Legacy 2018-04",
+ "units": {
+  "energy_kcal": "kcal",
+  "protein_g": "g",
+  "carbohydrate_g": "g",
+  "fat_g": "g",
+  "fiber_g": "g",
+  "sugar_g": "g",
+  "sodium_mg": "mg",
+  "potassium_mg": "mg",
+  "phosphorus_mg": "mg",
+  "calcium_mg": "mg",
+  "water_g": "g",
+  "oxalate_mg": "mg"
+ },
+ "note": "Per 100 g edible portion, as published by USDA. null = not reported (unknown, never 0).",
+ "foods": [
+  {
+   "key": "rice_white_raw",
+   "fdcId": 168877,
+   "category": "grains",
+   "state": "raw",
+   "name": {
+    "az": "Düyü, ağ, uzun dənəli (çiy)",
+    "ru": "Рис белый длиннозёрный (сырой)",
+    "en": "Rice, white, long-grain, raw"
+   },
+   "sourceDescription": "Rice, white, long-grain, regular, raw, enriched",
+   "per100g": {
+    "energy_kcal": 365.0,
+    "protein_g": 7.13,
+    "carbohydrate_g": 79.95,
+    "fat_g": 0.66,
+    "fiber_g": 1.3,
+    "sugar_g": 0.12,
+    "sodium_mg": 5.0,
+    "potassium_mg": 115.0,
+    "phosphorus_mg": 115.0,
+    "calcium_mg": 28.0,
+    "water_g": 11.62,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "rice_white_cooked",
+   "fdcId": 168878,
+   "category": "grains",
+   "state": "cooked",
+   "name": {
+    "az": "Düyü, ağ, bişmiş (duzsuz)",
+    "ru": "Рис белый варёный (без соли)",
+    "en": "Rice, white, long-grain, cooked"
+   },
+   "sourceDescription": "Rice, white, long-grain, regular, enriched, cooked",
+   "per100g": {
+    "energy_kcal": 130.0,
+    "protein_g": 2.69,
+    "carbohydrate_g": 28.17,
+    "fat_g": 0.28,
+    "fiber_g": 0.4,
+    "sugar_g": 0.05,
+    "sodium_mg": 1.0,
+    "potassium_mg": 35.0,
+    "phosphorus_mg": 43.0,
+    "calcium_mg": 10.0,
+    "water_g": 68.44,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "wheat_flour_white",
+   "fdcId": 168936,
+   "category": "grains",
+   "state": "raw",
+   "name": {
+    "az": "Buğda unu, ağ",
+    "ru": "Мука пшеничная белая",
+    "en": "Wheat flour, white, all-purpose"
+   },
+   "sourceDescription": "Wheat flour, white, all-purpose, enriched, unbleached",
+   "per100g": {
+    "energy_kcal": 364.0,
+    "protein_g": 10.33,
+    "carbohydrate_g": 76.31,
+    "fat_g": 0.98,
+    "fiber_g": 2.7,
+    "sugar_g": 0.27,
+    "sodium_mg": 2.0,
+    "potassium_mg": 107.0,
+    "phosphorus_mg": 108.0,
+    "calcium_mg": 15.0,
+    "water_g": 11.92,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "bulgur_dry",
+   "fdcId": 170688,
+   "category": "grains",
+   "state": "dry",
+   "name": {
+    "az": "Bulqur (quru)",
+    "ru": "Булгур (сухой)",
+    "en": "Bulgur, dry"
+   },
+   "sourceDescription": "Bulgur, dry",
+   "per100g": {
+    "energy_kcal": 342.0,
+    "protein_g": 12.29,
+    "carbohydrate_g": 75.87,
+    "fat_g": 1.33,
+    "fiber_g": 12.5,
+    "sugar_g": 0.41,
+    "sodium_mg": 17.0,
+    "potassium_mg": 410.0,
+    "phosphorus_mg": 300.0,
+    "calcium_mg": 35.0,
+    "water_g": 9.0,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "buckwheat_dry",
+   "fdcId": 170685,
+   "category": "grains",
+   "state": "dry",
+   "name": {
+    "az": "Qarabaşaq yarması (quru)",
+    "ru": "Гречневая крупа (сухая)",
+    "en": "Buckwheat groats, roasted, dry"
+   },
+   "sourceDescription": "Buckwheat groats, roasted, dry",
+   "per100g": {
+    "energy_kcal": 346.0,
+    "protein_g": 11.73,
+    "carbohydrate_g": 74.95,
+    "fat_g": 2.71,
+    "fiber_g": 10.3,
+    "sugar_g": null,
+    "sodium_mg": 11.0,
+    "potassium_mg": 320.0,
+    "phosphorus_mg": 319.0,
+    "calcium_mg": 17.0,
+    "water_g": 8.41,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "oats_dry",
+   "fdcId": 173904,
+   "category": "grains",
+   "state": "dry",
+   "name": {
+    "az": "Yulaf yarması (quru)",
+    "ru": "Овсяные хлопья (сухие)",
+    "en": "Oats, regular, dry"
+   },
+   "sourceDescription": "Cereals, oats, regular and quick, not fortified, dry",
+   "per100g": {
+    "energy_kcal": 379.0,
+    "protein_g": 13.15,
+    "carbohydrate_g": 67.7,
+    "fat_g": 6.52,
+    "fiber_g": 10.1,
+    "sugar_g": 0.99,
+    "sodium_mg": 6.0,
+    "potassium_mg": 362.0,
+    "phosphorus_mg": 410.0,
+    "calcium_mg": 52.0,
+    "water_g": 10.84,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "pasta_dry",
+   "fdcId": 169736,
+   "category": "grains",
+   "state": "dry",
+   "name": {
+    "az": "Makaron (quru)",
+    "ru": "Макароны (сухие)",
+    "en": "Pasta, dry"
+   },
+   "sourceDescription": "Pasta, dry, enriched",
+   "per100g": {
+    "energy_kcal": 371.0,
+    "protein_g": 13.04,
+    "carbohydrate_g": 74.67,
+    "fat_g": 1.51,
+    "fiber_g": 3.2,
+    "sugar_g": 2.67,
+    "sodium_mg": 6.0,
+    "potassium_mg": 223.0,
+    "phosphorus_mg": 189.0,
+    "calcium_mg": 21.0,
+    "water_g": 9.9,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "bread_white",
+   "fdcId": 174924,
+   "category": "bread",
+   "state": "prepared",
+   "name": {
+    "az": "Ağ çörək",
+    "ru": "Хлеб белый",
+    "en": "Bread, white"
+   },
+   "sourceDescription": "Bread, white, commercially prepared (includes soft bread crumbs)",
+   "per100g": {
+    "energy_kcal": 266.0,
+    "protein_g": 8.85,
+    "carbohydrate_g": 49.42,
+    "fat_g": 3.33,
+    "fiber_g": 2.7,
+    "sugar_g": 5.67,
+    "sodium_mg": 490.0,
+    "potassium_mg": 126.0,
+    "phosphorus_mg": 98.0,
+    "calcium_mg": 144.0,
+    "water_g": 36.42,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "bread_whole_wheat",
+   "fdcId": 172688,
+   "category": "bread",
+   "state": "prepared",
+   "name": {
+    "az": "Tam buğda çörəyi",
+    "ru": "Хлеб цельнозерновой",
+    "en": "Bread, whole-wheat"
+   },
+   "sourceDescription": "Bread, whole-wheat, commercially prepared",
+   "per100g": {
+    "energy_kcal": 252.0,
+    "protein_g": 12.45,
+    "carbohydrate_g": 42.71,
+    "fat_g": 3.5,
+    "fiber_g": 6.0,
+    "sugar_g": 4.34,
+    "sodium_mg": 455.0,
+    "potassium_mg": 254.0,
+    "phosphorus_mg": 212.0,
+    "calcium_mg": 161.0,
+    "water_g": 39.01,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "lamb_leg_raw",
+   "fdcId": 174315,
+   "category": "meat",
+   "state": "raw",
+   "name": {
+    "az": "Qoyun əti, bud (çiy)",
+    "ru": "Баранина, окорок (сырая)",
+    "en": "Lamb, leg, lean and fat, raw"
+   },
+   "sourceDescription": "Lamb, leg, shank half, separable lean and fat, trimmed to 1/4\" fat, choice, raw",
+   "per100g": {
+    "energy_kcal": 201.0,
+    "protein_g": 18.58,
+    "carbohydrate_g": 0.0,
+    "fat_g": 13.49,
+    "fiber_g": 0.0,
+    "sugar_g": null,
+    "sodium_mg": 57.0,
+    "potassium_mg": 261.0,
+    "phosphorus_mg": 178.0,
+    "calcium_mg": 8.0,
+    "water_g": 67.17,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "lamb_ground_raw",
+   "fdcId": 174370,
+   "category": "meat",
+   "state": "raw",
+   "name": {
+    "az": "Qoyun əti, qiymə (çiy)",
+    "ru": "Баранина, фарш (сырой)",
+    "en": "Lamb, ground, raw"
+   },
+   "sourceDescription": "Lamb, ground, raw",
+   "per100g": {
+    "energy_kcal": 282.0,
+    "protein_g": 16.56,
+    "carbohydrate_g": 0.0,
+    "fat_g": 23.41,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 59.0,
+    "potassium_mg": 222.0,
+    "phosphorus_mg": 157.0,
+    "calcium_mg": 16.0,
+    "water_g": 59.47,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "beef_lean_raw",
+   "fdcId": 174018,
+   "category": "meat",
+   "state": "raw",
+   "name": {
+    "az": "Mal əti, yağsız (çiy)",
+    "ru": "Говядина постная (сырая)",
+    "en": "Beef, chuck, lean only, raw"
+   },
+   "sourceDescription": "Beef, chuck, clod roast, separable lean only, trimmed to 1/4\" fat, all grades, raw",
+   "per100g": {
+    "energy_kcal": 129.0,
+    "protein_g": 19.63,
+    "carbohydrate_g": 0.0,
+    "fat_g": 5.02,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 64.0,
+    "potassium_mg": 354.0,
+    "phosphorus_mg": 192.0,
+    "calcium_mg": 6.0,
+    "water_g": 73.41,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "beef_ground_raw",
+   "fdcId": 171796,
+   "category": "meat",
+   "state": "raw",
+   "name": {
+    "az": "Mal əti, qiymə 85/15 (çiy)",
+    "ru": "Говяжий фарш 85/15 (сырой)",
+    "en": "Beef, ground, 85% lean, raw"
+   },
+   "sourceDescription": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",
+   "per100g": {
+    "energy_kcal": 215.0,
+    "protein_g": 18.59,
+    "carbohydrate_g": 0.0,
+    "fat_g": 15.0,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 66.0,
+    "potassium_mg": 295.0,
+    "phosphorus_mg": 171.0,
+    "calcium_mg": 15.0,
+    "water_g": 65.66,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "chicken_meat_raw",
+   "fdcId": 171052,
+   "category": "meat",
+   "state": "raw",
+   "name": {
+    "az": "Toyuq əti, dərisiz (çiy)",
+    "ru": "Курица, мясо без кожи (сырое)",
+    "en": "Chicken, meat only, raw"
+   },
+   "sourceDescription": "Chicken, broilers or fryers, meat only, raw",
+   "per100g": {
+    "energy_kcal": 119.0,
+    "protein_g": 21.39,
+    "carbohydrate_g": 0.0,
+    "fat_g": 3.08,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 77.0,
+    "potassium_mg": 229.0,
+    "phosphorus_mg": 173.0,
+    "calcium_mg": 12.0,
+    "water_g": 75.46,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "chicken_thigh_raw",
+   "fdcId": 173627,
+   "category": "meat",
+   "state": "raw",
+   "name": {
+    "az": "Toyuq budu, dərisiz (çiy)",
+    "ru": "Куриное бедро без кожи (сырое)",
+    "en": "Chicken, thigh, meat only, raw"
+   },
+   "sourceDescription": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw",
+   "per100g": {
+    "energy_kcal": 121.0,
+    "protein_g": 19.66,
+    "carbohydrate_g": 0.0,
+    "fat_g": 4.12,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 95.0,
+    "potassium_mg": 242.0,
+    "phosphorus_mg": 185.0,
+    "calcium_mg": 7.0,
+    "water_g": 76.22,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "fish_carp_raw",
+   "fdcId": 171952,
+   "category": "fish",
+   "state": "raw",
+   "name": {
+    "az": "Çəki balığı (çiy)",
+    "ru": "Карп (сырой)",
+    "en": "Fish, carp, raw"
+   },
+   "sourceDescription": "Fish, carp, raw",
+   "per100g": {
+    "energy_kcal": 127.0,
+    "protein_g": 17.83,
+    "carbohydrate_g": 0.0,
+    "fat_g": 5.6,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 49.0,
+    "potassium_mg": 333.0,
+    "phosphorus_mg": 415.0,
+    "calcium_mg": 41.0,
+    "water_g": 76.31,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "fish_sturgeon_raw",
+   "fdcId": 173701,
+   "category": "fish",
+   "state": "raw",
+   "name": {
+    "az": "Nərə balığı (çiy)",
+    "ru": "Осётр (сырой)",
+    "en": "Fish, sturgeon, raw"
+   },
+   "sourceDescription": "Fish, sturgeon, mixed species, raw",
+   "per100g": {
+    "energy_kcal": 105.0,
+    "protein_g": 16.14,
+    "carbohydrate_g": 0.0,
+    "fat_g": 4.04,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 54.0,
+    "potassium_mg": 284.0,
+    "phosphorus_mg": 211.0,
+    "calcium_mg": 13.0,
+    "water_g": 76.55,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "fish_salmon_raw",
+   "fdcId": 175167,
+   "category": "fish",
+   "state": "raw",
+   "name": {
+    "az": "Qızılbalıq (çiy)",
+    "ru": "Лосось (сырой)",
+    "en": "Fish, salmon, Atlantic, raw"
+   },
+   "sourceDescription": "Fish, salmon, Atlantic, farmed, raw",
+   "per100g": {
+    "energy_kcal": 208.0,
+    "protein_g": 20.42,
+    "carbohydrate_g": 0.0,
+    "fat_g": 13.42,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 59.0,
+    "potassium_mg": 363.0,
+    "phosphorus_mg": 240.0,
+    "calcium_mg": 9.0,
+    "water_g": 64.89,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "egg_whole_raw",
+   "fdcId": 171287,
+   "category": "eggs",
+   "state": "raw",
+   "name": {
+    "az": "Yumurta (çiy)",
+    "ru": "Яйцо куриное (сырое)",
+    "en": "Egg, whole, raw"
+   },
+   "sourceDescription": "Egg, whole, raw, fresh",
+   "per100g": {
+    "energy_kcal": 143.0,
+    "protein_g": 12.56,
+    "carbohydrate_g": 0.72,
+    "fat_g": 9.51,
+    "fiber_g": 0.0,
+    "sugar_g": 0.37,
+    "sodium_mg": 142.0,
+    "potassium_mg": 138.0,
+    "phosphorus_mg": 198.0,
+    "calcium_mg": 56.0,
+    "water_g": 76.15,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "milk_whole",
+   "fdcId": 172217,
+   "category": "dairy",
+   "state": "prepared",
+   "name": {
+    "az": "Süd, 3.25%",
+    "ru": "Молоко 3,25%",
+    "en": "Milk, whole, 3.25%"
+   },
+   "sourceDescription": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+   "per100g": {
+    "energy_kcal": 61.0,
+    "protein_g": 3.15,
+    "carbohydrate_g": 4.78,
+    "fat_g": 3.27,
+    "fiber_g": 0.0,
+    "sugar_g": 5.05,
+    "sodium_mg": 43.0,
+    "potassium_mg": 132.0,
+    "phosphorus_mg": 84.0,
+    "calcium_mg": 113.0,
+    "water_g": 88.13,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "yogurt_plain_whole",
+   "fdcId": 171284,
+   "category": "dairy",
+   "state": "prepared",
+   "name": {
+    "az": "Qatıq",
+    "ru": "Йогурт натуральный (мацони)",
+    "en": "Yogurt, plain, whole milk"
+   },
+   "sourceDescription": "Yogurt, plain, whole milk",
+   "per100g": {
+    "energy_kcal": 61.0,
+    "protein_g": 3.47,
+    "carbohydrate_g": 4.66,
+    "fat_g": 3.25,
+    "fiber_g": 0.0,
+    "sugar_g": 4.66,
+    "sodium_mg": 46.0,
+    "potassium_mg": 155.0,
+    "phosphorus_mg": 95.0,
+    "calcium_mg": 121.0,
+    "water_g": 87.9,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "kefir_lowfat",
+   "fdcId": 170904,
+   "category": "dairy",
+   "state": "prepared",
+   "name": {
+    "az": "Kefir, az yağlı",
+    "ru": "Кефир маложирный",
+    "en": "Kefir, lowfat, plain"
+   },
+   "sourceDescription": "Kefir, lowfat, plain, LIFEWAY",
+   "per100g": {
+    "energy_kcal": 43.0,
+    "protein_g": 3.79,
+    "carbohydrate_g": 4.77,
+    "fat_g": 1.02,
+    "fiber_g": 0.0,
+    "sugar_g": 4.61,
+    "sodium_mg": 40.0,
+    "potassium_mg": 164.0,
+    "phosphorus_mg": 105.0,
+    "calcium_mg": 130.0,
+    "water_g": 89.7,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "cheese_feta",
+   "fdcId": 173420,
+   "category": "dairy",
+   "state": "prepared",
+   "name": {
+    "az": "Ağ pendir (feta tipli)",
+    "ru": "Брынза (типа фета)",
+    "en": "Cheese, feta"
+   },
+   "sourceDescription": "Cheese, feta",
+   "per100g": {
+    "energy_kcal": 265.0,
+    "protein_g": 14.21,
+    "carbohydrate_g": 3.88,
+    "fat_g": 21.49,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 1139.0,
+    "potassium_mg": 62.0,
+    "phosphorus_mg": 337.0,
+    "calcium_mg": 493.0,
+    "water_g": 55.22,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "cottage_cheese",
+   "fdcId": 172179,
+   "category": "dairy",
+   "state": "prepared",
+   "name": {
+    "az": "Kəsmik",
+    "ru": "Творог",
+    "en": "Cheese, cottage, creamed"
+   },
+   "sourceDescription": "Cheese, cottage, creamed, large or small curd",
+   "per100g": {
+    "energy_kcal": 98.0,
+    "protein_g": 11.12,
+    "carbohydrate_g": 3.38,
+    "fat_g": 4.3,
+    "fiber_g": 0.0,
+    "sugar_g": 2.67,
+    "sodium_mg": 315.0,
+    "potassium_mg": 104.0,
+    "phosphorus_mg": 159.0,
+    "calcium_mg": 83.0,
+    "water_g": 79.79,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "butter_unsalted",
+   "fdcId": 173430,
+   "category": "fats",
+   "state": "prepared",
+   "name": {
+    "az": "Kərə yağı, duzsuz",
+    "ru": "Сливочное масло несолёное",
+    "en": "Butter, without salt"
+   },
+   "sourceDescription": "Butter, without salt",
+   "per100g": {
+    "energy_kcal": 717.0,
+    "protein_g": 0.85,
+    "carbohydrate_g": 0.06,
+    "fat_g": 81.11,
+    "fiber_g": 0.0,
+    "sugar_g": 0.06,
+    "sodium_mg": 11.0,
+    "potassium_mg": 24.0,
+    "phosphorus_mg": 24.0,
+    "calcium_mg": 24.0,
+    "water_g": 16.17,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "oil_sunflower",
+   "fdcId": 171025,
+   "category": "fats",
+   "state": "prepared",
+   "name": {
+    "az": "Günəbaxan yağı",
+    "ru": "Подсолнечное масло",
+    "en": "Oil, sunflower"
+   },
+   "sourceDescription": "Oil, sunflower, linoleic, (approx. 65%)",
+   "per100g": {
+    "energy_kcal": 884.0,
+    "protein_g": 0.0,
+    "carbohydrate_g": 0.0,
+    "fat_g": 100.0,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 0.0,
+    "potassium_mg": 0.0,
+    "phosphorus_mg": 0.0,
+    "calcium_mg": 0.0,
+    "water_g": 0.0,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "oil_olive",
+   "fdcId": 171413,
+   "category": "fats",
+   "state": "prepared",
+   "name": {
+    "az": "Zeytun yağı",
+    "ru": "Оливковое масло",
+    "en": "Oil, olive"
+   },
+   "sourceDescription": "Oil, olive, salad or cooking",
+   "per100g": {
+    "energy_kcal": 884.0,
+    "protein_g": 0.0,
+    "carbohydrate_g": 0.0,
+    "fat_g": 100.0,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 2.0,
+    "potassium_mg": 1.0,
+    "phosphorus_mg": 0.0,
+    "calcium_mg": 1.0,
+    "water_g": 0.0,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "onion_raw",
+   "fdcId": 170000,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Soğan",
+    "ru": "Лук репчатый",
+    "en": "Onions, raw"
+   },
+   "sourceDescription": "Onions, raw",
+   "per100g": {
+    "energy_kcal": 40.0,
+    "protein_g": 1.1,
+    "carbohydrate_g": 9.34,
+    "fat_g": 0.1,
+    "fiber_g": 1.7,
+    "sugar_g": 4.24,
+    "sodium_mg": 4.0,
+    "potassium_mg": 146.0,
+    "phosphorus_mg": 29.0,
+    "calcium_mg": 23.0,
+    "water_g": 89.11,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "green_onion_raw",
+   "fdcId": 170005,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Yaşıl soğan",
+    "ru": "Зелёный лук",
+    "en": "Onions, spring, raw"
+   },
+   "sourceDescription": "Onions, spring or scallions (includes tops and bulb), raw",
+   "per100g": {
+    "energy_kcal": 32.0,
+    "protein_g": 1.83,
+    "carbohydrate_g": 7.34,
+    "fat_g": 0.19,
+    "fiber_g": 2.6,
+    "sugar_g": 2.33,
+    "sodium_mg": 16.0,
+    "potassium_mg": 276.0,
+    "phosphorus_mg": 37.0,
+    "calcium_mg": 72.0,
+    "water_g": 89.83,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "tomato_raw",
+   "fdcId": 170457,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Pomidor",
+    "ru": "Помидор",
+    "en": "Tomatoes, red, ripe, raw"
+   },
+   "sourceDescription": "Tomatoes, red, ripe, raw, year round average",
+   "per100g": {
+    "energy_kcal": 18.0,
+    "protein_g": 0.88,
+    "carbohydrate_g": 3.89,
+    "fat_g": 0.2,
+    "fiber_g": 1.2,
+    "sugar_g": 2.63,
+    "sodium_mg": 5.0,
+    "potassium_mg": 237.0,
+    "phosphorus_mg": 24.0,
+    "calcium_mg": 10.0,
+    "water_g": 94.52,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "potato_raw",
+   "fdcId": 170026,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Kartof (qabıqlı, çiy)",
+    "ru": "Картофель (с кожурой, сырой)",
+    "en": "Potatoes, flesh and skin, raw"
+   },
+   "sourceDescription": "Potatoes, flesh and skin, raw",
+   "per100g": {
+    "energy_kcal": 77.0,
+    "protein_g": 2.05,
+    "carbohydrate_g": 17.49,
+    "fat_g": 0.09,
+    "fiber_g": 2.1,
+    "sugar_g": 0.82,
+    "sodium_mg": 6.0,
+    "potassium_mg": 425.0,
+    "phosphorus_mg": 57.0,
+    "calcium_mg": 12.0,
+    "water_g": 79.25,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "carrot_raw",
+   "fdcId": 170393,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Kök",
+    "ru": "Морковь",
+    "en": "Carrots, raw"
+   },
+   "sourceDescription": "Carrots, raw",
+   "per100g": {
+    "energy_kcal": 41.0,
+    "protein_g": 0.93,
+    "carbohydrate_g": 9.58,
+    "fat_g": 0.24,
+    "fiber_g": 2.8,
+    "sugar_g": 4.74,
+    "sodium_mg": 69.0,
+    "potassium_mg": 320.0,
+    "phosphorus_mg": 35.0,
+    "calcium_mg": 33.0,
+    "water_g": 88.29,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "cabbage_raw",
+   "fdcId": 169975,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Kələm",
+    "ru": "Капуста белокочанная",
+    "en": "Cabbage, raw"
+   },
+   "sourceDescription": "Cabbage, raw",
+   "per100g": {
+    "energy_kcal": 25.0,
+    "protein_g": 1.28,
+    "carbohydrate_g": 5.8,
+    "fat_g": 0.1,
+    "fiber_g": 2.5,
+    "sugar_g": 3.2,
+    "sodium_mg": 18.0,
+    "potassium_mg": 170.0,
+    "phosphorus_mg": 26.0,
+    "calcium_mg": 40.0,
+    "water_g": 92.18,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "eggplant_raw",
+   "fdcId": 169228,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Badımcan",
+    "ru": "Баклажан",
+    "en": "Eggplant, raw"
+   },
+   "sourceDescription": "Eggplant, raw",
+   "per100g": {
+    "energy_kcal": 25.0,
+    "protein_g": 0.98,
+    "carbohydrate_g": 5.88,
+    "fat_g": 0.18,
+    "fiber_g": 3.0,
+    "sugar_g": 3.53,
+    "sodium_mg": 2.0,
+    "potassium_mg": 229.0,
+    "phosphorus_mg": 24.0,
+    "calcium_mg": 9.0,
+    "water_g": 92.3,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "pepper_green_raw",
+   "fdcId": 170427,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Bibər, yaşıl",
+    "ru": "Перец сладкий зелёный",
+    "en": "Peppers, sweet, green, raw"
+   },
+   "sourceDescription": "Peppers, sweet, green, raw",
+   "per100g": {
+    "energy_kcal": 20.0,
+    "protein_g": 0.86,
+    "carbohydrate_g": 4.64,
+    "fat_g": 0.17,
+    "fiber_g": 1.7,
+    "sugar_g": 2.4,
+    "sodium_mg": 3.0,
+    "potassium_mg": 175.0,
+    "phosphorus_mg": 20.0,
+    "calcium_mg": 10.0,
+    "water_g": 93.89,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "pepper_red_raw",
+   "fdcId": 170108,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Bibər, qırmızı",
+    "ru": "Перец сладкий красный",
+    "en": "Peppers, sweet, red, raw"
+   },
+   "sourceDescription": "Peppers, sweet, red, raw",
+   "per100g": {
+    "energy_kcal": 26.0,
+    "protein_g": 0.99,
+    "carbohydrate_g": 6.03,
+    "fat_g": 0.3,
+    "fiber_g": 2.1,
+    "sugar_g": 4.2,
+    "sodium_mg": 4.0,
+    "potassium_mg": 211.0,
+    "phosphorus_mg": 26.0,
+    "calcium_mg": 7.0,
+    "water_g": 92.21,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "garlic_raw",
+   "fdcId": 169230,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Sarımsaq",
+    "ru": "Чеснок",
+    "en": "Garlic, raw"
+   },
+   "sourceDescription": "Garlic, raw",
+   "per100g": {
+    "energy_kcal": 149.0,
+    "protein_g": 6.36,
+    "carbohydrate_g": 33.06,
+    "fat_g": 0.5,
+    "fiber_g": 2.1,
+    "sugar_g": 1.0,
+    "sodium_mg": 17.0,
+    "potassium_mg": 401.0,
+    "phosphorus_mg": 153.0,
+    "calcium_mg": 181.0,
+    "water_g": 58.58,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "cucumber_raw",
+   "fdcId": 168409,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Xiyar",
+    "ru": "Огурец",
+    "en": "Cucumber, with peel, raw"
+   },
+   "sourceDescription": "Cucumber, with peel, raw",
+   "per100g": {
+    "energy_kcal": 15.0,
+    "protein_g": 0.65,
+    "carbohydrate_g": 3.63,
+    "fat_g": 0.11,
+    "fiber_g": 0.5,
+    "sugar_g": 1.67,
+    "sodium_mg": 2.0,
+    "potassium_mg": 147.0,
+    "phosphorus_mg": 24.0,
+    "calcium_mg": 16.0,
+    "water_g": 95.23,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "grape_leaves_raw",
+   "fdcId": 168575,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Üzüm yarpağı",
+    "ru": "Виноградные листья",
+    "en": "Grape leaves, raw"
+   },
+   "sourceDescription": "Grape leaves, raw",
+   "per100g": {
+    "energy_kcal": 93.0,
+    "protein_g": 5.6,
+    "carbohydrate_g": 17.31,
+    "fat_g": 2.12,
+    "fiber_g": 11.0,
+    "sugar_g": 6.3,
+    "sodium_mg": 9.0,
+    "potassium_mg": 272.0,
+    "phosphorus_mg": 91.0,
+    "calcium_mg": 363.0,
+    "water_g": 73.32,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "spinach_raw",
+   "fdcId": 168462,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Ispanaq",
+    "ru": "Шпинат",
+    "en": "Spinach, raw"
+   },
+   "sourceDescription": "Spinach, raw",
+   "per100g": {
+    "energy_kcal": 23.0,
+    "protein_g": 2.86,
+    "carbohydrate_g": 3.63,
+    "fat_g": 0.39,
+    "fiber_g": 2.2,
+    "sugar_g": 0.42,
+    "sodium_mg": 79.0,
+    "potassium_mg": 558.0,
+    "phosphorus_mg": 49.0,
+    "calcium_mg": 99.0,
+    "water_g": 91.4,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "zucchini_raw",
+   "fdcId": 169291,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Balqabaq (kabaçok)",
+    "ru": "Кабачок",
+    "en": "Squash, zucchini, raw"
+   },
+   "sourceDescription": "Squash, summer, zucchini, includes skin, raw",
+   "per100g": {
+    "energy_kcal": 17.0,
+    "protein_g": 1.21,
+    "carbohydrate_g": 3.11,
+    "fat_g": 0.32,
+    "fiber_g": 1.0,
+    "sugar_g": 2.5,
+    "sodium_mg": 8.0,
+    "potassium_mg": 261.0,
+    "phosphorus_mg": 38.0,
+    "calcium_mg": 16.0,
+    "water_g": 94.79,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "green_beans_raw",
+   "fdcId": 169961,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Yaşıl lobya",
+    "ru": "Стручковая фасоль",
+    "en": "Beans, snap, green, raw"
+   },
+   "sourceDescription": "Beans, snap, green, raw",
+   "per100g": {
+    "energy_kcal": 31.0,
+    "protein_g": 1.83,
+    "carbohydrate_g": 6.97,
+    "fat_g": 0.22,
+    "fiber_g": 2.7,
+    "sugar_g": 3.26,
+    "sodium_mg": 6.0,
+    "potassium_mg": 211.0,
+    "phosphorus_mg": 38.0,
+    "calcium_mg": 37.0,
+    "water_g": 90.32,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "green_peas_raw",
+   "fdcId": 170419,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Yaşıl noxud",
+    "ru": "Зелёный горошек",
+    "en": "Peas, green, raw"
+   },
+   "sourceDescription": "Peas, green, raw",
+   "per100g": {
+    "energy_kcal": 81.0,
+    "protein_g": 5.42,
+    "carbohydrate_g": 14.45,
+    "fat_g": 0.4,
+    "fiber_g": 5.7,
+    "sugar_g": 5.67,
+    "sodium_mg": 5.0,
+    "potassium_mg": 244.0,
+    "phosphorus_mg": 108.0,
+    "calcium_mg": 25.0,
+    "water_g": 78.86,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "beet_raw",
+   "fdcId": 169145,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Çuğundur",
+    "ru": "Свёкла",
+    "en": "Beets, raw"
+   },
+   "sourceDescription": "Beets, raw",
+   "per100g": {
+    "energy_kcal": 43.0,
+    "protein_g": 1.61,
+    "carbohydrate_g": 9.56,
+    "fat_g": 0.17,
+    "fiber_g": 2.8,
+    "sugar_g": 6.76,
+    "sodium_mg": 78.0,
+    "potassium_mg": 325.0,
+    "phosphorus_mg": 40.0,
+    "calcium_mg": 16.0,
+    "water_g": 87.58,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "radish_raw",
+   "fdcId": 169276,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Turp",
+    "ru": "Редис",
+    "en": "Radishes, raw"
+   },
+   "sourceDescription": "Radishes, raw",
+   "per100g": {
+    "energy_kcal": 16.0,
+    "protein_g": 0.68,
+    "carbohydrate_g": 3.4,
+    "fat_g": 0.1,
+    "fiber_g": 1.6,
+    "sugar_g": 1.86,
+    "sodium_mg": 39.0,
+    "potassium_mg": 233.0,
+    "phosphorus_mg": 20.0,
+    "calcium_mg": 25.0,
+    "water_g": 95.27,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "pumpkin_raw",
+   "fdcId": 168448,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Boranı (balqabaq)",
+    "ru": "Тыква",
+    "en": "Pumpkin, raw"
+   },
+   "sourceDescription": "Pumpkin, raw",
+   "per100g": {
+    "energy_kcal": 26.0,
+    "protein_g": 1.0,
+    "carbohydrate_g": 6.5,
+    "fat_g": 0.1,
+    "fiber_g": 0.5,
+    "sugar_g": 2.76,
+    "sodium_mg": 1.0,
+    "potassium_mg": 340.0,
+    "phosphorus_mg": 44.0,
+    "calcium_mg": 21.0,
+    "water_g": 91.6,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "lettuce_raw",
+   "fdcId": 169249,
+   "category": "vegetables",
+   "state": "raw",
+   "name": {
+    "az": "Kahı",
+    "ru": "Салат листовой",
+    "en": "Lettuce, green leaf, raw"
+   },
+   "sourceDescription": "Lettuce, green leaf, raw",
+   "per100g": {
+    "energy_kcal": 15.0,
+    "protein_g": 1.36,
+    "carbohydrate_g": 2.87,
+    "fat_g": 0.15,
+    "fiber_g": 1.3,
+    "sugar_g": 0.78,
+    "sodium_mg": 28.0,
+    "potassium_mg": 194.0,
+    "phosphorus_mg": 29.0,
+    "calcium_mg": 36.0,
+    "water_g": 94.98,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "dill_fresh",
+   "fdcId": 172233,
+   "category": "herbs",
+   "state": "raw",
+   "name": {
+    "az": "Şüyüd",
+    "ru": "Укроп",
+    "en": "Dill weed, fresh"
+   },
+   "sourceDescription": "Dill weed, fresh",
+   "per100g": {
+    "energy_kcal": 43.0,
+    "protein_g": 3.46,
+    "carbohydrate_g": 7.02,
+    "fat_g": 1.12,
+    "fiber_g": 2.1,
+    "sugar_g": null,
+    "sodium_mg": 61.0,
+    "potassium_mg": 738.0,
+    "phosphorus_mg": 66.0,
+    "calcium_mg": 208.0,
+    "water_g": 85.95,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "parsley_fresh",
+   "fdcId": 170416,
+   "category": "herbs",
+   "state": "raw",
+   "name": {
+    "az": "Cəfəri",
+    "ru": "Петрушка",
+    "en": "Parsley, fresh"
+   },
+   "sourceDescription": "Parsley, fresh",
+   "per100g": {
+    "energy_kcal": 36.0,
+    "protein_g": 2.97,
+    "carbohydrate_g": 6.33,
+    "fat_g": 0.79,
+    "fiber_g": 3.3,
+    "sugar_g": 0.85,
+    "sodium_mg": 56.0,
+    "potassium_mg": 554.0,
+    "phosphorus_mg": 58.0,
+    "calcium_mg": 138.0,
+    "water_g": 87.71,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "coriander_fresh",
+   "fdcId": 169997,
+   "category": "herbs",
+   "state": "raw",
+   "name": {
+    "az": "Keşniş",
+    "ru": "Кинза",
+    "en": "Coriander leaves, raw"
+   },
+   "sourceDescription": "Coriander (cilantro) leaves, raw",
+   "per100g": {
+    "energy_kcal": 23.0,
+    "protein_g": 2.13,
+    "carbohydrate_g": 3.67,
+    "fat_g": 0.52,
+    "fiber_g": 2.8,
+    "sugar_g": 0.87,
+    "sodium_mg": 46.0,
+    "potassium_mg": 521.0,
+    "phosphorus_mg": 48.0,
+    "calcium_mg": 67.0,
+    "water_g": 92.21,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "mint_fresh",
+   "fdcId": 173475,
+   "category": "herbs",
+   "state": "raw",
+   "name": {
+    "az": "Nanə",
+    "ru": "Мята",
+    "en": "Spearmint, fresh"
+   },
+   "sourceDescription": "Spearmint, fresh",
+   "per100g": {
+    "energy_kcal": 44.0,
+    "protein_g": 3.29,
+    "carbohydrate_g": 8.41,
+    "fat_g": 0.73,
+    "fiber_g": 6.8,
+    "sugar_g": null,
+    "sodium_mg": 30.0,
+    "potassium_mg": 458.0,
+    "phosphorus_mg": 60.0,
+    "calcium_mg": 199.0,
+    "water_g": 85.55,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "basil_fresh",
+   "fdcId": 172232,
+   "category": "herbs",
+   "state": "raw",
+   "name": {
+    "az": "Reyhan",
+    "ru": "Базилик",
+    "en": "Basil, fresh"
+   },
+   "sourceDescription": "Basil, fresh",
+   "per100g": {
+    "energy_kcal": 23.0,
+    "protein_g": 3.15,
+    "carbohydrate_g": 2.65,
+    "fat_g": 0.64,
+    "fiber_g": 1.6,
+    "sugar_g": 0.3,
+    "sodium_mg": 4.0,
+    "potassium_mg": 295.0,
+    "phosphorus_mg": 56.0,
+    "calcium_mg": 177.0,
+    "water_g": 92.06,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "chickpeas_raw",
+   "fdcId": 173756,
+   "category": "legumes",
+   "state": "dry",
+   "name": {
+    "az": "Noxud (quru)",
+    "ru": "Нут (сухой)",
+    "en": "Chickpeas, mature seeds, raw"
+   },
+   "sourceDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+   "per100g": {
+    "energy_kcal": 378.0,
+    "protein_g": 20.47,
+    "carbohydrate_g": 62.95,
+    "fat_g": 6.04,
+    "fiber_g": 12.2,
+    "sugar_g": 10.7,
+    "sodium_mg": 24.0,
+    "potassium_mg": 718.0,
+    "phosphorus_mg": 252.0,
+    "calcium_mg": 57.0,
+    "water_g": 7.68,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "lentils_raw",
+   "fdcId": 172420,
+   "category": "legumes",
+   "state": "dry",
+   "name": {
+    "az": "Mərci (quru)",
+    "ru": "Чечевица (сухая)",
+    "en": "Lentils, raw"
+   },
+   "sourceDescription": "Lentils, raw",
+   "per100g": {
+    "energy_kcal": 352.0,
+    "protein_g": 24.63,
+    "carbohydrate_g": 63.35,
+    "fat_g": 1.06,
+    "fiber_g": 10.7,
+    "sugar_g": 2.03,
+    "sodium_mg": 6.0,
+    "potassium_mg": 677.0,
+    "phosphorus_mg": 281.0,
+    "calcium_mg": 35.0,
+    "water_g": 8.26,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "lentils_red_raw",
+   "fdcId": 174284,
+   "category": "legumes",
+   "state": "dry",
+   "name": {
+    "az": "Qırmızı mərci (quru)",
+    "ru": "Красная чечевица (сухая)",
+    "en": "Lentils, pink or red, raw"
+   },
+   "sourceDescription": "Lentils, pink or red, raw",
+   "per100g": {
+    "energy_kcal": 358.0,
+    "protein_g": 23.91,
+    "carbohydrate_g": 63.1,
+    "fat_g": 2.17,
+    "fiber_g": 10.8,
+    "sugar_g": null,
+    "sodium_mg": 7.0,
+    "potassium_mg": 668.0,
+    "phosphorus_mg": 294.0,
+    "calcium_mg": 48.0,
+    "water_g": 7.82,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "kidney_beans_raw",
+   "fdcId": 173744,
+   "category": "legumes",
+   "state": "dry",
+   "name": {
+    "az": "Qırmızı lobya (quru)",
+    "ru": "Красная фасоль (сухая)",
+    "en": "Beans, kidney, red, raw"
+   },
+   "sourceDescription": "Beans, kidney, red, mature seeds, raw",
+   "per100g": {
+    "energy_kcal": 337.0,
+    "protein_g": 22.53,
+    "carbohydrate_g": 61.29,
+    "fat_g": 1.06,
+    "fiber_g": 15.2,
+    "sugar_g": 2.1,
+    "sodium_mg": 12.0,
+    "potassium_mg": 1359.0,
+    "phosphorus_mg": 406.0,
+    "calcium_mg": 83.0,
+    "water_g": 11.75,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "apple_raw",
+   "fdcId": 171688,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Alma",
+    "ru": "Яблоко",
+    "en": "Apples, raw, with skin"
+   },
+   "sourceDescription": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+   "per100g": {
+    "energy_kcal": 52.0,
+    "protein_g": 0.26,
+    "carbohydrate_g": 13.81,
+    "fat_g": 0.17,
+    "fiber_g": 2.4,
+    "sugar_g": 10.39,
+    "sodium_mg": 1.0,
+    "potassium_mg": 107.0,
+    "phosphorus_mg": 11.0,
+    "calcium_mg": 6.0,
+    "water_g": 85.56,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "pear_raw",
+   "fdcId": 169118,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Armud",
+    "ru": "Груша",
+    "en": "Pears, raw"
+   },
+   "sourceDescription": "Pears, raw",
+   "per100g": {
+    "energy_kcal": 57.0,
+    "protein_g": 0.36,
+    "carbohydrate_g": 15.23,
+    "fat_g": 0.14,
+    "fiber_g": 3.1,
+    "sugar_g": 9.75,
+    "sodium_mg": 1.0,
+    "potassium_mg": 116.0,
+    "phosphorus_mg": 12.0,
+    "calcium_mg": 9.0,
+    "water_g": 83.96,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "pomegranate_raw",
+   "fdcId": 169134,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Nar",
+    "ru": "Гранат",
+    "en": "Pomegranates, raw"
+   },
+   "sourceDescription": "Pomegranates, raw",
+   "per100g": {
+    "energy_kcal": 83.0,
+    "protein_g": 1.67,
+    "carbohydrate_g": 18.7,
+    "fat_g": 1.17,
+    "fiber_g": 4.0,
+    "sugar_g": 13.67,
+    "sodium_mg": 3.0,
+    "potassium_mg": 236.0,
+    "phosphorus_mg": 36.0,
+    "calcium_mg": 10.0,
+    "water_g": 77.93,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "quince_raw",
+   "fdcId": 168163,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Heyva",
+    "ru": "Айва",
+    "en": "Quinces, raw"
+   },
+   "sourceDescription": "Quinces, raw",
+   "per100g": {
+    "energy_kcal": 57.0,
+    "protein_g": 0.4,
+    "carbohydrate_g": 15.3,
+    "fat_g": 0.1,
+    "fiber_g": 1.9,
+    "sugar_g": null,
+    "sodium_mg": 4.0,
+    "potassium_mg": 197.0,
+    "phosphorus_mg": 17.0,
+    "calcium_mg": 11.0,
+    "water_g": 83.8,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "apricot_raw",
+   "fdcId": 171697,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Ərik",
+    "ru": "Абрикос",
+    "en": "Apricots, raw"
+   },
+   "sourceDescription": "Apricots, raw",
+   "per100g": {
+    "energy_kcal": 48.0,
+    "protein_g": 1.4,
+    "carbohydrate_g": 11.12,
+    "fat_g": 0.39,
+    "fiber_g": 2.0,
+    "sugar_g": 9.24,
+    "sodium_mg": 1.0,
+    "potassium_mg": 259.0,
+    "phosphorus_mg": 23.0,
+    "calcium_mg": 13.0,
+    "water_g": 86.35,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "cherry_sweet_raw",
+   "fdcId": 171719,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Gilas",
+    "ru": "Черешня",
+    "en": "Cherries, sweet, raw"
+   },
+   "sourceDescription": "Cherries, sweet, raw",
+   "per100g": {
+    "energy_kcal": 63.0,
+    "protein_g": 1.06,
+    "carbohydrate_g": 16.01,
+    "fat_g": 0.2,
+    "fiber_g": 2.1,
+    "sugar_g": 12.82,
+    "sodium_mg": 0.0,
+    "potassium_mg": 222.0,
+    "phosphorus_mg": 21.0,
+    "calcium_mg": 13.0,
+    "water_g": 82.25,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "grapes_raw",
+   "fdcId": 174683,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Üzüm",
+    "ru": "Виноград",
+    "en": "Grapes, raw"
+   },
+   "sourceDescription": "Grapes, red or green (European type, such as Thompson seedless), raw",
+   "per100g": {
+    "energy_kcal": 69.0,
+    "protein_g": 0.72,
+    "carbohydrate_g": 18.1,
+    "fat_g": 0.16,
+    "fiber_g": 0.9,
+    "sugar_g": 15.48,
+    "sodium_mg": 2.0,
+    "potassium_mg": 191.0,
+    "phosphorus_mg": 20.0,
+    "calcium_mg": 10.0,
+    "water_g": 80.54,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "watermelon_raw",
+   "fdcId": 167765,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Qarpız",
+    "ru": "Арбуз",
+    "en": "Watermelon, raw"
+   },
+   "sourceDescription": "Watermelon, raw",
+   "per100g": {
+    "energy_kcal": 30.0,
+    "protein_g": 0.61,
+    "carbohydrate_g": 7.55,
+    "fat_g": 0.15,
+    "fiber_g": 0.4,
+    "sugar_g": 6.2,
+    "sodium_mg": 1.0,
+    "potassium_mg": 112.0,
+    "phosphorus_mg": 11.0,
+    "calcium_mg": 7.0,
+    "water_g": 91.45,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "melon_raw",
+   "fdcId": 169911,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Yemiş",
+    "ru": "Дыня",
+    "en": "Melons, honeydew, raw"
+   },
+   "sourceDescription": "Melons, honeydew, raw",
+   "per100g": {
+    "energy_kcal": 36.0,
+    "protein_g": 0.54,
+    "carbohydrate_g": 9.09,
+    "fat_g": 0.14,
+    "fiber_g": 0.8,
+    "sugar_g": 8.12,
+    "sodium_mg": 18.0,
+    "potassium_mg": 228.0,
+    "phosphorus_mg": 11.0,
+    "calcium_mg": 6.0,
+    "water_g": 89.82,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "orange_raw",
+   "fdcId": 169097,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Portağal",
+    "ru": "Апельсин",
+    "en": "Oranges, raw"
+   },
+   "sourceDescription": "Oranges, raw, all commercial varieties",
+   "per100g": {
+    "energy_kcal": 47.0,
+    "protein_g": 0.94,
+    "carbohydrate_g": 11.75,
+    "fat_g": 0.12,
+    "fiber_g": 2.4,
+    "sugar_g": 9.35,
+    "sodium_mg": 0.0,
+    "potassium_mg": 181.0,
+    "phosphorus_mg": 14.0,
+    "calcium_mg": 40.0,
+    "water_g": 86.75,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "lemon_raw",
+   "fdcId": 167746,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Limon (qabıqsız)",
+    "ru": "Лимон (без кожуры)",
+    "en": "Lemons, raw, without peel"
+   },
+   "sourceDescription": "Lemons, raw, without peel",
+   "per100g": {
+    "energy_kcal": 29.0,
+    "protein_g": 1.1,
+    "carbohydrate_g": 9.32,
+    "fat_g": 0.3,
+    "fiber_g": 2.8,
+    "sugar_g": 2.5,
+    "sodium_mg": 2.0,
+    "potassium_mg": 138.0,
+    "phosphorus_mg": 16.0,
+    "calcium_mg": 26.0,
+    "water_g": 88.98,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "banana_raw",
+   "fdcId": 173944,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Banan",
+    "ru": "Банан",
+    "en": "Bananas, raw"
+   },
+   "sourceDescription": "Bananas, raw",
+   "per100g": {
+    "energy_kcal": 89.0,
+    "protein_g": 1.09,
+    "carbohydrate_g": 22.84,
+    "fat_g": 0.33,
+    "fiber_g": 2.6,
+    "sugar_g": 12.23,
+    "sodium_mg": 1.0,
+    "potassium_mg": 358.0,
+    "phosphorus_mg": 22.0,
+    "calcium_mg": 5.0,
+    "water_g": 74.91,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "persimmon_raw",
+   "fdcId": 169941,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Xurma (Yapon)",
+    "ru": "Хурма",
+    "en": "Persimmons, japanese, raw"
+   },
+   "sourceDescription": "Persimmons, japanese, raw",
+   "per100g": {
+    "energy_kcal": 70.0,
+    "protein_g": 0.58,
+    "carbohydrate_g": 18.59,
+    "fat_g": 0.19,
+    "fiber_g": 3.6,
+    "sugar_g": 12.53,
+    "sodium_mg": 1.0,
+    "potassium_mg": 161.0,
+    "phosphorus_mg": 17.0,
+    "calcium_mg": 8.0,
+    "water_g": 80.32,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "fig_raw",
+   "fdcId": 173021,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Əncir",
+    "ru": "Инжир",
+    "en": "Figs, raw"
+   },
+   "sourceDescription": "Figs, raw",
+   "per100g": {
+    "energy_kcal": 74.0,
+    "protein_g": 0.75,
+    "carbohydrate_g": 19.18,
+    "fat_g": 0.3,
+    "fiber_g": 2.9,
+    "sugar_g": 16.26,
+    "sodium_mg": 1.0,
+    "potassium_mg": 232.0,
+    "phosphorus_mg": 14.0,
+    "calcium_mg": 35.0,
+    "water_g": 79.11,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "plum_raw",
+   "fdcId": 169949,
+   "category": "fruits",
+   "state": "raw",
+   "name": {
+    "az": "Gavalı",
+    "ru": "Слива",
+    "en": "Plums, raw"
+   },
+   "sourceDescription": "Plums, raw",
+   "per100g": {
+    "energy_kcal": 46.0,
+    "protein_g": 0.7,
+    "carbohydrate_g": 11.42,
+    "fat_g": 0.28,
+    "fiber_g": 1.4,
+    "sugar_g": 9.92,
+    "sodium_mg": 0.0,
+    "potassium_mg": 157.0,
+    "phosphorus_mg": 16.0,
+    "calcium_mg": 6.0,
+    "water_g": 87.23,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "raisins",
+   "fdcId": 168165,
+   "category": "dried_fruits",
+   "state": "dry",
+   "name": {
+    "az": "Kişmiş",
+    "ru": "Изюм",
+    "en": "Raisins, dark, seedless"
+   },
+   "sourceDescription": "Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)",
+   "per100g": {
+    "energy_kcal": 299.0,
+    "protein_g": 3.3,
+    "carbohydrate_g": 79.32,
+    "fat_g": 0.25,
+    "fiber_g": 4.5,
+    "sugar_g": 65.18,
+    "sodium_mg": 26.0,
+    "potassium_mg": 744.0,
+    "phosphorus_mg": 98.0,
+    "calcium_mg": 62.0,
+    "water_g": 15.46,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "apricot_dried",
+   "fdcId": 173941,
+   "category": "dried_fruits",
+   "state": "dry",
+   "name": {
+    "az": "Qaysı (quru ərik)",
+    "ru": "Курага",
+    "en": "Apricots, dried"
+   },
+   "sourceDescription": "Apricots, dried, sulfured, uncooked",
+   "per100g": {
+    "energy_kcal": 241.0,
+    "protein_g": 3.39,
+    "carbohydrate_g": 62.64,
+    "fat_g": 0.51,
+    "fiber_g": 7.3,
+    "sugar_g": 53.44,
+    "sodium_mg": 10.0,
+    "potassium_mg": 1162.0,
+    "phosphorus_mg": 71.0,
+    "calcium_mg": 55.0,
+    "water_g": 30.89,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "walnuts",
+   "fdcId": 170187,
+   "category": "nuts",
+   "state": "raw",
+   "name": {
+    "az": "Qoz",
+    "ru": "Грецкий орех",
+    "en": "Nuts, walnuts, english"
+   },
+   "sourceDescription": "Nuts, walnuts, english",
+   "per100g": {
+    "energy_kcal": 654.0,
+    "protein_g": 15.23,
+    "carbohydrate_g": 13.71,
+    "fat_g": 65.21,
+    "fiber_g": 6.7,
+    "sugar_g": 2.61,
+    "sodium_mg": 2.0,
+    "potassium_mg": 441.0,
+    "phosphorus_mg": 346.0,
+    "calcium_mg": 98.0,
+    "water_g": 4.07,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "almonds",
+   "fdcId": 170567,
+   "category": "nuts",
+   "state": "raw",
+   "name": {
+    "az": "Badam",
+    "ru": "Миндаль",
+    "en": "Nuts, almonds"
+   },
+   "sourceDescription": "Nuts, almonds",
+   "per100g": {
+    "energy_kcal": 579.0,
+    "protein_g": 21.15,
+    "carbohydrate_g": 21.55,
+    "fat_g": 49.93,
+    "fiber_g": 12.5,
+    "sugar_g": 4.35,
+    "sodium_mg": 1.0,
+    "potassium_mg": 733.0,
+    "phosphorus_mg": 481.0,
+    "calcium_mg": 269.0,
+    "water_g": 4.41,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "hazelnuts",
+   "fdcId": 170581,
+   "category": "nuts",
+   "state": "raw",
+   "name": {
+    "az": "Fındıq",
+    "ru": "Фундук",
+    "en": "Nuts, hazelnuts"
+   },
+   "sourceDescription": "Nuts, hazelnuts or filberts",
+   "per100g": {
+    "energy_kcal": 628.0,
+    "protein_g": 14.95,
+    "carbohydrate_g": 16.7,
+    "fat_g": 60.75,
+    "fiber_g": 9.7,
+    "sugar_g": 4.34,
+    "sodium_mg": 0.0,
+    "potassium_mg": 680.0,
+    "phosphorus_mg": 290.0,
+    "calcium_mg": 114.0,
+    "water_g": 5.31,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "chestnuts_raw",
+   "fdcId": 170575,
+   "category": "nuts",
+   "state": "raw",
+   "name": {
+    "az": "Şabalıd (təmizlənmiş, çiy)",
+    "ru": "Каштан (очищенный, сырой)",
+    "en": "Chestnuts, european, raw, peeled"
+   },
+   "sourceDescription": "Nuts, chestnuts, european, raw, peeled",
+   "per100g": {
+    "energy_kcal": 196.0,
+    "protein_g": 1.63,
+    "carbohydrate_g": 44.17,
+    "fat_g": 1.25,
+    "fiber_g": null,
+    "sugar_g": null,
+    "sodium_mg": 2.0,
+    "potassium_mg": 484.0,
+    "phosphorus_mg": 38.0,
+    "calcium_mg": 19.0,
+    "water_g": 52.0,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "sugar",
+   "fdcId": 169655,
+   "category": "sweets",
+   "state": "prepared",
+   "name": {
+    "az": "Şəkər tozu",
+    "ru": "Сахар",
+    "en": "Sugars, granulated"
+   },
+   "sourceDescription": "Sugars, granulated",
+   "per100g": {
+    "energy_kcal": 387.0,
+    "protein_g": 0.0,
+    "carbohydrate_g": 99.98,
+    "fat_g": 0.0,
+    "fiber_g": 0.0,
+    "sugar_g": 99.8,
+    "sodium_mg": 1.0,
+    "potassium_mg": 2.0,
+    "phosphorus_mg": 0.0,
+    "calcium_mg": 1.0,
+    "water_g": 0.02,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "honey",
+   "fdcId": 169640,
+   "category": "sweets",
+   "state": "prepared",
+   "name": {
+    "az": "Bal",
+    "ru": "Мёд",
+    "en": "Honey"
+   },
+   "sourceDescription": "Honey",
+   "per100g": {
+    "energy_kcal": 304.0,
+    "protein_g": 0.3,
+    "carbohydrate_g": 82.4,
+    "fat_g": 0.0,
+    "fiber_g": 0.2,
+    "sugar_g": 82.12,
+    "sodium_mg": 4.0,
+    "potassium_mg": 52.0,
+    "phosphorus_mg": 4.0,
+    "calcium_mg": 6.0,
+    "water_g": 17.1,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "tea_black_brewed",
+   "fdcId": 173227,
+   "category": "beverages",
+   "state": "prepared",
+   "name": {
+    "az": "Qara çay (dəmlənmiş)",
+    "ru": "Чёрный чай (заваренный)",
+    "en": "Tea, black, brewed"
+   },
+   "sourceDescription": "Beverages, tea, black, brewed, prepared with tap water",
+   "per100g": {
+    "energy_kcal": 1.0,
+    "protein_g": 0.0,
+    "carbohydrate_g": 0.3,
+    "fat_g": 0.0,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 3.0,
+    "potassium_mg": 37.0,
+    "phosphorus_mg": 1.0,
+    "calcium_mg": 0.0,
+    "water_g": 99.7,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "salt",
+   "fdcId": 173468,
+   "category": "spices",
+   "state": "prepared",
+   "name": {
+    "az": "Duz",
+    "ru": "Соль",
+    "en": "Salt, table"
+   },
+   "sourceDescription": "Salt, table",
+   "per100g": {
+    "energy_kcal": 0.0,
+    "protein_g": 0.0,
+    "carbohydrate_g": 0.0,
+    "fat_g": 0.0,
+    "fiber_g": 0.0,
+    "sugar_g": 0.0,
+    "sodium_mg": 38758.0,
+    "potassium_mg": 8.0,
+    "phosphorus_mg": 0.0,
+    "calcium_mg": 24.0,
+    "water_g": 0.2,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "black_pepper",
+   "fdcId": 170931,
+   "category": "spices",
+   "state": "prepared",
+   "name": {
+    "az": "Qara istiot",
+    "ru": "Чёрный перец",
+    "en": "Spices, pepper, black"
+   },
+   "sourceDescription": "Spices, pepper, black",
+   "per100g": {
+    "energy_kcal": 251.0,
+    "protein_g": 10.39,
+    "carbohydrate_g": 63.95,
+    "fat_g": 3.26,
+    "fiber_g": 25.3,
+    "sugar_g": 0.64,
+    "sodium_mg": 20.0,
+    "potassium_mg": 1329.0,
+    "phosphorus_mg": 158.0,
+    "calcium_mg": 443.0,
+    "water_g": 12.46,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "turmeric",
+   "fdcId": 172231,
+   "category": "spices",
+   "state": "prepared",
+   "name": {
+    "az": "Zerdeçal",
+    "ru": "Куркума",
+    "en": "Spices, turmeric"
+   },
+   "sourceDescription": "Spices, turmeric, ground",
+   "per100g": {
+    "energy_kcal": 312.0,
+    "protein_g": 9.68,
+    "carbohydrate_g": 67.14,
+    "fat_g": 3.25,
+    "fiber_g": 22.7,
+    "sugar_g": 3.21,
+    "sodium_mg": 27.0,
+    "potassium_mg": 2080.0,
+    "phosphorus_mg": 299.0,
+    "calcium_mg": 168.0,
+    "water_g": 12.85,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "saffron",
+   "fdcId": 170934,
+   "category": "spices",
+   "state": "prepared",
+   "name": {
+    "az": "Zəfəran",
+    "ru": "Шафран",
+    "en": "Spices, saffron"
+   },
+   "sourceDescription": "Spices, saffron",
+   "per100g": {
+    "energy_kcal": 310.0,
+    "protein_g": 11.43,
+    "carbohydrate_g": 65.37,
+    "fat_g": 5.85,
+    "fiber_g": 3.9,
+    "sugar_g": null,
+    "sodium_mg": 148.0,
+    "potassium_mg": 1724.0,
+    "phosphorus_mg": 252.0,
+    "calcium_mg": 111.0,
+    "water_g": 11.9,
+    "oxalate_mg": null
+   }
+  }
+ ]
+}

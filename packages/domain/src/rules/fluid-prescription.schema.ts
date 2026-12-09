@@ -16,3 +16,12 @@ export const fluidPrescriptionSchema = z.object({
   note: z.string().trim().max(500).optional(),
 });
 export type FluidPrescriptionInput = z.infer<typeof fluidPrescriptionSchema>;
+
+/** Doctor's daily limit for potassium or phosphorus (used when the latest lab is high). */
+export const NUTRIENT_PRESCRIPTION_NUTRIENTS = ['potassium', 'phosphorus'] as const;
+export const nutrientPrescriptionSchema = z.object({
+  nutrient: z.enum(NUTRIENT_PRESCRIPTION_NUTRIENTS),
+  /** Technical sanity bounds, not clinical values. */
+  maxMg: z.number().int('Tam ədəd (mq)').min(100, 'Ən azı 100 mq').max(10000, 'Ən çox 10000 mq'),
+});
+export type NutrientPrescriptionInput = z.infer<typeof nutrientPrescriptionSchema>;

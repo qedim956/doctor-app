@@ -72,9 +72,8 @@ export function DoctorFluidPanel({
           <AppText variant="caption">Guideline tövsiyələri (xəstəlik üzrə):</AppText>
           {recs.map((x) => (
             <AppText key={x.ruleId} variant="caption">
-              • {x.profile}: {x.kind === 'minimum' ? 'ən azı' : 'ən çox'} {x.ml}
-              {x.upperMl ? `–${x.upperMl}` : ''} ml {x.parameter === 'urine_volume' ? 'sidik' : 'maye'}
-              {x.basis ? ` (${x.basis})` : ''} · {x.source.guideline} {x.source.version}
+              • {x.kind === 'minimum' ? 'ən azı' : 'ən çox'} {x.ml}
+              {x.upperMl ? `–${x.upperMl}` : ''} ml {x.parameter === 'urine_volume' ? 'sidik' : 'maye'} · {x.source.guideline} {x.source.version}
             </AppText>
           ))}
         </View>
@@ -90,7 +89,7 @@ export function DoctorFluidPanel({
           <AppText className="font-semibold">
             Cari təyinat: {prescription.kind === 'minimum' ? 'ən azı' : 'ən çox'} {prescription.ml} ml/gün
           </AppText>
-          <Button title="Təyinatı ləğv et (guideline-a qayıt)" variant="secondary" loading={busy} onPress={() => void clear()} />
+          <Button title="Təyinatı ləğv et" variant="secondary" loading={busy} onPress={() => void clear()} />
         </>
       ) : (
         <AppText variant="caption">Fərdi təyinat yoxdur.</AppText>

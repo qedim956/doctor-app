@@ -1,0 +1,575 @@
+{
+  "key": "nutrition-guidelines",
+  "version": 1,
+  "status": "approved",
+  "approvedBy": "Dr. Leyla Elmarlı Babayeva",
+  "approvedAt": "2026-12-05",
+  "note": "Single clinical reference for nutrition and fluid (replaces nutrients.v1, fluid.v2, meal-validation.v1). The reference set (KDOQI 2020, KDIGO 2017, UKKA HD 2019, ISRNM 2021) was reported approved by the clinical owner on 2026-12-05. Rules marked 'reconfirm' were approved earlier and are retained per the governance review (2026-12-05); 'requires_approval' rules do not run for patients until the nephrologist approves them. Metabolically stable adults only.",
+  "sources": {
+    "KDOQI2020": { "title": "KDOQI Clinical Practice Guideline for Nutrition in CKD: 2020 Update", "citation": "Am J Kidney Dis. 2020;76(3 Suppl 1):S1–S107", "year": 2020, "version": "2020 Update" },
+    "KDOQI2020_ASSESS": { "title": "KDOQI Clinical Practice Guideline for Nutrition in CKD: 2020 Update — Nutrition assessment", "citation": "Am J Kidney Dis. 2020;76(3 Suppl 1):S1–S107", "year": 2020, "version": "2020 Update" },
+    "KDIGO2017": { "title": "KDIGO 2017 CKD-MBD Guideline Update", "citation": "KDIGO 2017 Clinical Practice Guideline Update for CKD-MBD", "year": 2017, "version": "2017 Update" },
+    "UKKA_HD": { "title": "UK Kidney Association (Renal Association) Haemodialysis Guideline", "citation": "UK Renal Association Clinical Practice Guideline: Haemodialysis, 2019, sections 4.1–4.2", "year": 2019, "version": "2019" },
+    "ISRNM": { "title": "ISRNM Commentary on the KDOQI 2020 Nutrition Guideline", "citation": "J Ren Nutr. 2021;31(2):116–120", "year": 2021, "version": "2021" },
+    "ISRNM_PEW": { "title": "ISRNM nomenclature and diagnostic criteria for protein-energy wasting", "citation": "Fouque D, et al. Kidney Int. 2008;73(4):391–398", "year": 2008, "version": "2008" },
+    "EAU_UROLITHIASIS": { "title": "EAU Guidelines on Urolithiasis", "citation": "European Association of Urology, Guidelines on Urolithiasis, 2026 edition", "year": 2026, "version": "2026" },
+    "ADA_SOC": { "title": "ADA Standards of Care in Diabetes", "citation": "American Diabetes Association, Standards of Care in Diabetes — 2026, Nutrition therapy", "year": 2026, "version": "2026" },
+    "KSN_HD": { "title": "Korean Society of Nephrology hemodialysis guideline", "citation": "Cited by the clinical owner (2026-12-02)", "year": 2021, "version": "2021" },
+    "CLINICAL_OWNER": { "title": "Clinical owner decision", "citation": "Dr. Leyla Elmarlı Babayeva, nephrologist (clinical owner)", "year": 2026, "version": "2026-12" },
+    "SOFTWARE": { "title": "Software validation rule", "citation": "Platform validation logic (not a clinical recommendation)", "year": 2026, "version": "2026-12" }
+  },
+
+  "weightBasis": {
+    "governance": {
+      "id": "weight_basis",
+      "category": "physician_threshold",
+      "source": "CLINICAL_OWNER",
+      "section": "Weight basis for g/kg and kcal/kg (owner decision 2026-12-03); KDOQI 2020 refers to ideal body weight, dialysis to the clinician-set target (dry) weight",
+      "evidenceGrade": null,
+      "note": "Hemodializdə həkimin təyin etdiyi quru (hədəf) çəki; digərlərində faktiki çəki, BMI ≥ 25 olduqda BMI 25-ə uyğun çəki.",
+      "populations": ["all supported adult profiles"],
+      "exclusions": ["pediatric", "pregnancy"],
+      "approver": "nephrologist",
+      "approval": "reconfirm"
+    },
+    "hemodialysis": "dry_weight",
+    "others": "actual_capped_at_ideal_bmi",
+    "idealBmi": 25
+  },
+
+  "energy": [
+    {
+      "governance": {
+        "id": "energy.ckd_1_5d_transplant",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Energy intake: CKD 1–5D and post-transplant",
+        "evidenceGrade": null,
+        "note": "25–35 kkal/kq/gün. Dəqiq dəyəri yaş, cins, aktivlik, bədən tərkibi və çəki hədəfinə görə klinisist seçir.",
+        "populations": ["CKD G1–G5", "hemodialysis", "kidney transplant"],
+        "exclusions": ["metabolically unstable patients"],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["ckd", "dkd", "hemodialysis", "transplant"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "kcalPerKg": { "min": 25, "max": 35 }
+    }
+  ],
+
+  "protein": [
+    {
+      "governance": {
+        "id": "protein.ckd3_5_nd_no_diabetes",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Protein amount: CKD 3–5 not on dialysis, without diabetes",
+        "evidenceGrade": "1A",
+        "note": "0.55–0.60 q/kq/gün (metabolik stabil, dializsiz CKD 3–5, diabetsiz).",
+        "populations": ["CKD G3a–G5 not on dialysis, without diabetes"],
+        "exclusions": ["dialysis", "diabetes (separate rule)", "metabolically unstable patients"],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["ckd"],
+      "ckdStages": ["g3a", "g3b", "g4", "g5"],
+      "excludeProfiles": ["hemodialysis", "diabetes"],
+      "excludeCkdStages": [],
+      "perKg": { "min": 0.55, "max": 0.6 },
+      "alternativeRange": {
+        "governance": {
+          "id": "protein.ckd3_5_nd.isrnm_alternative",
+          "category": "guideline",
+          "source": "ISRNM",
+          "section": "Commentary on KDOQI 2020: simplified protein range for CKD not on dialysis",
+          "evidenceGrade": null,
+          "note": "Sadələşdirilmiş alternativ: 0.6–0.8 q/kq/gün. Default deyil; klinisist seçə bilər.",
+          "populations": ["CKD not on dialysis"],
+          "exclusions": ["dialysis"],
+          "approver": "nephrologist",
+          "approval": "approved"
+        },
+        "perKg": { "min": 0.6, "max": 0.8 }
+      },
+      "prescriptionOnlyRange": {
+        "governance": {
+          "id": "protein.ckd3_5_nd.vlpd_keto",
+          "category": "conditional",
+          "source": "KDOQI2020",
+          "section": "Protein amount: very low protein diet with keto-acid analogues",
+          "evidenceGrade": "1A",
+          "note": "0.28–0.43 q/kq/gün + keto-turşu analoqları; yalnız həkim təyin edibsə.",
+          "populations": ["CKD G3a–G5 not on dialysis, without diabetes, under clinician supervision"],
+          "exclusions": ["no clinician prescription of keto-acid analogues"],
+          "approver": "nephrologist",
+          "approval": "approved"
+        },
+        "perKg": { "min": 0.28, "max": 0.43 }
+      }
+    },
+    {
+      "governance": {
+        "id": "protein.ckd3_5_nd_diabetes",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Protein amount: CKD 3–5 not on dialysis, with diabetes",
+        "evidenceGrade": "OPINION",
+        "note": "0.6–0.8 q/kq/gün (diabetli, dializsiz CKD 3–5).",
+        "populations": ["CKD G3a–G5 not on dialysis, with diabetes"],
+        "exclusions": ["dialysis", "metabolically unstable patients"],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["dkd"],
+      "ckdStages": ["g3a", "g3b", "g4", "g5"],
+      "excludeProfiles": ["hemodialysis"],
+      "excludeCkdStages": [],
+      "perKg": { "min": 0.6, "max": 0.8 },
+      "alternativeRange": null,
+      "prescriptionOnlyRange": null
+    },
+    {
+      "governance": {
+        "id": "protein.dialysis",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Protein amount: maintenance hemodialysis and peritoneal dialysis",
+        "evidenceGrade": null,
+        "note": "1.0–1.2 q/kq/gün (metabolik stabil dializ xəstələri).",
+        "populations": ["maintenance hemodialysis", "peritoneal dialysis (out of scope in the app)"],
+        "exclusions": ["metabolically unstable patients"],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["hemodialysis"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": { "min": 1.0, "max": 1.2 },
+      "alternativeRange": null,
+      "prescriptionOnlyRange": null
+    },
+    {
+      "governance": {
+        "id": "protein.transplant",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Protein amount: stable kidney transplant",
+        "evidenceGrade": null,
+        "note": "0.8 q/kq/gün (stabil transplant).",
+        "populations": ["stable kidney transplant recipients"],
+        "exclusions": ["early post-transplant period", "rejection", "metabolically unstable patients"],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["transplant"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": { "min": 0.8, "max": 0.8 },
+      "alternativeRange": null,
+      "prescriptionOnlyRange": null
+    }
+  ],
+
+  "animalProtein": [
+    {
+      "governance": {
+        "id": "animal_protein.stones",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS",
+        "section": "Metabolic evaluation and recurrence prevention: diet",
+        "evidenceGrade": null,
+        "note": "Heyvan zülalının məhdudlaşdırılması (0.8–1.0 q/kq/gün) daşın tipinə və metabolik müayinəyə görə; avtomatik tətbiq olunmur.",
+        "populations": ["kidney stone formers, by stone type and metabolic evaluation"],
+        "exclusions": ["CKD / dialysis / transplant: the kidney protein rule and the doctor decide"],
+        "approver": "nephrologist",
+        "approval": "reconfirm"
+      },
+      "profiles": ["stones"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": { "min": 0.8, "max": 1.0 },
+      "stoneTypes": null
+    }
+  ],
+
+  "sodium": [
+    {
+      "governance": {
+        "id": "sodium.ckd3_5",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Sodium intake: CKD 3–5",
+        "evidenceGrade": null,
+        "note": "< 2300 mq/gün (< 100 mmol, ≈ < 5.8 q duz). Sabit maksimum hədd.",
+        "populations": ["CKD G3a–G5 not on dialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["ckd", "dkd"],
+      "ckdStages": ["g3a", "g3b", "g4", "g5"],
+      "excludeProfiles": ["hemodialysis", "transplant"],
+      "excludeCkdStages": [],
+      "maxMg": 2300,
+      "fluidLink": null
+    },
+    {
+      "governance": {
+        "id": "sodium.dialysis",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Sodium intake: CKD 5D; sodium restriction supports fluid control",
+        "evidenceGrade": null,
+        "note": "< 2300 mq/gün (< 100 mmol, ≈ < 5.8 q duz). Natrium məhdudiyyəti maye nəzarətinə kömək edir.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["hemodialysis"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "maxMg": 2300,
+      "fluidLink": "Duzu azaltmaq susuzluğu və dializarası çəki artımını azaltmağa kömək edir."
+    },
+    {
+      "governance": {
+        "id": "sodium.transplant",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Sodium intake: post-transplant",
+        "evidenceGrade": null,
+        "note": "< 2300 mq/gün (< 100 mmol, ≈ < 5.8 q duz).",
+        "populations": ["kidney transplant recipients"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["transplant"],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "maxMg": 2300,
+      "fluidLink": null
+    }
+  ],
+
+  "potassium": {
+    "governance": {
+      "id": "potassium.individual",
+      "category": "physician_threshold",
+      "source": "KDOQI2020",
+      "section": "Potassium: individualised intake to keep serum potassium in the normal range",
+      "evidenceGrade": null,
+      "note": "Sabit hədd yoxdur. Qəbul izlənir; hədd yalnız həkim/dietoloq təyin edəndə tətbiq olunur. Normal aralıq istifadəçinin laboratoriyasından götürülür.",
+      "populations": ["CKD", "hemodialysis", "kidney transplant", "glomerular disease"],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": ["ckd", "dkd", "hemodialysis", "transplant", "glomerular"],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "mode": "monitor"
+  },
+
+  "phosphorus": {
+    "governance": {
+      "id": "phosphorus.individual",
+      "category": "physician_threshold",
+      "source": "KDOQI2020",
+      "section": "Phosphorus: individualised intake to keep serum phosphate in the normal range (with KDIGO 2017)",
+      "evidenceGrade": null,
+      "note": "Sabit hədd yoxdur. Qəbul izlənir; hədd yalnız klinisist təyin edəndə. Fosforu azaltmaq üçün zülal azaldılmır (dializdə zülal 1.0–1.2 q/kq).",
+      "populations": ["CKD", "hemodialysis", "kidney transplant", "glomerular disease"],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": ["ckd", "dkd", "hemodialysis", "transplant", "glomerular"],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "mode": "monitor",
+    "warningBySource": { "additive": "strong", "animal": "moderate", "plant": "weak" },
+    "sourceByCategory": {
+      "governance": {
+        "id": "phosphorus.source_by_category",
+        "category": "software_validation",
+        "source": "KDIGO2017",
+        "section": "4.1.8 Phosphate source (animal, vegetable, additives)",
+        "evidenceGrade": null,
+        "note": "Qida kateqoriyasına görə fosforun mənbəyi: heyvan, bitki (fitat, aşağı sorulma), əlavə (ən yüksək sorulma). Uyğunlaşdırma Claude tərəfindən təklif olunub.",
+        "populations": ["food database"],
+        "exclusions": ["categories not listed: source unknown", "processed foods with phosphate additives need per-food curation"],
+        "approver": "nephrologist",
+        "approval": "requires_approval"
+      },
+      "map": {
+        "meat": "animal",
+        "fish": "animal",
+        "eggs": "animal",
+        "dairy": "animal",
+        "grains": "plant",
+        "vegetables": "plant",
+        "herbs": "plant",
+        "legumes": "plant",
+        "fruits": "plant",
+        "dried_fruits": "plant",
+        "nuts": "plant"
+      }
+    }
+  },
+
+  "highPotassiumFood": {
+    "governance": {
+      "id": "potassium.high_food_threshold",
+      "category": "physician_threshold",
+      "source": "KDOQI2020",
+      "section": "Potassium: food-level warning when the latest serum potassium is high",
+      "evidenceGrade": null,
+      "note": "\"Yüksək kaliumlu qida\" həddi istinadda verilmir; nefroloq təyin etməlidir. Təyin olunana qədər qida səviyyəsində xəbərdarlıq göstərilmir.",
+      "populations": ["patients whose latest potassium is above their laboratory range"],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "requires_approval"
+    },
+    "mgPer100g": null
+  },
+
+  "calcium": [
+    {
+      "governance": {
+        "id": "calcium.ckd3_4",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "6.2 Calcium: total elemental calcium in CKD 3–4 (diet + supplements + calcium-based binders)",
+        "evidenceGrade": null,
+        "note": "CKD 3–4: gündə 800–1000 mq ümumi elementar kalsium (qida + əlavələr + kalsium əsaslı binderlər). Dəqiq şərtlər 6.2 bölməsindən yoxlanmalıdır.",
+        "populations": ["CKD G3a–G4 not on dialysis"],
+        "exclusions": ["dialysis", "transplant", "CKD G5"],
+        "approver": "nephrologist",
+        "approval": "requires_approval"
+      },
+      "profiles": ["ckd", "dkd"],
+      "ckdStages": ["g3a", "g3b", "g4"],
+      "excludeProfiles": ["hemodialysis", "transplant"],
+      "excludeCkdStages": [],
+      "stoneTypes": null,
+      "mg": { "min": 800, "max": 1000 }
+    },
+    {
+      "governance": {
+        "id": "calcium.calcium_stones",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS",
+        "section": "Metabolic evaluation and recurrence prevention: diet",
+        "evidenceGrade": null,
+        "note": "Kalsium daşlarında normal kalsium qəbulu: 1000–1200 mq/gün. Ağır CKD və dializdə avtomatik tətbiq olunmur.",
+        "populations": ["calcium oxalate and calcium phosphate stone formers"],
+        "exclusions": ["advanced CKD (G4–G5)", "dialysis", "proven absorptive hypercalciuria"],
+        "approver": "nephrologist",
+        "approval": "reconfirm"
+      },
+      "profiles": ["stones"],
+      "ckdStages": null,
+      "excludeProfiles": ["hemodialysis"],
+      "excludeCkdStages": ["g4", "g5"],
+      "stoneTypes": ["calcium_oxalate", "calcium_phosphate"],
+      "mg": { "min": 1000, "max": 1200 }
+    }
+  ],
+
+  "fiber": {
+    "governance": {
+      "id": "fiber.ckd",
+      "category": "guideline",
+      "source": "KDOQI2020",
+      "section": "Dietary fiber",
+      "evidenceGrade": null,
+      "note": "25–38 q/gün (məlumat üçün; məhdudiyyət deyil).",
+      "populations": ["CKD", "hemodialysis", "kidney transplant"],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": ["ckd", "dkd", "hemodialysis", "transplant"],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "g": { "min": 25, "max": 38 }
+  },
+
+  "carbohydrate": {
+    "governance": {
+      "id": "carbohydrate.diabetes",
+      "category": "conditional",
+      "source": "ADA_SOC",
+      "section": "Nutrition therapy: carbohydrate",
+      "evidenceGrade": null,
+      "note": "Hamı üçün sabit karbohidrat hədəfi yoxdur; qəbul izlənir və yeməklərə fərdi paylanır.",
+      "populations": ["type 1 and type 2 diabetes"],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "reconfirm"
+    },
+    "profiles": ["diabetes"],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": []
+  },
+
+  "fluid": {
+    "neutralProfiles": ["diabetes"],
+    "prescriptionOnly": {
+      "governance": {
+        "id": "fluid.hemodialysis.prescription_only",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 Fluid management: no numeric daily fluid amount",
+        "evidenceGrade": null,
+        "note": "Guideline gündəlik maye miqdarı üçün rəqəm vermir. Həddi yalnız həkim / dializ komandası təyin edir; təyin olunmayıbsa, qəbul izlənir.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": ["hemodialysis"],
+      "sodiumLink": "Maye həddinizi dializ komandanız təyin edir. Duzu azaltmaq (< 2300 mq natrium) susuzluğu və çəki artımını azaltmağa kömək edir."
+    },
+    "rules": [
+      {
+        "governance": {
+          "id": "fluid.stones.urine_volume",
+          "category": "conditional",
+          "source": "EAU_UROLITHIASIS",
+          "section": "Metabolic evaluation and recurrence prevention: general preventive measures",
+          "evidenceGrade": null,
+          "note": "Daşın qarşısını almaq üçün gündəlik sidik həcmi 2.0–2.5 L; maye qəbulu fərdi tənzimlənir.",
+          "populations": ["kidney stone formers"],
+          "exclusions": ["anuria / dialysis", "volume overload (edema, heart failure): the doctor decides"],
+          "approver": "nephrologist",
+          "approval": "reconfirm"
+        },
+        "profiles": ["stones"],
+        "ckdStages": null,
+        "excludeProfiles": ["hemodialysis"],
+        "excludeCkdStages": [],
+        "parameter": "urine_volume",
+        "kind": "minimum",
+        "ml": 2000,
+        "upperMl": 2500,
+        "reviewIfAnswers": [{ "field": "gn.edema", "equals": true }],
+        "guidance": "Ümumi tövsiyə: gündə 2.5–3.0 litr maye, əsasən su. Fərdi miqdarı həkiminiz təyin edir."
+      }
+    ],
+    "residualUrineFreshness": {
+      "governance": {
+        "id": "freshness.residual_urine",
+        "category": "physician_threshold",
+        "source": "CLINICAL_OWNER",
+        "section": "Data freshness: 24-h residual urine (owner decision 2026-12-02)",
+        "evidenceGrade": null,
+        "note": "24 saatlıq sidik ölçməsi 3 aydan köhnədirsə, cari sayılmır.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "reconfirm"
+      },
+      "months": 3
+    },
+    "idwg": {
+      "governance": {
+        "id": "monitor.idwg_percent",
+        "category": "physician_threshold",
+        "source": "KSN_HD",
+        "section": "Interdialytic weight gain",
+        "evidenceGrade": null,
+        "note": "Dializarası çəki artımı hədəf (quru) çəkinin 4 %-nə çatdıqda qiymətləndirmə üçün xəbərdarlıq; diaqnoz və ya müalicə deyil.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "reconfirm"
+      },
+      "alertPercentOfTargetWeight": 4
+    },
+    "ufRate": {
+      "governance": {
+        "id": "monitor.uf_rate",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 rationale: ultrafiltration rate",
+        "evidenceGrade": "ungraded (guideline rationale, not a graded recommendation)",
+        "note": "Təxmini UF sürəti = çəki artımı (ml) / seans müddəti (saat) / hədəf çəki (kq). 10 ml/saat/kq-dan yuxarı: yumşaq xəbərdarlıq.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "alertAboveMlPerHourPerKg": 10
+    },
+    "aboveTargetWeight": {
+      "governance": {
+        "id": "monitor.above_target_weight",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 rationale: weight persistently above target weight",
+        "evidenceGrade": "ungraded (guideline rationale, not a graded recommendation)",
+        "note": "Hədəf çəkidən 2 kq-dan çox davamlı yuxarı olduqda yumşaq xəbərdarlıq. \"Davamlı\" tərifi (neçə ardıcıl seans) istinadda yoxdur; nefroloq təyin etməlidir.",
+        "populations": ["hemodialysis"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "requires_approval"
+      },
+      "alertAboveKg": 2,
+      "consecutiveSessions": null
+    }
+  },
+
+  "mealValidation": {
+    "governance": {
+      "id": "meal_validation.energy_tolerance",
+      "category": "software_validation",
+      "source": "CLINICAL_OWNER",
+      "section": "Menu validation (owner decision 2026-12-03; governance review 2026-12-05)",
+      "evidenceGrade": null,
+      "note": "±10 % yalnız enerji hədəfi üçün proqram toleransı. Kalium, fosfor, natrium, maye və digər təhlükəsizlik məhdudiyyətlərinə tətbiq olunmur; maksimum həddlər heç vaxt keçilmir; hər menyunu həkim təsdiqləyir.",
+      "populations": ["AI-assisted meal plans"],
+      "exclusions": ["potassium", "phosphorus", "sodium", "fluid", "protein and other safety constraints"],
+      "approver": "nephrologist",
+      "approval": "reconfirm"
+    },
+    "tolerancePercent": 10,
+    "toleranceAppliesTo": ["energy"],
+    "maxLimitsAreHard": true,
+    "requiredMeals": ["breakfast", "lunch", "dinner"],
+    "doctorApproval": "always",
+    "animalProteinCategories": ["meat", "fish", "eggs", "dairy"]
+  },
+
+  "externalRules": [
+    {
+      "governance": {
+        "id": "freshness.labs",
+        "category": "physician_threshold",
+        "source": "CLINICAL_OWNER",
+        "section": "Data freshness: laboratory results (K3, owner decision 2026-12-01)",
+        "evidenceGrade": null,
+        "note": "Hər analiz növünün öz təzəlik pəncərəsi var (hazırda hamısı 3 ay). Hər parametr üçün ayrıca dəyər nefroloq tərəfindən təsdiqlənməlidir.",
+        "populations": ["all patients with laboratory results"],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "reconfirm"
+      },
+      "location": "packages/domain/src/lab-dates.ts (LAB_FRESHNESS_MONTHS)",
+      "value": "3 months per lab type"
+    }
+  ]
+}

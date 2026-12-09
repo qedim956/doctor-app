@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "status": "draft",
+  "source": "Claude draft (2026-12-03): traditional Azerbaijani home recipes, ingredient amounts typical for home cooking; pending review by the clinical owner.",
+  "foodsFile": "content/foods/foods.v1.json",
+  "notes": {
+    "salt": "Added salt is NOT included: sodium is from the ingredients only. Salt is added to taste and raises sodium.",
+    "cooking": "Nutrients are computed from the raw ingredients. Cooking losses (e.g. potassium leaching into drained water) are not applied, so potassium and phosphorus may be somewhat lower in reality."
+  },
+  "recipes": [
+    {
+      "key": "plov_lamb",
+      "name": { "az": "Plov (qoyun əti, şabalıd və quru meyvə ilə)", "ru": "Плов с бараниной, каштанами и сухофруктами", "en": "Plov with lamb, chestnuts and dried fruit" },
+      "category": "main",
+      "servings": 6,
+      "ingredients": [
+        { "food": "rice_white_raw", "grams": 500 },
+        { "food": "butter_unsalted", "grams": 120 },
+        { "food": "lamb_leg_raw", "grams": 500 },
+        { "food": "onion_raw", "grams": 200 },
+        { "food": "chestnuts_raw", "grams": 150 },
+        { "food": "apricot_dried", "grams": 100 },
+        { "food": "raisins", "grams": 100 },
+        { "food": "saffron", "grams": 0.5 }
+      ],
+      "waterMl": 2000,
+      "preparation": "Düyü suda yarıbişmiş qaynadılıb süzülür, kərə yağı və zəfəranla dəmə qoyulur. Ət soğanla qovrulur; şabalıd, qaysı və kişmiş yağda ayrıca qızardılıb plovun üstünə verilir.",
+      "todo": "Düyü süzüldüyü üçün suda həll olan mineralların bir hissəsi itir (hesablamada nəzərə alınmayıb)."
+    },
+    {
+      "key": "yarpaq_dolmasi",
+      "name": { "az": "Yarpaq dolması", "ru": "Долма в виноградных листьях", "en": "Grape leaf dolma" },
+      "category": "main",
+      "servings": 6,
+      "ingredients": [
+        { "food": "grape_leaves_raw", "grams": 250 },
+        { "food": "lamb_ground_raw", "grams": 500 },
+        { "food": "rice_white_raw", "grams": 100 },
+        { "food": "onion_raw", "grams": 150 },
+        { "food": "dill_fresh", "grams": 20 },
+        { "food": "coriander_fresh", "grams": 20 },
+        { "food": "mint_fresh", "grams": 10 },
+        { "food": "black_pepper", "grams": 2 },
+        { "food": "butter_unsalted", "grams": 30 }
+      ],
+      "waterMl": 500,
+      "preparation": "Qiymə düyü, doğranmış soğan və göyərti ilə qarışdırılır, yarpaqlara bükülür, az su ilə zəif odda bişirilir. Qatıqla verilir (qatıq ayrıca hesablanır)."
+    },
+    {
+      "key": "kelem_dolmasi",
+      "name": { "az": "Kələm dolması", "ru": "Долма в капустных листьях", "en": "Cabbage dolma" },
+      "category": "main",
+      "servings": 6,
+      "ingredients": [
+        { "food": "cabbage_raw", "grams": 1200 },
+        { "food": "lamb_ground_raw", "grams": 500 },
+        { "food": "rice_white_raw", "grams": 100 },
+        { "food": "onion_raw", "grams": 150 },
+        { "food": "dill_fresh", "grams": 15 },
+        { "food": "coriander_fresh", "grams": 15 },
+        { "food": "tomato_raw", "grams": 200 },
+        { "food": "butter_unsalted", "grams": 30 }
+      ],
+      "waterMl": 500,
+      "preparation": "Kələm yarpaqları qaynar suda yumşaldılır, qiymə-düyü içliyi ilə bükülür, pomidorla az suda bişirilir."
+    },
+    {
+      "key": "uc_baci_dolmasi",
+      "name": { "az": "Badımcan, pomidor və bibər dolması (üç bacı)", "ru": "Долма из баклажанов, помидоров и перца", "en": "Eggplant, tomato and pepper dolma" },
+      "category": "main",
+      "servings": 6,
+      "ingredients": [
+        { "food": "eggplant_raw", "grams": 600 },
+        { "food": "tomato_raw", "grams": 600 },
+        { "food": "pepper_green_raw", "grams": 400 },
+        { "food": "lamb_ground_raw", "grams": 500 },
+        { "food": "rice_white_raw", "grams": 80 },
+        { "food": "onion_raw", "grams": 150 },
+        { "food": "dill_fresh", "grams": 15 },
+        { "food": "coriander_fresh", "grams": 15 },
+        { "food": "mint_fresh", "grams": 10 },
+        { "food": "butter_unsalted", "grams": 30 }
+      ],
+      "waterMl": 300,
+      "preparation": "Tərəvəzlərin içi oyulub qiymə-düyü içliyi ilə doldurulur, az suda bişirilir."
+    },
+    {
+      "key": "dusbere",
+      "name": { "az": "Düşbərə", "ru": "Дюшбара", "en": "Dushbara (dumpling soup)" },
+      "category": "soup",
+      "servings": 6,
+      "ingredients": [
+        { "food": "wheat_flour_white", "grams": 400 },
+        { "food": "egg_whole_raw", "grams": 50 },
+        { "food": "lamb_ground_raw", "grams": 400 },
+        { "food": "onion_raw", "grams": 150 },
+        { "food": "black_pepper", "grams": 2 },
+        { "food": "mint_fresh", "grams": 5 }
+      ],
+      "waterMl": 2150,
+      "preparation": "Xəmir (un, yumurta, 150 ml su) nazik açılır, qiymə-soğan içliyi ilə kiçik düşbərələr bükülür, 2 litr suda (ətin bulyonunda) bişirilir. Nanə ilə verilir; sirkə-sarımsaq istəyə görə."
+    },
+    {
+      "key": "piti",
+      "name": { "az": "Piti", "ru": "Пити", "en": "Piti (lamb and chickpea stew)" },
+      "category": "soup",
+      "servings": 4,
+      "ingredients": [
+        { "food": "lamb_leg_raw", "grams": 800 },
+        { "food": "chickpeas_raw", "grams": 150 },
+        { "food": "potato_raw", "grams": 400 },
+        { "food": "onion_raw", "grams": 150 },
+        { "food": "chestnuts_raw", "grams": 100 },
+        { "food": "saffron", "grams": 0.3 }
+      ],
+      "waterMl": 2000,
+      "preparation": "Ət və isladılmış noxud saxsı qabda uzun müddət zəif odda bişirilir; kartof, soğan, şabalıd və zəfəran sonda əlavə olunur.",
+      "todo": "Ənənəvi piti quyruq yağı ilə bişir; quyruq yağı bazada yoxdur və hesablanmayıb."
+    },
+    {
+      "key": "qutab_etli",
+      "name": { "az": "Ətli qutab", "ru": "Кутабы с мясом", "en": "Qutab with meat" },
+      "category": "pastry",
+      "servings": 6,
+      "ingredients": [
+        { "food": "wheat_flour_white", "grams": 300 },
+        { "food": "lamb_ground_raw", "grams": 300 },
+        { "food": "onion_raw", "grams": 100 },
+        { "food": "pomegranate_raw", "grams": 50 },
+        { "food": "butter_unsalted", "grams": 60 }
+      ],
+      "waterMl": 150,
+      "preparation": "Nazik xəmirə qiymə-soğan içliyi qoyulub yarımay şəklində qatlanır, sacda bişirilir, kərə yağı ilə yağlanır. Nar dənəsi ilə verilir. 1 porsiya = 1 qutab."
+    },
+    {
+      "key": "qutab_goyerti",
+      "name": { "az": "Göyərti qutabı", "ru": "Кутабы с зеленью", "en": "Qutab with greens" },
+      "category": "pastry",
+      "servings": 6,
+      "ingredients": [
+        { "food": "wheat_flour_white", "grams": 300 },
+        { "food": "spinach_raw", "grams": 300 },
+        { "food": "dill_fresh", "grams": 50 },
+        { "food": "coriander_fresh", "grams": 50 },
+        { "food": "green_onion_raw", "grams": 100 },
+        { "food": "butter_unsalted", "grams": 60 }
+      ],
+      "waterMl": 150,
+      "preparation": "Nazik xəmirə doğranmış göyərti qoyulub qatlanır, sacda bişirilir, kərə yağı ilə yağlanır. 1 porsiya = 1 qutab."
+    },
+    {
+      "key": "dovga",
+      "name": { "az": "Dovğa", "ru": "Довга", "en": "Dovga (yogurt and herb soup)" },
+      "category": "soup",
+      "servings": 6,
+      "ingredients": [
+        { "food": "yogurt_plain_whole", "grams": 1000 },
+        { "food": "rice_white_raw", "grams": 50 },
+        { "food": "egg_whole_raw", "grams": 50 },
+        { "food": "wheat_flour_white", "grams": 20 },
+        { "food": "dill_fresh", "grams": 50 },
+        { "food": "coriander_fresh", "grams": 50 },
+        { "food": "spinach_raw", "grams": 100 },
+        { "food": "mint_fresh", "grams": 20 }
+      ],
+      "waterMl": 1000,
+      "preparation": "Qatıq su, yumurta və unla çalınır, düyü ilə daim qarışdırılaraq qaynadılır, doğranmış göyərti əlavə olunur. İsti və ya soyuq verilir."
+    },
+    {
+      "key": "merci_sorbasi",
+      "name": { "az": "Mərci şorbası", "ru": "Суп из красной чечевицы", "en": "Red lentil soup" },
+      "category": "soup",
+      "servings": 6,
+      "ingredients": [
+        { "food": "lentils_red_raw", "grams": 250 },
+        { "food": "onion_raw", "grams": 100 },
+        { "food": "carrot_raw", "grams": 100 },
+        { "food": "potato_raw", "grams": 150 },
+        { "food": "butter_unsalted", "grams": 30 },
+        { "food": "turmeric", "grams": 2 }
+      ],
+      "waterMl": 1500,
+      "preparation": "Mərci tərəvəzlərlə suda yumşalana qədər bişirilir, əzilir, kərə yağında qovrulmuş soğan əlavə olunur."
+    },
+    {
+      "key": "parca_bozbash",
+      "name": { "az": "Parça bozbaş", "ru": "Бозбаш с кусками баранины", "en": "Parcha bozbash (lamb and chickpea soup)" },
+      "category": "soup",
+      "servings": 6,
+      "ingredients": [
+        { "food": "lamb_leg_raw", "grams": 700 },
+        { "food": "chickpeas_raw", "grams": 150 },
+        { "food": "potato_raw", "grams": 400 },
+        { "food": "onion_raw", "grams": 150 },
+        { "food": "tomato_raw", "grams": 150 },
+        { "food": "saffron", "grams": 0.3 }
+      ],
+      "waterMl": 2500,
+      "preparation": "Ət və isladılmış noxud bişirilir; kartof, soğan, pomidor və zəfəran əlavə olunur."
+    },
+    {
+      "key": "goyerti_kuku",
+      "name": { "az": "Göyərti kükü", "ru": "Кюкю из зелени", "en": "Herb kuku (frittata)" },
+      "category": "main",
+      "servings": 4,
+      "ingredients": [
+        { "food": "egg_whole_raw", "grams": 250 },
+        { "food": "dill_fresh", "grams": 100 },
+        { "food": "coriander_fresh", "grams": 100 },
+        { "food": "spinach_raw", "grams": 150 },
+        { "food": "green_onion_raw", "grams": 100 },
+        { "food": "wheat_flour_white", "grams": 20 },
+        { "food": "butter_unsalted", "grams": 40 }
+      ],
+      "preparation": "Doğranmış göyərti yumurta və unla qarışdırılır, kərə yağında qapaq altında bişirilir."
+    },
+    {
+      "key": "toyuq_cigirtmasi",
+      "name": { "az": "Toyuq çığırtması", "ru": "Чыгыртма из курицы", "en": "Chicken chigirtma" },
+      "category": "main",
+      "servings": 4,
+      "ingredients": [
+        { "food": "chicken_meat_raw", "grams": 600 },
+        { "food": "onion_raw", "grams": 200 },
+        { "food": "tomato_raw", "grams": 400 },
+        { "food": "egg_whole_raw", "grams": 150 },
+        { "food": "butter_unsalted", "grams": 40 },
+        { "food": "black_pepper", "grams": 2 }
+      ],
+      "preparation": "Toyuq kərə yağında soğanla qovrulur, pomidor əlavə edilib bişirilir, sonda yumurta çalınıb üstünə tökülür."
+    },
+    {
+      "key": "coban_salati",
+      "name": { "az": "Çoban salatı", "ru": "Пастуший салат", "en": "Shepherd's salad" },
+      "category": "salad",
+      "servings": 4,
+      "ingredients": [
+        { "food": "tomato_raw", "grams": 300 },
+        { "food": "cucumber_raw", "grams": 250 },
+        { "food": "onion_raw", "grams": 80 },
+        { "food": "pepper_green_raw", "grams": 100 },
+        { "food": "parsley_fresh", "grams": 20 },
+        { "food": "oil_sunflower", "grams": 20 },
+        { "food": "lemon_raw", "grams": 20 }
+      ],
+      "preparation": "Tərəvəzlər doğranır, göyərti, yağ və limon suyu ilə qarışdırılır."
+    }
+  ]
+}

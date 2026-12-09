@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { createClinicalNoteSchema } from '@clinic/domain';
+import { bmiCategory, createClinicalNoteSchema, derivedBmi } from '@clinic/domain';
 import {
   ApiError,
   type ClinicalNote,
   type FluidTarget,
   type IdwgMonitor,
+  type NutrientTargets,
   type FluidsToday,
   type LabResult,
   type Patient,
@@ -22,6 +23,12 @@ import { useTheme } from '../../src/theme/useTheme';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
 import { IdwgList } from '../../src/components/IdwgList';
+import { WeightCard } from '../../src/components/WeightCard';
+import { BloodPressureCard, GlucoseCard } from '../../src/components/VitalsCards';
+import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
+import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
+import { FoodDiaryDay } from '../../src/components/FoodDiaryDay';
+import { DiaryAssessmentCard, DoctorAssessmentsPanel, useMonitoring } from '../../src/components/MonitoringCards';
 
 type Data = {
   patient: Patient;
@@ -30,6 +37,7 @@ type Data = {
   fluids: FluidsToday;
   fluidTarget: FluidTarget;
   idwg: IdwgMonitor;
+  targets: NutrientTargets;
   notes: ClinicalNote[];
 };
 
@@ -41,6 +49,7 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString('az-AZ');
  */
 export default function PatientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const monitoring = useMonitoring(id);
   const { colors } = useTheme();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +59,7 @@ export default function PatientDetailScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [patient, intake, labs, fluids, notes, fluidTarget, idwg] = await Promise.all([
+      const [patient, intake, labs, fluids, notes, fluidTarget, idwg, targets] = await Promise.all([
         api.patients.get(id),
         api.questionnaires.get(id, INTAKE_KEY).catch((e: unknown) => {
           if (e instanceof ApiError && e.status === 404) return null; // no questionnaire served
@@ -61,8 +70,9 @@ export default function PatientDetailScreen() {
         api.notes.list(id),
         api.nutrition.fluidTarget(id),
         api.nutrition.idwg(id),
+        api.nutrition.targets(id),
       ]);
-      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg });
+      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg, targets });
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -114,7 +124,9 @@ export default function PatientDetailScreen() {
     );
   }
 
-  const { patient, intake, labs, fluids, notes, fluidTarget, idwg } = data;
+  const { patient, intake, labs, fluids, notes, fluidTarget, idwg, targets } = data;
+  // Main indicator (owner 2026-12-03): computed from the questionnaire's height and weight.
+  const bmi = intake ? derivedBmi(intake.answers) : undefined;
   const profileTitles = intake
     ? intake.progress.profiles.map((p) => intake.definition.profiles.find((x) => x.key === p)?.title ?? p)
     : [];
@@ -129,6 +141,11 @@ export default function PatientDetailScreen() {
         <AppText variant="caption">
           {patient.age} yaş, {patient.sex === 'female' ? 'qadın' : 'kişi'} · doğum tarixi {patient.birthDate.slice(0, 10)}
         </AppText>
+        {bmi !== undefined && (
+          <AppText className="font-semibold">
+            BMI {bmi} · {bmiCategory(bmi).label} (ÜST)
+          </AppText>
+        )}
       </Card>
 
       {/* Questionnaire */}
@@ -203,6 +220,20 @@ export default function PatientDetailScreen() {
         </Card>
       ))}
 
+      {/* Nutrient targets */}
+      <AppText variant="heading">Qida hədəfləri</AppText>
+      <NutrientTargetsCard data={targets} doctor={{ patientId: id }} onChanged={load} />
+
+      {/* Meal plans */}
+      <AppText variant="heading">Həftəlik menyu</AppText>
+      <DoctorMealPlans patientId={id} />
+
+      {/* Food diary (read only) */}
+      <AppText variant="heading">Qida gündəliyi</AppText>
+      {monitoring.data && <DiaryAssessmentCard data={monitoring.data} />}
+      <FoodDiaryDay patientId={id} editable={false} />
+      {monitoring.data && <DoctorAssessmentsPanel patientId={id} data={monitoring.data} onChanged={monitoring.load} />}
+
       {/* Fluids */}
       <AppText variant="heading">Maye (bu gün)</AppText>
       <FluidTargetCard target={fluidTarget} totalMl={fluids.totalMl} />
@@ -213,6 +244,9 @@ export default function PatientDetailScreen() {
       </Card>
       <DoctorFluidPanel patientId={id} target={fluidTarget} onChanged={load} />
       {(idwg.entries.length > 0 || idwg.currentDryWeightKg !== null) && <IdwgList monitor={idwg} />}
+      <WeightCard patientId={id} editable={false} />
+      <BloodPressureCard patientId={id} editable={false} />
+      <GlucoseCard patientId={id} editable={false} />
 
       {/* Notes */}
       <AppText variant="heading">Həkim qeydləri</AppText>

@@ -37,6 +37,7 @@
 - Maintenance hemodialysis
 - Kidney stone disease / nephrolithiasis
 - Glomerulonephritis / systemic kidney disease — a separate pathway (product owner decision 2026-12-01)
+- Kidney transplant — own pathway with an individual plan (clinical owner decision 2026-12-03)
 
 ### Excluded from the initial release
 
@@ -46,7 +47,7 @@
 - Medication prescribing or dose adjustment
 - Emergency triage or emergency-care replacement
 
-If an excluded or unsupported profile is detected (also: peritoneal dialysis, transplant, any pathway not listed above), do not generate a personalized clinical meal plan. Explain the limitation and route the user to an appropriate clinician.
+If an excluded or unsupported profile is detected (also: peritoneal dialysis for now, any pathway not listed above), do not generate a personalized clinical meal plan. Explain the limitation and route the user to an appropriate clinician.
 
 ### Core product capabilities
 
@@ -123,7 +124,7 @@ Pin dependency versions. Do not add a library without a clear need and say why.
 /packages
   /domain           # @clinic/domain: framework-free Zod schemas, domain types, pure functions
   /api-client       # @clinic/api-client: createApiClient(baseUrl), shared by mobile and panel
-/apps/api/content   # versioned clinical content as data (e.g. questionnaires/intake.v4.json)
+/apps/api/content   # versioned clinical content as data (e.g. questionnaires/intake.v5.json)
 (planned) /docs     # architecture, clinical, api, security, testing, adr
 ```
 
@@ -362,7 +363,7 @@ Normalized relational design. JSONB only for versioned snapshots (calculation in
 
 ## 16. API conventions
 
-Target: base path `/api/v1` (currently routes have no prefix — see §26).
+Base path `/api/v1` (`API_PREFIX` in `packages/domain`). OpenAPI: `GET /api/v1/openapi.json` (development only).
 
 Resource groups: `/auth`, `/users`, `/patients`, `/patients/me`, `/diagnoses`, `/labs`, `/dialysis`, `/weights`, `/glucose`, `/urine-output`, `/foods`, `/recipes`, `/nutrition/targets`, `/nutrition/calculations`, `/meal-plans`, `/meal-validations`, `/food-logs`, `/fluid-logs`, `/doctor/patients`, `/doctor/meal-plans`, `/admin/users`, `/admin/foods`, `/admin/clinical-rules`, `/notifications`. Patient-scoped data currently lives under `/patients/:patientId/<resource>`.
 
@@ -489,7 +490,10 @@ pnpm dev:mobile   # Expo
 pnpm check        # lint + typecheck + test + build (same as CI and pre-push)
 pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
 pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
-pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v4.json
+pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
+pnpm --filter @clinic/api import-foods -- content/foods/foods.v1.json   # USDA foods (idempotent)
+pnpm --filter @clinic/api import-recipes -- content/recipes/recipes.v2.json   # after import-foods
+pnpm --filter @clinic/api verify-foods -- --by "Dr. Name" --all   # clinician verification of foods
 ```
 
 ### Completion report (every task)
@@ -504,27 +508,26 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 
 | Code | Decision | Used in |
 |---|---|---|
-| K2 | Questionnaire content: questions, options, allergen list, medication list (ATC), stone types | `apps/api/content/questionnaires/intake.v4.json` |
-| K2a | Stop/exclusion texts and thresholds (age limit, pregnancy, lactation, "abnormal kidney test → DKD") | intake stops |
-| K2b | Diagnosis options and the "not sure" path. **Decided 2026-12-01:** multiple diagnoses, glomerulonephritis is its own pathway, no combination counts as conflicting (only "none" is exclusive) | intake `dx.*` |
-| K3 | Lab freshness windows. **Decided 2026-12-01:** max 3 months for every current type; a new type needs its own value | `packages/domain/src/lab-dates.ts` |
+| K2 / K2a / K2b | Questionnaire content, stops, diagnosis options. **Approved 2026-12-03 by Dr. Leyla Elmarlı Babayeva** (intake v5, item-by-item review): BP as four ranges, BMI derived (cholesterol asked from BMI ≥ 25), stone types as options, transplant module with CBC, DKD not blocked, peritoneal dialysis "coming soon" | `apps/api/content/questionnaires/intake.v5.json` |
+| K3 | Lab freshness windows. **Decided 2026-12-01:** max 3 months for every current type; a new type needs its own value. **2026-12-05 (governance review):** to be replaced by parameter-specific windows; current value marked `reconfirm` (`freshness.labs`) | `packages/domain/src/lab-dates.ts` |
 | K4 | eGFR formula (CKD-EPI 2021) and CKD staging shown to patients | `apps/api/src/modules/labs/domain/clinical-gates.ts` |
 | K13 / K17 / K20 | Hemodialysis / peritoneal dialysis / DKD questionnaire modules | intake |
 | K14 | Water content of foods counted as fluid | fluids, food DB |
 | K16 | Triggers for `requires_clinician_review` | questionnaire, rules engine |
 | K11 | Main guideline list for each module (e.g. KDIGO, ADA) the rules and questions are based on | rules engine, intake `source` |
 | — | Guideline sources and versions per pathway | rules engine |
-| — | Energy and protein methods per subgroup; diabetes carbohydrate distribution | nutrition engine |
-| — | HD fluid and IDWG. **Decided and approved 2026-12-02 by Dr. Leyla Elmarlı Babayeva (fluid.v2 status approved):** allowance = fresh 24-h residual urine + 500 mL (starting estimate, doctor can override); IDWG alert ≥ 4 % of dry weight (KSN 2021). Urine freshness 3 months (confirmed). Stones: urine target 2.0–2.5 L/day (EAU 2026) | `apps/api/content/rules/fluid.v2.json` |
-| — | Sodium: < 2 g/day (KDIGO 2024), decided 2026-12-02. K/P restriction logic; stone rules by composition and 24-h urine | rules engine |
-| — | Fluid conflict resolution, **decided 2026-12-02:** doctor's individual prescription first; never average/add; two minimums → higher, two maximums → lower (same parameter); minimum vs maximum → conflict, no number until the doctor prescribes. Other nutrients: open | `packages/domain/src/rules/fluid.ts` |
-| — | Food database sources, verification workflow, data-quality levels | food DB |
-| — | Which menu types need doctor approval before patient display | meal plans |
+| — | Nutrient targets. **Rebuilt 2026-12-05 from KDOQI 2020 / KDIGO 2017 / UKKA HD / ISRNM, approved by Dr. Leyla Elmarlı Babayeva** (supersedes `nutrients.v1`): energy 25–35 kcal/kg (CKD 1–5D, transplant); protein CKD 3–5 ND non-diabetic 0.55–0.60 g/kg (1A; VLPD 0.28–0.43 + keto-analogues only if prescribed; ISRNM 0.6–0.8 stored as alternative), diabetic 0.6–0.8 (opinion), HD/PD 1.0–1.2, transplant 0.8; sodium < 2300 mg; K/P: no fixed limit, monitor, clinician's limit if entered, lab-high warning; P source (additive > animal > plant), never cut protein; fiber 25–38 g (info); diabetes carbs: monitoring, no universal target; stone rules conditional (animal protein by stone type, calcium 1000–1200 only for calcium stones, not advanced CKD/dialysis). Every rule has category, source, year, grade, populations, exclusions, approval (`approved` / `reconfirm` / `requires_approval`; the last never runs for patients). Pending: `calcium.ckd3_4`, `monitor.above_target_weight`, `phosphorus.source_by_category`, `potassium.high_food_threshold`; reconfirm: `weight_basis`, `animal_protein.stones`, `calcium.calcium_stones`, `carbohydrate.diabetes`, `fluid.stones.urine_volume`, `freshness.*`, `monitor.idwg_percent`, `meal_validation.energy_tolerance`. Open: evidence grades left null | `apps/api/content/rules/nutrition-guidelines.v1.json` |
+| — | HD fluid and monitoring. **Rebuilt 2026-12-05:** the app never calculates a fluid limit (old residual urine + 500 mL removed); limit only from the clinician, otherwise intake is tracked; IDWG = pre − previous post, alert ≥ 4 % of dry weight (configurable, triggers assessment, not diagnosis; `reconfirm`); UF rate = gain (ml) / hours / target kg, soft alert > 10 ml/h/kg (UKKA rationale); > 2 kg above target "sustained" (session count open). Stones: urine 2.0–2.5 L/day, not for HD/anuric, review if oedema | `apps/api/content/rules/nutrition-guidelines.v1.json` |
+| — | Sodium < 2300 mg/day (KDOQI 2020, CKD 3–5, 5D, transplant), linked to fluid control; replaced the 2 g value on 2026-12-05 | `apps/api/content/rules/nutrition-guidelines.v1.json` |
+| — | Conflict resolution, **decided 2026-12-02, extended 2026-12-05:** doctor's individual prescription first; never average/add; fluid: two minimums → higher, two maximums → lower, minimum vs maximum → conflict; nutrients: different values for one nutrient from two modules → `requires_clinician_review`, no number | `packages/domain/src/rules/{fluid,nutrients}.ts` |
+| — | Food database: **decided 2026-12-03** — source USDA FoodData Central SR Legacy (2018-04) for raw ingredients (`content/foods/foods.v1.json`, built by `content/foods/tools/build_from_sr_legacy.py`); ingredient choice and AZ/RU names by Claude, every food `pending` until the clinical owner verifies; recipes drafted by Claude, approved by the owner | `apps/api/src/modules/foods` |
+| — | Menu approval and tolerance. **Decided 2026-12-03 by Dr. Leyla Elmarlı Babayeva:** every plan is approved by the doctor before the patient sees it; plans composed by the LLM (Claude API) from verified foods / approved recipes. **2026-12-05:** ±10 % applies to energy only; K/P/Na/fluid and other safety constraints are never relaxed; plans built from an earlier reference are hidden and cannot be approved (`referenceOutdated`); prompt `meal-plan.v2` | `apps/api/content/rules/nutrition-guidelines.v1.json` (`mealValidation`) |
+| — | Nutrition monitoring. **Approved 2026-12-05 by Dr. Leyla Elmarlı Babayeva:** 3-day food record within 7 days, dialysis and non-dialysis days shown separately, never averaged together (KDOQI 2020); fluid assessment reminder monthly, every 3 months if stable (HD, UKKA); nutrition screening every 6 months (KDOQI 2020); SGA A/B/C stored by the clinician, never computed. PEW: no diagnosis, only the message "Qidalanmanızı dietoloqunuzla müzakirə edin." (ISRNM 2008). Reconfirm: `pew.albumin_below_lab_range` (lab's own lower limit). Pending (never run): `pew.bmi_low` (BMI < 23, dry weight on HD), `pew.intake_low` (protein < 0.8 / < 0.6 g/kg, energy < 25 kcal/kg; the source needs ≥ 2 months, the app sees only the food record), `pew.weight_loss` (> 5 % in 3 months or > 10 % in 6 months, oldest vs newest weight in the window; dry weight on HD; intended loss cannot be told apart). Open: evidence grades null, server push notifications | `apps/api/content/rules/monitoring.v1.json` |
 | — | Legal and regulatory assessment | launch |
 
 ## 26. Implementation status vs this spec
 
-Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire; lab source/verification/reference range; self-registration in the app (patient or doctor; doctors pending until approved via CLI); patient chooses a doctor, doctor accepts in the app or panel (consent); doctor area in the mobile app with a patient detail screen (questionnaire answers, labs + verify, today's fluids, clinical notes visible to linked doctors only); 14 lab types; approximate lab answers in the questionnaire (intake v3); fluid engine (FluidRecommendationEngine + FluidConflictResolver, `fluid.v2.json`, draft) with doctor's individual prescription, HD allowance and IDWG monitor (4 %), stones urine target; hourly water reminders (expo-notifications, local); dialysis records (dry weight, sessions, 24-h urine). The web panel is kept as a fallback.
+Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient accounts, temporary password, reset by email code, JWT + rotating refresh); patients (CRUD, soft delete); labs (4 types, unit conversion, eGFR hidden from patients until K4, per-type freshness `fresh|stale|unknown`, 3 months each (K3), eGFR carries `inputFreshness`); fluid intake (entries, undo via void records, source); questionnaire engine + draft intake content (multiple diagnoses, stops with safety states) + DB tables (no API yet); mobile tabs/design system; doctor panel (login, patient list, open account); doctor ↔ patient links (RBAC) and audit log; mobile intake questionnaire; lab source/verification/reference range; self-registration in the app (patient or doctor; doctors pending until approved via CLI); patient chooses a doctor, doctor accepts in the app or panel (consent); doctor area in the mobile app with a patient detail screen (questionnaire answers, labs + verify, today's fluids, clinical notes visible to linked doctors only); 14 lab types; approximate lab answers in the questionnaire (intake v3); clinical rule registry (`nutrition-guidelines.v1.json`, 2026-12-05: governance per rule, nutrient targets by stage, K/P monitoring, fluid prescription-only for HD, IDWG + UF-rate monitor, stones urine target, "i" source info and disclaimer in the app); dialysis session duration; nutrition monitoring (3-day diary assessment split by dialysis day, clinician assessments incl. stored SGA, in-app fluid/screening reminders, PEW signals without diagnosis; `monitoring.v1.json`); body weight history (`weight_records`, one weight per day, tracking tab + doctor view + report); printable doctor report in the panel (`/patients/:id/report`, browser PDF); hourly water reminders (expo-notifications, local); dialysis records (dry weight, sessions, 24-h urine). The web panel is kept as a fallback.
 
 Known gaps (fix in this order unless decided otherwise):
 1. ~~Lab freshness~~ — done 2026-12-01: per-type windows, 3 months each (K3 decided).
@@ -533,7 +536,7 @@ Known gaps (fix in this order unless decided otherwise):
 4. ~~Every doctor sees every patient~~ — done 2026-12-01: `doctor_patient_links`, guard checks the link, registering doctor is linked. Open: patient invitation/consent flow, sharing with another doctor, unlinking.
 5. ~~No audit log~~ — done 2026-12-01: `audit_logs` (insert only) via `@Audit` + interceptor, 403s logged by the guard; no bodies or values. Open: auth events (login/reset), alerting on audit write failures, retention.
 6. Lab record lacks source, verification status, reference range, updatedAt; only 4 lab types.
-7. API: no `/api/v1` prefix, no OpenAPI, no pagination.
+7. API: ~~`/api/v1` prefix~~ and ~~OpenAPI~~ done 2026-12-09 (`/api/v1/openapi.json`, generated from Nest metadata + shared Zod schemas, dev only; responses generic). Open: pagination.
 8. Localization: user-facing strings hardcoded in Azerbaijani (API messages, mobile, panel, questionnaire) → az/ru/en resources, API returns codes.
 9. Patient profile lacks height, weight history, language preference, consents.
 10. Not started: dialysis, weight, glucose, urine output, foods/recipes, clinical rules, nutrition engine, AI, meal plans, notifications, admin UI.

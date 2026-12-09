@@ -1,20 +1,39 @@
-import { TextInput, View, type TextInputProps } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { type ComponentRef, type Ref, useState } from 'react';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../../theme/useTheme';
 import { AppText } from './AppText';
 
-type Props = TextInputProps & { label: string; error?: string };
+export type TextFieldHandle = ComponentRef<typeof TextInput>;
+type Props = Omit<TextInputProps, 'ref'> & { label: string; error?: string; ref?: Ref<TextFieldHandle> };
 
-export function TextField({ label, error, ...rest }: Props) {
+/** Text input with a label; a password field (secureTextEntry) gets a show / hide eye. */
+export function TextField({ label, error, secureTextEntry, ref, ...rest }: Props) {
   const { colors } = useTheme();
+  const [hidden, setHidden] = useState(true);
   return (
     <View className="gap-1.5">
       <AppText variant="label">{label}</AppText>
-      <TextInput
-        placeholderTextColor={colors.muted}
-        accessibilityLabel={label}
-        className={`min-h-12 rounded-xl border bg-surface px-4 text-base text-foreground ${error ? 'border-danger' : 'border-border'}`}
-        {...rest}
-      />
+      <View className="justify-center">
+        <TextInput
+          ref={ref}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={label}
+          secureTextEntry={secureTextEntry ? hidden : false}
+          className={`min-h-14 rounded-2xl border bg-surface px-4 text-base text-foreground ${secureTextEntry ? 'pr-12' : ''} ${error ? 'border-danger' : 'border-border'}`}
+          {...rest}
+        />
+        {secureTextEntry && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Parolu göstər' : 'Parolu gizlət'}
+            onPress={() => setHidden((h) => !h)}
+            className="absolute right-3 p-1"
+          >
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.muted} />
+          </Pressable>
+        )}
+      </View>
       {error && <AppText className="text-sm text-danger">{error}</AppText>}
     </View>
   );

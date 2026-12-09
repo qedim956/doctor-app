@@ -21,6 +21,10 @@ export const LAB_FRESHNESS_MONTHS: Record<LabType, number | null> = {
   uacr: 3,
   uric_acid: 3,
   pth: 3,
+  wbc: 3,
+  platelets: 3,
+  neutrophils: 3,
+  lymphocytes: 3,
 };
 
 /** `unknown` is not `fresh`: callers must not treat it as current data. */

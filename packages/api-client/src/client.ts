@@ -3,9 +3,15 @@ import type {
   CreateClinicalNoteInput,
   CreateDialysisSessionInput,
   CreateDryWeightInput,
+  CreateWeightInput,
+  CreateBloodPressureInput,
+  CreateGlucoseInput,
   CreateLinkRequestInput,
   CreateUrineOutputInput,
   FluidPrescriptionInput,
+  NutrientPrescriptionInput,
+  MealPlanReviewInput,
+  CreateFoodLogInput,
   DoctorProfileInput,
   RegisterDoctorInput,
   RegisterPatientInput,
@@ -17,18 +23,34 @@ import type {
   LoginInput,
   ResetPasswordInput,
   SaveAnswersInput,
+  CreateAssessmentInput,
 } from "@clinic/domain";
+import { API_PREFIX } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
+  AssessmentView,
   AuthTokens,
   AuthUser,
   CareTeamEntry,
   ClinicalNote,
+  MonitoringOverview,
   DoctorProfile,
   DialysisSummary,
+  WeightHistory,
+  BloodPressureView,
+  GlucoseView,
   DoctorSummary,
+  Food,
   FluidTarget,
   IdwgMonitor,
+  FoodCatalogHit,
+  FoodLogDay,
+  FoodLogEntry,
+  FoodLogRecent,
+  MealPlanDetail,
+  MealPlanDoctorDetail,
+  MealPlanSummary,
+  NutrientTargets,
   IncomingLinkRequest,
   LinkRequest,
   FluidIntake,
@@ -38,6 +60,7 @@ import type {
   Patient,
   PatientAccount,
   QuestionnaireState,
+  RecipeView,
   Session,
 } from "./types.js";
 
@@ -98,7 +121,7 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     rest.signal?.addEventListener('abort', () => controller.abort());
     try {
-      return await fetch(`${baseUrl}${path}`, {
+      return await fetch(`${baseUrl}${API_PREFIX}${path}`, {
         ...rest,
         signal: controller.signal,
         headers: {
@@ -228,6 +251,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Omit `consumedAt` for "I just drank": the server uses its own clock. */
       add: (patientId: string, input: CreateFluidIntakeInput) =>
         request<FluidIntake>(`/patients/${patientId}/fluids`, post(input)),
+      /** Last 7 local days, oldest first. */
+      week: (patientId: string, init?: RequestInit) =>
+        request<Array<{ date: string; totalMl: number }>>(`/patients/${patientId}/fluids/week`, init),
       today: (patientId: string, init?: RequestInit) =>
         request<FluidsToday>(`/patients/${patientId}/fluids/today`, init),
       /** Undo an entry: it stays in the history but stops counting. Idempotent. */
@@ -269,6 +295,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Doctor only: individual daily fluid prescription (overrides every calculated value). */
       prescribe: (patientId: string, input: FluidPrescriptionInput) =>
         request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, post(input)),
+      /** Daily nutrient targets with sources. */
+      targets: (patientId: string, init?: RequestInit) =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/targets`, init),
+      /** Doctor only: daily potassium / phosphorus limit. */
+      prescribeNutrient: (patientId: string, input: NutrientPrescriptionInput) =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/nutrient-prescription`, post(input)),
+      clearNutrient: (patientId: string, nutrient: "potassium" | "phosphorus") =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/nutrient-prescription/${nutrient}`, { method: "DELETE" }),
       clearPrescription: (patientId: string) =>
         request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, { method: "DELETE" }),
     },
@@ -280,6 +314,65 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<unknown>(`/patients/${patientId}/dialysis/sessions`, post(input)),
       addUrineOutput: (patientId: string, input: CreateUrineOutputInput) =>
         request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
+    },
+    vitals: {
+      bloodPressure: (patientId: string, init?: RequestInit) => request<BloodPressureView[]>(`/patients/${patientId}/blood-pressure`, init),
+      addBloodPressure: (patientId: string, input: CreateBloodPressureInput) => request<unknown>(`/patients/${patientId}/blood-pressure`, post(input)),
+      glucose: (patientId: string, init?: RequestInit) => request<GlucoseView[]>(`/patients/${patientId}/glucose`, init),
+      addGlucose: (patientId: string, input: CreateGlucoseInput) => request<unknown>(`/patients/${patientId}/glucose`, post(input)),
+    },
+    weights: {
+      history: (patientId: string, init?: RequestInit) => request<WeightHistory>(`/patients/${patientId}/weights`, init),
+      /** A correction is a new record for the same day (insert only). */
+      add: (patientId: string, input: CreateWeightInput) => request<unknown>(`/patients/${patientId}/weights`, post(input)),
+    },
+    foods: {
+      search: (query: { q?: string; category?: string; limit?: number } = {}, init?: RequestInit) => {
+        const params = new URLSearchParams();
+        if (query.q) params.set("q", query.q);
+        if (query.category) params.set("category", query.category);
+        if (query.limit) params.set("limit", String(query.limit));
+        const qs = params.toString();
+        return request<Food[]>(`/foods${qs ? `?${qs}` : ""}`, init);
+      },
+      get: (id: string, init?: RequestInit) => request<Food>(`/foods/${id}`, init),
+    },
+    foodLogs: {
+      add: (patientId: string, input: CreateFoodLogInput) => request<FoodLogEntry>(`/patients/${patientId}/food-logs`, post(input)),
+      /** Undo: the entry stops counting. */
+      void: (patientId: string, entryId: string) => request<void>(`/patients/${patientId}/food-logs/${entryId}/void`, post({})),
+      /** date = YYYY-MM-DD (local day); default today. */
+      day: (patientId: string, date?: string, init?: RequestInit) =>
+        request<FoodLogDay>(`/patients/${patientId}/food-logs/day${date ? `?date=${date}` : ""}`, init),
+      recent: (patientId: string, init?: RequestInit) => request<FoodLogRecent[]>(`/patients/${patientId}/food-logs/recent`, init),
+      search: (patientId: string, text: string, init?: RequestInit) =>
+        request<FoodCatalogHit[]>(`/patients/${patientId}/food-logs/catalog?text=${encodeURIComponent(text)}`, init),
+    },
+    mealPlans: {
+      /** Starts generation; poll `list` until the status changes. */
+      generate: (patientId: string) => request<MealPlanSummary>(`/patients/${patientId}/meal-plans`, post({})),
+      list: (patientId: string, init?: RequestInit) => request<MealPlanSummary[]>(`/patients/${patientId}/meal-plans`, init),
+      /** Newest doctor-approved plan, or null. */
+      current: (patientId: string, init?: RequestInit) => request<{ plan: MealPlanDetail | null }>(`/patients/${patientId}/meal-plans/current`, init),
+      /** Doctor: full detail with findings and versions. */
+      getForDoctor: (patientId: string, planId: string, init?: RequestInit) =>
+        request<MealPlanDoctorDetail>(`/patients/${patientId}/meal-plans/${planId}`, init),
+      review: (patientId: string, planId: string, input: MealPlanReviewInput) =>
+        request<MealPlanDoctorDetail>(`/patients/${patientId}/meal-plans/${planId}/review`, post(input)),
+    },
+    recipes: {
+      list: (init?: RequestInit) => request<RecipeView[]>("/recipes", init),
+      get: (id: string, init?: RequestInit) => request<RecipeView>(`/recipes/${id}`, init),
+    },
+    monitoring: {
+      /** 3-day food record, assessment reminders, dietitian signals; the doctor also gets the latest SGA. */
+      overview: (patientId: string, init?: RequestInit) => request<MonitoringOverview>(`/patients/${patientId}/monitoring`, init),
+      /** Doctor only. Newest first. */
+      assessments: (patientId: string, init?: RequestInit) =>
+        request<AssessmentView[]>(`/patients/${patientId}/monitoring/assessments`, init),
+      /** Doctor only: SGA rating is entered, never calculated. */
+      addAssessment: (patientId: string, input: CreateAssessmentInput) =>
+        request<AssessmentView>(`/patients/${patientId}/monitoring/assessments`, post(input)),
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */

@@ -26,9 +26,13 @@
     "db:studio": "drizzle-kit studio",
     "create-doctor": "nest build && node dist/cli/create-doctor.js",
     "publish-questionnaire": "nest build && node dist/cli/publish-questionnaire.js",
-    "approve-doctor": "nest build && node dist/cli/approve-doctor.js"
+    "approve-doctor": "nest build && node dist/cli/approve-doctor.js",
+    "import-foods": "nest build && node dist/cli/import-foods.js",
+    "import-recipes": "nest build && node dist/cli/import-recipes.js",
+    "verify-foods": "nest build && node dist/cli/verify-foods.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@clinic/domain": "workspace:*",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",

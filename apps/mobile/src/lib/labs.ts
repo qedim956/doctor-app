@@ -15,4 +15,8 @@ export const LAB_LABELS: Record<LabType, string> = {
   uacr: 'Sidikdə albumin/kreatinin (UACR)',
   uric_acid: 'Sidik turşusu (qanda)',
   pth: 'PTH',
+  wbc: 'Leykositlər',
+  platelets: 'Trombositlər',
+  neutrophils: 'Neytrofillər',
+  lymphocytes: 'Limfositlər',
 };

@@ -19,10 +19,10 @@ import {
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 const USER = '11111111-1111-4111-8111-111111111111';
 const intake: unknown = JSON.parse(
-  readFileSync(new URL('../../../../content/questionnaires/intake.v4.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../content/questionnaires/intake.v5.json', import.meta.url), 'utf8'),
 );
 
-async function setup(options: { allowDraft?: boolean; labs?: Array<{ type: 'creatinine' | 'potassium'; takenAt: string }> } = {}) {
+async function setup(options: { allowDraft?: boolean; asDraft?: boolean; labs?: Array<{ type: 'creatinine' | 'potassium'; takenAt: string }> } = {}) {
   const patients = new PatientsService(new InMemoryPatientRepository());
   const patient = await patients.register({ fullName: 'Aysel Məmmədova', birthDate: new Date('1970-05-01'), sex: 'female' });
   const labResults = (options.labs ?? []).map((l) =>
@@ -37,20 +37,28 @@ async function setup(options: { allowDraft?: boolean; labs?: Array<{ type: 'crea
     patients,
     new LabsService(labRepo, patients),
   );
-  await service.publish(intake, NOW);
+  const definition = options.asDraft
+    ? { ...(intake as Record<string, unknown>), status: 'draft', approvedBy: undefined, approvedAt: undefined }
+    : intake;
+  await service.publish(definition, NOW);
   return { service, answers, patientId: patient.id };
 }
 
 describe('QuestionnairesService.state', () => {
   it('does not serve a draft unless allowed (CLAUDE.md §7)', async () => {
-    const { service, patientId } = await setup({ allowDraft: false });
+    const { service, patientId } = await setup({ allowDraft: false, asDraft: true });
     await expect(service.state(patientId, 'intake', NOW)).rejects.toThrow(NotFoundError);
   });
 
+  it('serves the approved version without the development flag', async () => {
+    const { service, patientId } = await setup({ allowDraft: false });
+    expect((await service.state(patientId, 'intake', NOW)).version).toMatchObject({ version: 5, status: 'approved' });
+  });
+
   it('serves the draft in development, marked as draft', async () => {
-    const { service, patientId } = await setup();
+    const { service, patientId } = await setup({ asDraft: true });
     const s = await service.state(patientId, 'intake', NOW);
-    expect(s.version).toMatchObject({ key: 'intake', version: 4, status: 'draft' });
+    expect(s.version).toMatchObject({ key: 'intake', version: 5, status: 'draft' });
     expect(s.answers).toEqual({});
     expect(s.progress.complete).toBe(false);
   });

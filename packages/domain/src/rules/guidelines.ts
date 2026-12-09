@@ -1,0 +1,296 @@
+import { z } from 'zod';
+
+// One versioned clinical reference for every nutrition and fluid number (CLAUDE.md §7, §8).
+// The values live in apps/api/content/rules/nutrition-guidelines.v*.json; code only applies them.
+// Every rule carries governance metadata: category, source, evidence grade, populations,
+// exclusions, approver and approval state.
+
+export const SOURCE_IDS = [
+  'KDOQI2020',
+  'KDOQI2020_ASSESS',
+  'KDIGO2017',
+  'UKKA_HD',
+  'ISRNM',
+  'ISRNM_PEW',
+  'EAU_UROLITHIASIS',
+  'ADA_SOC',
+  'KSN_HD',
+  'CLINICAL_OWNER',
+  'SOFTWARE',
+] as const;
+export type SourceId = (typeof SOURCE_IDS)[number];
+
+/** Governance classes (clinical rule governance review, 2026-12-05). */
+export const RULE_CATEGORIES = [
+  'guideline', // 1 guideline-based recommendation
+  'conditional', // 2 conditional clinical recommendation
+  'physician_threshold', // 3 physician-configurable clinical threshold
+  'software_validation', // 4 software validation rule
+  'unsupported', // 5 unsupported: removal or further evidence
+] as const;
+export type RuleCategory = (typeof RULE_CATEGORIES)[number];
+
+/**
+ * approved           part of the reference set approved by the clinical owner
+ * reconfirm          approved earlier and retained; runs, but the nephrologist must reconfirm before production
+ * requires_approval  new, never approved: does not run for patients (only with the development flag)
+ */
+export const APPROVAL_STATES = ['approved', 'reconfirm', 'requires_approval'] as const;
+export type ApprovalState = (typeof APPROVAL_STATES)[number];
+
+export const ruleKey = z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/);
+const key = ruleKey;
+export const CKD_STAGES = ['g1', 'g2', 'g3a', 'g3b', 'g4', 'g5'] as const;
+export type CkdStage = (typeof CKD_STAGES)[number];
+
+export const governanceSchema = z.strictObject({
+  id: key,
+  category: z.enum(RULE_CATEGORIES),
+  source: z.enum(SOURCE_IDS),
+  section: z.string().min(1),
+  /** As given in the source; null = not recorded yet (to be verified against the source). */
+  evidenceGrade: z.string().min(1).nullable(),
+  /** Short paraphrase for the "i" info (not a copy of the guideline text). */
+  note: z.string().min(1),
+  populations: z.array(z.string().min(1)).min(1),
+  exclusions: z.array(z.string().min(1)),
+  approver: z.enum(['nephrologist', 'software']),
+  approval: z.enum(APPROVAL_STATES),
+});
+export type Governance = z.infer<typeof governanceSchema>;
+
+export const sourceSchema = z.strictObject({
+  title: z.string().min(1),
+  citation: z.string().min(1),
+  year: z.number().int().min(1990),
+  version: z.string().min(1),
+});
+export type GuidelineSource = z.infer<typeof sourceSchema>;
+
+/** What a result shows next to a number ("i" icon). */
+export type RuleSource = {
+  ruleId: string;
+  sourceId: SourceId;
+  guideline: string;
+  version: string;
+  year: number;
+  section: string;
+  statement: string;
+  evidenceGrade: string | null;
+  category: RuleCategory;
+  approval: ApprovalState;
+};
+
+const range = z
+  .strictObject({ min: z.number().positive(), max: z.number().positive() })
+  .refine((r) => r.min <= r.max, { message: 'min > max' });
+
+/** Who a rule applies to: any listed profile, CKD stage filter for the CKD profiles, exclusions. */
+export const populationShape = {
+  profiles: z.array(key).min(1),
+  /** Applies to the ckd/dkd profiles only; null = every stage. */
+  ckdStages: z.array(z.enum(CKD_STAGES)).nullable(),
+  excludeProfiles: z.array(key),
+  excludeCkdStages: z.array(z.enum(CKD_STAGES)),
+};
+
+const perKgRule = z.strictObject({ governance: governanceSchema, ...populationShape, perKg: range });
+const mgRule = z.strictObject({ governance: governanceSchema, ...populationShape, maxMg: z.number().positive() });
+
+export const PHOSPHORUS_SOURCES = ['additive', 'animal', 'plant'] as const;
+export type PhosphorusSource = (typeof PHOSPHORUS_SOURCES)[number];
+export const WARNING_LEVELS = ['strong', 'moderate', 'weak'] as const;
+export type WarningLevel = (typeof WARNING_LEVELS)[number];
+
+const fluidRule = z.strictObject({
+  governance: governanceSchema,
+  ...populationShape,
+  parameter: z.enum(['fluid_intake', 'urine_volume']),
+  kind: z.enum(['minimum', 'maximum']),
+  ml: z.number().int().positive(),
+  /** Upper end when the source gives a range (shown, not enforced). */
+  upperMl: z.number().int().positive().nullable(),
+  /** Questionnaire answers that send the rule to the doctor instead (e.g. edema = volume overload). */
+  reviewIfAnswers: z.array(z.strictObject({ field: z.string().min(1), equals: z.union([z.string(), z.boolean()]) })),
+  guidance: z.string().min(1).nullable(),
+});
+
+const guidelinesObject = z.strictObject({
+    key: z.literal('nutrition-guidelines'),
+    version: z.number().int().positive(),
+    status: z.enum(['draft', 'approved']),
+    approvedBy: z.string().optional(),
+    approvedAt: z.iso.date().optional(),
+    note: z.string().optional(),
+    sources: z.record(z.enum(SOURCE_IDS), sourceSchema),
+
+    weightBasis: z.strictObject({
+      governance: governanceSchema,
+      /** HD: the clinician's target (dry) weight. Others: actual weight, capped at the weight for idealBmi. */
+      hemodialysis: z.literal('dry_weight'),
+      others: z.literal('actual_capped_at_ideal_bmi'),
+      idealBmi: z.number().positive(),
+    }),
+    energy: z.array(z.strictObject({ governance: governanceSchema, ...populationShape, kcalPerKg: range })),
+    protein: z.array(
+      perKgRule.extend({
+        /** Stored only, never the default (e.g. ISRNM simplified range). */
+        alternativeRange: z.strictObject({ governance: governanceSchema, perKg: range }).nullable(),
+        /** Applied only when a clinician prescribed it (e.g. very low protein + keto-analogues). */
+        prescriptionOnlyRange: z.strictObject({ governance: governanceSchema, perKg: range }).nullable(),
+      }),
+    ),
+    /** Conditional (stone type + metabolic evaluation): shown as guidance, never enforced automatically. */
+    animalProtein: z.array(perKgRule.extend({ stoneTypes: z.array(key).min(1).nullable() })),
+    sodium: z.array(mgRule.extend({ fluidLink: z.string().min(1).nullable() })),
+    potassium: z.strictObject({ governance: governanceSchema, ...populationShape, mode: z.literal('monitor') }),
+    phosphorus: z.strictObject({
+      governance: governanceSchema,
+      ...populationShape,
+      mode: z.literal('monitor'),
+      warningBySource: z.strictObject({ additive: z.enum(WARNING_LEVELS), animal: z.enum(WARNING_LEVELS), plant: z.enum(WARNING_LEVELS) }),
+      /** Food category → phosphorus source (food data curation). */
+      sourceByCategory: z.strictObject({ governance: governanceSchema, map: z.record(z.string(), z.enum(PHOSPHORUS_SOURCES)) }),
+    }),
+    /** A per-100 g threshold for "high potassium food" warnings; null = not configured (no per-food warning). */
+    highPotassiumFood: z.strictObject({ governance: governanceSchema, mgPer100g: z.number().positive().nullable() }),
+    calcium: z.array(
+      z.strictObject({
+        governance: governanceSchema,
+        ...populationShape,
+        /** Stones only: these stone types (null = not stone-specific). */
+        stoneTypes: z.array(key).nullable(),
+        mg: range,
+      }),
+    ),
+    fiber: z.strictObject({ governance: governanceSchema, ...populationShape, g: range }),
+    carbohydrate: z.strictObject({ governance: governanceSchema, ...populationShape }),
+
+    fluid: z.strictObject({
+      neutralProfiles: z.array(key),
+      /** These profiles get no app-calculated fluid number: only a clinician's prescription, else intake is tracked. */
+      prescriptionOnly: z.strictObject({ governance: governanceSchema, profiles: z.array(key).min(1), sodiumLink: z.string().min(1) }),
+      rules: z.array(fluidRule),
+      residualUrineFreshness: z.strictObject({ governance: governanceSchema, months: z.number().int().positive() }),
+      idwg: z.strictObject({ governance: governanceSchema, alertPercentOfTargetWeight: z.number().positive() }),
+      ufRate: z.strictObject({ governance: governanceSchema, alertAboveMlPerHourPerKg: z.number().positive() }),
+      aboveTargetWeight: z.strictObject({
+        governance: governanceSchema,
+        alertAboveKg: z.number().positive(),
+        /** How many consecutive sessions make it "sustained"; null = not defined yet (not evaluated). */
+        consecutiveSessions: z.number().int().positive().nullable(),
+      }),
+    }),
+
+    mealValidation: z.strictObject({
+      governance: governanceSchema,
+      /** Daily total may differ from a target range by this percentage, only for these nutrients. */
+      tolerancePercent: z.number().min(0).max(50),
+      toleranceAppliesTo: z.array(z.enum(['energy'])),
+      /** A max-only limit (sodium, the doctor's K/P limit) is never exceeded. */
+      maxLimitsAreHard: z.literal(true),
+      requiredMeals: z.array(z.enum(['breakfast', 'lunch', 'dinner', 'snack'])).min(1),
+      doctorApproval: z.literal('always'),
+      animalProteinCategories: z.array(z.string()).min(1),
+    }),
+
+    /** Rules that live elsewhere (registry only), e.g. lab freshness in packages/domain/src/lab-dates.ts. */
+    externalRules: z.array(z.strictObject({ governance: governanceSchema, location: z.string().min(1), value: z.string().min(1) })),
+});
+export type NutritionGuidelines = z.infer<typeof guidelinesObject>;
+
+export const nutritionGuidelinesSchema = guidelinesObject
+  .refine((d) => d.status === 'draft' || (d.approvedBy && d.approvedAt), {
+    message: 'approved guidelines need approvedBy and approvedAt',
+    path: ['status'],
+  })
+  .superRefine((d, ctx) => {
+    const ids = allGovernance(d).map((g) => g.id);
+    const dup = ids.find((id, i) => ids.indexOf(id) !== i);
+    if (dup) ctx.addIssue({ code: 'custom', message: `duplicate rule id ${dup}`, path: ['governance'] });
+  });
+
+/** Every governance record in the file: the rule registry. */
+export function allGovernance(g: NutritionGuidelines): Governance[] {
+  const out: Governance[] = [g.weightBasis.governance];
+  for (const r of g.energy) out.push(r.governance);
+  for (const r of g.protein) {
+    out.push(r.governance);
+    if (r.alternativeRange) out.push(r.alternativeRange.governance);
+    if (r.prescriptionOnlyRange) out.push(r.prescriptionOnlyRange.governance);
+  }
+  for (const r of g.animalProtein) out.push(r.governance);
+  for (const r of g.sodium) out.push(r.governance);
+  out.push(g.potassium.governance, g.phosphorus.governance, g.phosphorus.sourceByCategory.governance, g.highPotassiumFood.governance);
+  for (const r of g.calcium) out.push(r.governance);
+  out.push(g.fiber.governance, g.carbohydrate.governance);
+  out.push(g.fluid.prescriptionOnly.governance, g.fluid.residualUrineFreshness.governance, g.fluid.idwg.governance, g.fluid.ufRate.governance, g.fluid.aboveTargetWeight.governance);
+  for (const r of g.fluid.rules) out.push(r.governance);
+  out.push(g.mealValidation.governance);
+  for (const r of g.externalRules) out.push(r.governance);
+  return out;
+}
+
+/** A rule that awaits approval runs only with the development flag (CLAUDE.md §7: draft never runs for patients). */
+export function ruleRuns(g: Governance, allowUnapproved: boolean): boolean {
+  return g.approval !== 'requires_approval' || allowUnapproved;
+}
+
+export function describeRule(sources: Partial<Record<SourceId, GuidelineSource>>, g: Governance): RuleSource {
+  const s = sources[g.source];
+  // The schemas check every governance source exists; reaching this is a content bug.
+  if (!s) throw new Error(`rule ${g.id}: source ${g.source} is not listed`);
+  return {
+    ruleId: g.id,
+    sourceId: g.source,
+    guideline: s.title,
+    version: s.version,
+    year: s.year,
+    section: g.section,
+    statement: g.note,
+    evidenceGrade: g.evidenceGrade,
+    category: g.category,
+    approval: g.approval,
+  };
+}
+
+export type PatientPopulation = { profiles: string[]; ckdStage: CkdStage | null };
+
+/**
+ * match: the rule applies · no: it does not · needs_stage: a CKD profile without a known stage
+ * (the rule might apply: report missing data, never guess the stage).
+ */
+export function matchPopulation(
+  rule: { profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[] },
+  p: PatientPopulation,
+): 'match' | 'no' | 'needs_stage' {
+  const has = (x: string) => p.profiles.includes(x);
+  if (rule.excludeProfiles.some(has)) return 'no';
+  const ckdLike = has('ckd') || has('dkd');
+  if (ckdLike && rule.excludeCkdStages.length > 0) {
+    if (p.ckdStage === null) return 'needs_stage';
+    if (rule.excludeCkdStages.includes(p.ckdStage)) return 'no';
+  }
+  const matched = rule.profiles.filter(has);
+  if (matched.length === 0) return 'no';
+  // Stage filter only for the CKD profiles; any other matched profile qualifies on its own.
+  if (rule.ckdStages === null || matched.some((m) => m !== 'ckd' && m !== 'dkd')) return 'match';
+  if (p.ckdStage === null) return 'needs_stage';
+  return rule.ckdStages.includes(p.ckdStage) ? 'match' : 'no';
+}
+
+/**
+ * Phosphorus source of a food (KDIGO 2017 4.1.8): additive > animal > plant by absorption,
+ * with its warning level. null when the category is not mapped or the mapping is not approved.
+ */
+export function phosphorusSourceOf(
+  g: NutritionGuidelines,
+  category: string,
+  allowUnapproved: boolean,
+): { source: PhosphorusSource; warning: WarningLevel; rule: RuleSource } | null {
+  const m = g.phosphorus.sourceByCategory;
+  if (!ruleRuns(m.governance, allowUnapproved)) return null;
+  const source = m.map[category];
+  if (!source) return null;
+  return { source, warning: g.phosphorus.warningBySource[source], rule: describeRule(g.sources, m.governance) };
+}

@@ -31,6 +31,7 @@ export const dialysisSessionsTable = pgTable(
     sessionDate: date('session_date', { mode: 'string' }).notNull(),
     preWeightKg: kg('pre_weight_kg').notNull(),
     postWeightKg: kg('post_weight_kg'),
+    durationMinutes: integer('duration_minutes'),
   },
   (t) => [index('dialysis_sessions_patient_date_idx').on(t.patientId, t.sessionDate, t.createdAt)],
 );

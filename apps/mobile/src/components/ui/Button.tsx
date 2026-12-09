@@ -19,7 +19,7 @@ export function Button({ title, loading = false, variant = 'primary', disabled, 
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      className={`min-h-12 flex-row items-center justify-center gap-2 rounded-xl px-4 active:opacity-80 ${container} ${isDisabled ? 'opacity-60' : ''}`}
+      className={`min-h-14 flex-row items-center justify-center gap-2 rounded-2xl px-5 active:opacity-80 ${container} ${isDisabled ? 'opacity-60' : ''}`}
       {...rest}
     >
       {loading && (

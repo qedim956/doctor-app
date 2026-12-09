@@ -39,6 +39,13 @@ export class FluidsController {
     await this.fluids.void(patientId, intakeId, user.userId, new Date());
   }
 
+  /** Last 7 local days, oldest first. */
+  @Get('week')
+  @Audit('fluids.read')
+  week(@Param('patientId', ParseUUIDPipe) patientId: string) {
+    return this.fluids.week(patientId, new Date());
+  }
+
   @Get('today')
   @Audit('fluids.read')
   today(@Param('patientId', ParseUUIDPipe) patientId: string) {

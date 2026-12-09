@@ -31,7 +31,12 @@ export class DialysisService {
     await this.patients.get(patientId);
     this.notInFuture(input.sessionDate, now, 'Seansın tarixi');
     const row = newRecord(
-      { sessionDate: input.sessionDate, preWeightKg: input.preWeightKg, postWeightKg: input.postWeightKg ?? null },
+      {
+        sessionDate: input.sessionDate,
+        preWeightKg: input.preWeightKg,
+        postWeightKg: input.postWeightKg ?? null,
+        durationMinutes: input.durationMinutes ?? null,
+      },
       { patientId, enteredBy: userId },
       now,
     );

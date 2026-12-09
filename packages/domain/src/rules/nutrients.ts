@@ -1,0 +1,266 @@
+import type { StopState } from '../safety.js';
+import {
+  type CkdStage,
+  describeRule,
+  type Governance,
+  matchPopulation,
+  type NutritionGuidelines,
+  type PatientPopulation,
+  ruleRuns,
+  type RuleSource,
+} from './guidelines.js';
+
+// Daily nutrient targets per patient from the versioned clinical reference (CLAUDE.md §7, §8).
+// The numbers live in apps/api/content/rules/nutrition-guidelines.v*.json; this file only applies them.
+// Never averaged or added across diseases: different values for one nutrient → the doctor decides.
+
+/** From the latest fresh lab vs the patient's own laboratory reference range, or the approximate answer. */
+export type LabSignal = 'high' | 'not_high' | 'unknown';
+
+export type NutrientContext = {
+  profiles: string[];
+  stops: Array<{ status: StopState }>;
+  diagnosesAnswered: boolean;
+  ckdStage: CkdStage | null;
+  stoneType: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  /** Hemodialysis: the clinician's target (dry) weight in effect today. */
+  dryWeightKg: number | null;
+  labs: { potassium: LabSignal; phosphorus: LabSignal };
+  /** Clinician's individual daily limits (mg). */
+  prescriptions: { potassium: number | null; phosphorus: number | null };
+  /** Development only: also run rules that await approval (CLAUDE.md §7). */
+  allowUnapproved: boolean;
+};
+
+export type TargetNutrient =
+  | 'sodium'
+  | 'protein'
+  | 'animal_protein'
+  | 'energy'
+  | 'calcium'
+  | 'potassium'
+  | 'phosphorus'
+  | 'carbohydrate'
+  | 'fiber';
+
+export type NutrientTarget = {
+  nutrient: TargetNutrient;
+  /** ready: numbers apply · prescribed: the clinician's limit · monitoring: intake is tracked, no limit ·
+   *  info: guidance, never enforced · requires_clinician_review / incomplete_data: no number. */
+  status: 'ready' | 'prescribed' | 'monitoring' | 'info' | 'requires_clinician_review' | 'incomplete_data';
+  min: number | null;
+  max: number | null;
+  unit: 'mg' | 'g' | 'kcal';
+  /** e.g. "1.0–1.2 q/kq × 70 kq (quru çəki)". */
+  basis: string | null;
+  /** lab_high: the latest lab is above the patient's laboratory range → "talk to your doctor". */
+  alert: 'lab_high' | null;
+  /** Stored alternatives for the clinician (never the default). */
+  alternatives: Array<{ kind: 'alternative' | 'prescription_only'; min: number; max: number; basis: string; source: RuleSource }>;
+  ruleIds: string[];
+  sources: RuleSource[];
+  reason: string | null;
+};
+
+export type WeightBasis = { kg: number; kind: 'dry' | 'actual' | 'ideal_bmi'; label: string; source: RuleSource };
+
+export type NutrientTargets =
+  | { status: 'ready'; weight: WeightBasis | null; targets: NutrientTarget[] }
+  | { status: 'incomplete_data' | StopState; weight: null; targets: [] };
+
+const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
+const fmt = (min: number, max: number) => (min === max ? `${min}` : `${min}–${max}`);
+
+/** HD: the clinician's target (dry) weight. Others: actual weight, capped at the weight for the ideal BMI. */
+export function weightBasis(g: NutritionGuidelines, ctx: NutrientContext): WeightBasis | null {
+  const source = describeRule(g.sources, g.weightBasis.governance);
+  if (ctx.profiles.includes('hemodialysis')) {
+    return ctx.dryWeightKg ? { kg: ctx.dryWeightKg, kind: 'dry', label: 'quru (hədəf) çəki', source } : null;
+  }
+  if (!ctx.weightKg || !ctx.heightCm) return null;
+  const h = ctx.heightCm / 100;
+  const ideal = g.weightBasis.idealBmi;
+  if (ctx.weightKg / (h * h) >= ideal) {
+    return { kg: round(ideal * h * h, 1), kind: 'ideal_bmi', label: `BMI ${ideal}-ə görə çəki`, source };
+  }
+  return { kg: ctx.weightKg, kind: 'actual', label: 'faktiki çəki', source };
+}
+
+const base = (nutrient: TargetNutrient, unit: NutrientTarget['unit']): NutrientTarget => ({
+  nutrient,
+  status: 'ready',
+  min: null,
+  max: null,
+  unit,
+  basis: null,
+  alert: null,
+  alternatives: [],
+  ruleIds: [],
+  sources: [],
+  reason: null,
+});
+
+type PopulationRule = { governance: Governance; profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[] };
+
+const REASON = {
+  stage: 'Böyrək xəstəliyinin mərhələsi qeyd olunmayıb.',
+  weight: 'Boy və ya çəki qeyd olunmayıb.',
+  dryWeight: 'Quru (hədəf) çəki qeyd olunmayıb.',
+  conflict: 'Xəstəliklər üçün fərqli tövsiyələr var; həkim təyin etməlidir.',
+  uncovered: 'İstinad bu mərhələ üçün dəyər vermir; həkim təyin edir.',
+  stoneType: 'Daşın tipi məlum deyil.',
+} as const;
+
+export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientContext): NutrientTargets {
+  const stop = ctx.stops[0];
+  if (stop) return { status: stop.status, weight: null, targets: [] };
+  if (!ctx.diagnosesAnswered) return { status: 'incomplete_data', weight: null, targets: [] };
+
+  const pop: PatientPopulation = { profiles: ctx.profiles, ckdStage: ctx.ckdStage };
+  const has = (p: string) => ctx.profiles.includes(p);
+  const ckdLike = has('ckd') || has('dkd');
+  const weight = weightBasis(g, ctx);
+  const src = (gov: Governance) => describeRule(g.sources, gov);
+  const targets: NutrientTarget[] = [];
+
+  /** Applicable rules; rules awaiting approval do not exist for patients (CLAUDE.md §7). */
+  const select = <R extends PopulationRule>(rules: R[]) => {
+    const live = rules.filter((r) => ruleRuns(r.governance, ctx.allowUnapproved));
+    const results = live.map((r) => ({ r, m: matchPopulation(r, pop) }));
+    return { matched: results.filter((x) => x.m === 'match').map((x) => x.r), needsStage: results.some((x) => x.m === 'needs_stage') };
+  };
+  const meta = (rules: PopulationRule[]) => ({ ruleIds: rules.map((r) => r.governance.id), sources: rules.map((r) => src(r.governance)) });
+  const noWeight = has('hemodialysis') ? REASON.dryWeight : REASON.weight;
+
+  /** Range per kg of the weight basis (protein, energy). */
+  const perKg = <R extends PopulationRule>(nutrient: TargetNutrient, unit: NutrientTarget['unit'], rules: R[], range: (r: R) => { min: number; max: number }, unitLabel: string) => {
+    const { matched, needsStage } = select(rules);
+    const t = { ...base(nutrient, unit), ...meta(matched) };
+    if (needsStage) return targets.push({ ...t, status: 'incomplete_data', reason: REASON.stage });
+    if (matched.length === 0) {
+      if (ckdLike) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
+      return;
+    }
+    if (new Set(matched.map((r) => JSON.stringify(range(r)))).size > 1) return targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.conflict });
+    if (!weight) return targets.push({ ...t, status: 'incomplete_data', reason: noWeight });
+    const r = matched[0]!;
+    const { min, max } = range(r);
+    targets.push({ ...t, min: round(min * weight.kg), max: round(max * weight.kg), basis: `${fmt(min, max)} ${unitLabel} × ${weight.kg} kq (${weight.label})` });
+    return;
+  };
+
+  // Energy: a range; the exact value is chosen by the clinician (age, sex, activity, body composition, weight goal).
+  perKg('energy', 'kcal', g.energy, (r) => r.kcalPerKg, 'kkal/kq');
+
+  // Protein, with stored alternatives for the clinician.
+  perKg('protein', 'g', g.protein, (r) => r.perKg, 'q/kq');
+  const protein = targets.find((t) => t.nutrient === 'protein');
+  if (protein?.status === 'ready' && weight) {
+    const r = g.protein.find((x) => x.governance.id === protein.ruleIds[0]);
+    for (const [kind, alt] of [['alternative', r?.alternativeRange], ['prescription_only', r?.prescriptionOnlyRange]] as const) {
+      if (!alt || !ruleRuns(alt.governance, ctx.allowUnapproved)) continue;
+      protein.alternatives.push({
+        kind,
+        min: round(alt.perKg.min * weight.kg),
+        max: round(alt.perKg.max * weight.kg),
+        basis: `${fmt(alt.perKg.min, alt.perKg.max)} q/kq × ${weight.kg} kq`,
+        source: src(alt.governance),
+      });
+    }
+  }
+
+  // Animal protein (stones): conditional on stone type and metabolic evaluation → guidance only.
+  {
+    const { matched } = select(g.animalProtein);
+    const applicable = matched.filter((r) => r.stoneTypes === null || ctx.stoneType === null || r.stoneTypes.includes(ctx.stoneType));
+    const r = applicable[0];
+    if (r) {
+      const kidney = has('ckd') || has('dkd') || has('hemodialysis') || has('transplant');
+      targets.push({
+        ...base('animal_protein', 'g'),
+        ...meta([r]),
+        status: 'info',
+        min: weight ? round(r.perKg.min * weight.kg) : null,
+        max: weight ? round(r.perKg.max * weight.kg) : null,
+        basis: weight ? `${fmt(r.perKg.min, r.perKg.max)} q/kq × ${weight.kg} kq` : null,
+        reason: kidney
+          ? 'Böyrək xəstəliyi ilə birlikdə: zülal həddini həkiminiz təyin edir; bu tövsiyə avtomatik tətbiq olunmur.'
+          : 'Daşın tipinə və metabolik müayinəyə görə həkiminiz qərar verir; avtomatik tətbiq olunmur.',
+      });
+    }
+  }
+
+  // Sodium: fixed maximum.
+  {
+    const { matched, needsStage } = select(g.sodium);
+    const t = { ...base('sodium', 'mg'), ...meta(matched) };
+    if (needsStage) targets.push({ ...t, status: 'incomplete_data', reason: REASON.stage });
+    else if (matched.length === 0) {
+      if (ckdLike) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
+    } else if (new Set(matched.map((r) => r.maxMg)).size > 1) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.conflict });
+    else {
+      const link = matched.find((r) => r.fluidLink)?.fluidLink ?? null;
+      targets.push({ ...t, max: matched[0]!.maxMg, reason: link });
+    }
+  }
+
+  // Potassium, phosphorus: no fixed limit. Monitoring by default; the clinician's limit when given.
+  for (const n of ['potassium', 'phosphorus'] as const) {
+    const rule = g[n];
+    if (!ruleRuns(rule.governance, ctx.allowUnapproved) || matchPopulation(rule, pop) === 'no') continue;
+    const t = { ...base(n, 'mg'), ...meta([rule]) };
+    const limit = ctx.prescriptions[n];
+    const high = ctx.labs[n] === 'high';
+    if (limit !== null) targets.push({ ...t, status: 'prescribed', max: limit, basis: 'həkimin fərdi həddi', alert: high ? 'lab_high' : null });
+    else {
+      targets.push({
+        ...t,
+        status: 'monitoring',
+        alert: high ? 'lab_high' : null,
+        reason: high ? 'Son analiziniz laboratoriyanın normasından yüksəkdir; həkiminizlə danışın.' : 'Sabit hədd yoxdur; qəbul izlənir.',
+      });
+    }
+  }
+
+  // Calcium: total elemental calcium range by population (CKD stage, stone type).
+  {
+    const { matched, needsStage } = select(g.calcium);
+    const stoneRules = matched.filter((r) => r.stoneTypes !== null);
+    const known = matched.filter((r) => r.stoneTypes === null || (ctx.stoneType !== null && r.stoneTypes.includes(ctx.stoneType)));
+    const t = { ...base('calcium', 'mg'), ...meta(known) };
+    if (needsStage) targets.push({ ...t, status: 'incomplete_data', reason: REASON.stage });
+    else if (stoneRules.length > 0 && ctx.stoneType === null) targets.push({ ...t, ...meta(stoneRules), status: 'incomplete_data', reason: REASON.stoneType });
+    else if (known.length > 1 && new Set(known.map((r) => JSON.stringify(r.mg))).size > 1) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.conflict });
+    else if (known[0]) targets.push({ ...t, min: known[0].mg.min, max: known[0].mg.max });
+  }
+
+  // Fiber: information only.
+  if (ruleRuns(g.fiber.governance, ctx.allowUnapproved) && matchPopulation(g.fiber, pop) === 'match') {
+    targets.push({ ...base('fiber', 'g'), ...meta([g.fiber]), status: 'info', min: g.fiber.g.min, max: g.fiber.g.max });
+  }
+
+  // Carbohydrate (diabetes): monitoring and individual distribution, no universal target.
+  if (ruleRuns(g.carbohydrate.governance, ctx.allowUnapproved) && matchPopulation(g.carbohydrate, pop) === 'match') {
+    targets.push({
+      ...base('carbohydrate', 'g'),
+      ...meta([g.carbohydrate]),
+      status: 'info',
+      reason: 'Hamı üçün sabit hədd yoxdur; karbohidrat izlənir və yeməklərə fərdi paylanır.',
+    });
+  }
+
+  return { status: 'ready', weight, targets };
+}
+
+/** Lab signal from the latest fresh result vs the patient's laboratory reference range, or the approximate answer. */
+export function labSignal(lab: { value: number; referenceHigh: number | null } | null, approximate: string | null): LabSignal {
+  if (lab) {
+    if (lab.referenceHigh === null) return approximate === 'told_high' ? 'high' : 'unknown';
+    return lab.value > lab.referenceHigh ? 'high' : 'not_high';
+  }
+  if (approximate === 'told_high') return 'high';
+  if (approximate === 'told_normal' || approximate === 'told_low') return 'not_high';
+  return 'unknown';
+}

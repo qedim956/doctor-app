@@ -211,7 +211,10 @@ export class AuthService {
   }
 
   /** A doctor signs up: profile is `pending` until an administrator approves (CLAUDE.md §14). */
-  async registerDoctor(input: RegisterDoctorData, now: Date): Promise<Session> {
+  async registerDoctor(
+    input: Omit<RegisterDoctorData, 'workplaces'> & { workplaces: Array<{ clinicName: string; receptionHours?: string }> },
+    now: Date,
+  ): Promise<Session> {
     await this.assertEmailFree(input.email);
     const user = User.createDoctor({ email: input.email, passwordHash: await this.hasher.hash(input.password) }, now);
     await this.users.insert(user);

@@ -4,6 +4,9 @@ import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
 import type { FluidTarget, FluidsToday } from '@clinic/api-client';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
+import { WeightCard } from '../../src/components/WeightCard';
+import { BloodPressureCard, GlucoseCard } from '../../src/components/VitalsCards';
+import { WeekBars } from '../../src/components/charts';
 import {
   type ReminderState,
   remindersEnabled,
@@ -37,6 +40,7 @@ export default function FluidsScreen() {
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
   const [target, setTarget] = useState<FluidTarget | null>(null);
+  const [week, setWeek] = useState<Array<{ date: string; totalMl: number }> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<number | 'custom' | null>(null);
@@ -51,7 +55,8 @@ export default function FluidsScreen() {
   /** Loads today and the target, then re-plans the reminders. Returns both for checks. */
   const load = useCallback(async () => {
     try {
-      const [t, goal] = await Promise.all([api.fluids.today(patientId), api.nutrition.fluidTarget(patientId)]);
+      const [t, goal, w] = await Promise.all([api.fluids.today(patientId), api.nutrition.fluidTarget(patientId), api.fluids.week(patientId)]);
+      setWeek(w);
       setToday(t);
       setTarget(goal);
       setLoadError(null);
@@ -145,6 +150,12 @@ export default function FluidsScreen() {
     <Screen>
       {loadError && <ErrorBanner message={loadError} />}
       {today && target && <FluidTargetCard target={target} totalMl={today.totalMl} />}
+      {week && (
+        <Card className="gap-3">
+          <AppText variant="heading">Son 7 gün</AppText>
+          <WeekBars days={week.map((d) => ({ date: d.date, value: d.totalMl }))} target={target?.intakeTarget?.ml ?? null} unit="ml" />
+        </Card>
+      )}
       {reminders !== null && reminders !== 'not_applicable' && (
         <Card className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
@@ -238,6 +249,10 @@ export default function FluidsScreen() {
           </Card>
         </>
       )}
+
+      <WeightCard patientId={patientId} editable />
+      <BloodPressureCard patientId={patientId} editable />
+      <GlucoseCard patientId={patientId} editable />
     </Screen>
   );
 }

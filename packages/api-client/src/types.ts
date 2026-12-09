@@ -1,9 +1,31 @@
 import type {
   Answers,
+  AssessmentDue,
+  AssessmentKind,
+  DiaryAssessment,
+  PewSignals,
+  SgaRating,
+  DiaryProgress,
+  FoodLogSource,
+  DayTotals,
+  MealPlanOutcome,
+  MealType,
+  PlanFinding,
+  PlanValues,
+  NutrientTarget,
+  WeightBasis,
+  FoodCategory,
+  FoodNutrient,
+  FoodVerificationStatus,
+  RecipeNutrition,
   FluidResolution,
   FluidTargetKind,
   IdwgEntry,
   RuleSource,
+  GlucoseUnit,
+  GlucoseContext,
+  PhosphorusSource,
+  WarningLevel,
   CareTeamStatus,
   DoctorApprovalStatus,
   LinkRequestStatus,
@@ -193,17 +215,158 @@ export type DialysisRecordBase = { id: string; patientId: string; enteredBy: str
 export type DialysisSummary = {
   currentDryWeightKg: number | null;
   dryWeights: Array<DialysisRecordBase & { weightKg: number; effectiveFrom: string }>;
-  sessions: Array<DialysisRecordBase & { sessionDate: string; preWeightKg: number; postWeightKg: number | null }>;
+  sessions: Array<DialysisRecordBase & { sessionDate: string; preWeightKg: number; postWeightKg: number | null; durationMinutes: number | null }>;
   latestUrineOutput: (DialysisRecordBase & { volumeMl: number; periodHours: number; measuredOn: string }) | null;
   urineOutputs: Array<DialysisRecordBase & { volumeMl: number; periodHours: number; measuredOn: string }>;
   idwg: IdwgEntry[];
 };
 
-/** GET /patients/:id/nutrition/idwg */
+/** GET /patients/:id/nutrition/idwg — soft alerts for the dialysis team's assessment. */
 export type IdwgMonitor = {
   alertPercent: number;
   source: RuleSource;
+  ufRate: { alertAboveMlPerHourPerKg: number; source: RuleSource };
+  /** alert null: "sustained" is not defined in the reference yet (not evaluated). */
+  aboveTargetWeight: { alertAboveKg: number; alert: boolean | null; source: RuleSource };
   ruleset: { key: string; version: number; status: "draft" | "approved" };
   currentDryWeightKg: number | null;
-  entries: Array<IdwgEntry & { alert: boolean }>;
+  entries: Array<IdwgEntry & { alert: boolean; ufRateMlPerHourPerKg: number | null; ufRateAlert: boolean }>;
 };
+
+type Names = { az: string; ru: string; en: string };
+
+/** GET /foods, /foods/:id. Only reported nutrients are present (absent = unknown). */
+export type Food = {
+  id: string;
+  key: string;
+  source: string;
+  sourceVersion: string;
+  sourceFoodId: number;
+  sourceDescription: string;
+  category: FoodCategory;
+  state: "raw" | "cooked" | "dry" | "prepared";
+  verificationStatus: FoodVerificationStatus;
+  names: Names;
+  per100g: Partial<Record<FoodNutrient, number>>;
+};
+
+/** GET /recipes, /recipes/:id. Nutrition is recomputed from the food database. */
+export type RecipeView = {
+  id: string;
+  key: string;
+  version: number;
+  status: "draft" | "approved";
+  category: string;
+  servings: number;
+  waterMl: number | null;
+  preparation: string;
+  note: string | null;
+  names: Names;
+  ingredients: Array<{
+    position: number;
+    foodId: string;
+    grams: number;
+    foodKey: string | null;
+    names: Names | null;
+    verificationStatus: FoodVerificationStatus | null;
+  }>;
+  nutrition: RecipeNutrition;
+  disclosure: { saltIncluded: boolean; cookingLossApplied: boolean };
+};
+
+/** GET /patients/:id/nutrition/targets */
+export type NutrientTargets = {
+  status: string;
+  weight: WeightBasis | null;
+  targets: NutrientTarget[];
+  ruleset: { key: string; version: number; status: "draft" | "approved"; approvedBy: string | null };
+  engineVersion: number;
+  calculatedAt: string;
+};
+
+/** Meal plans (CLAUDE.md §10–13). */
+export type MealPlanStatus = "generating" | "generation_failed" | "awaiting_review" | "approved" | "rejected";
+export type MealPlanSummary = {
+  id: string;
+  status: MealPlanStatus;
+  outcome: MealPlanOutcome | null;
+  errorCode: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+  review: { decision: "approved" | "rejected"; note: string | null; reviewedAt: string } | null;
+  /** Built from an earlier clinical reference: hidden from the patient, cannot be approved. */
+  referenceOutdated: boolean;
+};
+export type MealPlanItem = {
+  ref: string;
+  names: { az: string; ru: string; en: string };
+  amount: number;
+  unit: "serving" | "g";
+  values: PlanValues;
+};
+export type MealPlanDay = { day: number; meals: Array<{ mealType: MealType; note: string; items: MealPlanItem[] }> };
+export type MealPlanDetail = MealPlanSummary & { days: MealPlanDay[] | null; totals: DayTotals[] | null; targets: NutrientTarget[] };
+export type MealPlanDoctorDetail = MealPlanDetail & {
+  findings: PlanFinding[] | null;
+  versions: { model: string | null; prompt: string; schema: number; validationRuleset: number; targetsRuleset: number; targetsEngine: number };
+  attempts: number;
+};
+
+/** Food diary (CLAUDE.md §12). */
+export type FoodLogEntry = {
+  id: string;
+  eatenAt: string;
+  mealType: MealType;
+  ref: string;
+  names: { az: string; ru: string; en: string };
+  amount: number;
+  unit: "serving" | "g";
+  values: PlanValues;
+  source: FoodLogSource;
+  planId: string | null;
+};
+export type FoodLogDay = { date: string; entries: FoodLogEntry[]; totals: PlanValues; targetsStatus: string; progress: DiaryProgress[] };
+export type FoodLogRecent = Pick<FoodLogEntry, "ref" | "names" | "amount" | "unit" | "mealType">;
+export type FoodCatalogHit = {
+  ref: string;
+  kind: "recipe" | "food";
+  names: { az: string; ru: string; en: string };
+  category: string;
+  per: "serving" | "100g";
+  values: PlanValues;
+  /** Foods only; null when unknown or while the mapping awaits approval. */
+  phosphorusSource: { source: PhosphorusSource; warning: WarningLevel; rule: RuleSource } | null;
+};
+
+/** POST/GET /patients/:id/monitoring/assessments — clinician records (insert only). */
+export type AssessmentView = {
+  id: string;
+  patientId: string;
+  kind: AssessmentKind;
+  assessedOn: string;
+  sgaRating: SgaRating | null;
+  stable: boolean | null;
+  note: string | null;
+  recordedBy: string;
+  createdAt: string;
+};
+
+/** GET /patients/:id/monitoring */
+export type MonitoringOverview = {
+  today: string;
+  diary: DiaryAssessment;
+  reminders: AssessmentDue[];
+  pew: PewSignals;
+  /** Doctor only. */
+  lastSga?: { rating: SgaRating | null; assessedOn: string; note: string | null } | null;
+  ruleset: { key: string; version: number; status: "draft" | "approved" };
+};
+
+/** GET /patients/:id/weights: one weight per day (newest record of the day), oldest first. */
+export type WeightRecordView = { id: string; measuredOn: string; weightKg: number; enteredBy: string; createdAt: string };
+export type WeightHistory = { latest: WeightRecordView | null; records: WeightRecordView[] };
+
+/** GET /patients/:id/blood-pressure, newest first. mmHg. */
+export type BloodPressureView = { id: string; measuredAt: string; systolic: number; diastolic: number; pulse: number | null; enteredBy: string; createdAt: string };
+/** GET /patients/:id/glucose, newest first; value in the unit it was entered in. */
+export type GlucoseView = { id: string; measuredAt: string; value: number; unit: GlucoseUnit; context: GlucoseContext; enteredBy: string; createdAt: string };

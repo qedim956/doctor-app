@@ -24,7 +24,7 @@ describe('DialysisService', () => {
     const s = await service.summary(patientId, NOW);
     expect(s.currentDryWeightKg).toBe(70);
     expect(s.idwg).toEqual([
-      { sessionDate: '2026-11-30', previousSessionDate: '2026-11-28', gapDays: 2, idwgKg: 2.7, dryWeightKg: 70, percentOfDryWeight: 3.9 },
+      { sessionDate: '2026-11-30', previousSessionDate: '2026-11-28', gapDays: 2, idwgKg: 2.7, dryWeightKg: 70, percentOfDryWeight: 3.9, durationMinutes: null, postWeightKg: 70.1 },
     ]);
     expect(s.latestUrineOutput).toMatchObject({ volumeMl: 300, periodHours: 24 });
   });

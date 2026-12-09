@@ -1,3 +1,4 @@
+import { LAB_FRESHNESS_MONTHS } from '@clinic/domain';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { InMemoryPatientRepository } from '../../patients/infrastructure/in-memory-patient.repository.js';
 import { LabResult } from '../domain/lab-result.js';
@@ -45,7 +46,7 @@ describe('LabsService.summary: eGFR gate K4 (CLAUDE.md §25)', () => {
 
 describe('LabsService: freshness per lab type (CLAUDE.md §6, gate K3)', () => {
   it('is unknown when the type has no window', async () => {
-    const { service, patientId } = await setup({ creatinine: null, potassium: 3, phosphorus: 3, albumin: 3 });
+    const { service, patientId } = await setup({ ...LAB_FRESHNESS_MONTHS, creatinine: null });
     const later = new Date('2030-01-01T10:00:00Z');
     expect((await service.list(patientId, later))[0]).toMatchObject({ freshness: 'unknown' });
     const s = await service.summary(patientId, { role: 'doctor' }, later);
@@ -54,7 +55,7 @@ describe('LabsService: freshness per lab type (CLAUDE.md §6, gate K3)', () => {
   });
 
   it('with a window, list, summary and eGFR input become stale as time passes', async () => {
-    const windows = { creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
+    const windows = { ...LAB_FRESHNESS_MONTHS, creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
     const { service, patientId } = await setup(windows); // creatinine taken 2026-11-20
     expect((await service.list(patientId, NOW))[0]).toMatchObject({ freshness: 'fresh' });
     const later = new Date('2027-03-01T10:00:00Z');
