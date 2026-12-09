@@ -169,6 +169,13 @@
       "when": 1796586211735,
       "tag": "0023_weight_records",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796834705863,
+      "tag": "0024_vitals",
+      "breakpoints": true
     }
   ]
 }

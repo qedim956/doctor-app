@@ -5,6 +5,7 @@ import { createFluidIntakeSchema } from '@clinic/domain';
 import type { FluidTarget, FluidsToday } from '@clinic/api-client';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { WeightCard } from '../../src/components/WeightCard';
+import { BloodPressureCard, GlucoseCard } from '../../src/components/VitalsCards';
 import { WeekBars } from '../../src/components/charts';
 import {
   type ReminderState,
@@ -250,6 +251,8 @@ export default function FluidsScreen() {
       )}
 
       <WeightCard patientId={patientId} editable />
+      <BloodPressureCard patientId={patientId} editable />
+      <GlucoseCard patientId={patientId} editable />
     </Screen>
   );
 }

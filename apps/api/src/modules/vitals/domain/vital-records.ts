@@ -1,0 +1,25 @@
+import { randomUUID } from 'node:crypto';
+import type { GlucoseContext, GlucoseUnit } from '@clinic/domain';
+
+// Blood pressure and glucose self-monitoring (CLAUDE.md §6, §15 `glucose_records`).
+// Insert only (medical facts); the value is stored as entered, with its unit.
+
+type Base = { id: string; patientId: string; enteredBy: string; createdAt: Date; measuredAt: Date };
+
+export type BloodPressureRow = Base & { systolic: number; diastolic: number; pulse: number | null };
+export type GlucoseRow = Base & { value: number; unit: GlucoseUnit; context: GlucoseContext };
+
+export function newVitalRecord<T extends object>(data: T, meta: { patientId: string; enteredBy: string; measuredAt: Date }, now: Date): T & Base {
+  return { ...data, ...meta, id: randomUUID(), createdAt: now };
+}
+
+export const VITALS_REPOSITORY = Symbol('VITALS_REPOSITORY');
+
+export interface VitalsRepository {
+  insertBloodPressure(row: BloodPressureRow): Promise<void>;
+  insertGlucose(row: GlucoseRow): Promise<void>;
+  /** Newest measurement first. */
+  bloodPressure(patientId: string, limit: number): Promise<BloodPressureRow[]>;
+  /** Newest measurement first. */
+  glucose(patientId: string, limit: number): Promise<GlucoseRow[]>;
+}

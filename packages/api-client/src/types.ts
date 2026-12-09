@@ -22,6 +22,8 @@ import type {
   FluidTargetKind,
   IdwgEntry,
   RuleSource,
+  GlucoseUnit,
+  GlucoseContext,
   PhosphorusSource,
   WarningLevel,
   CareTeamStatus,
@@ -363,3 +365,8 @@ export type MonitoringOverview = {
 /** GET /patients/:id/weights: one weight per day (newest record of the day), oldest first. */
 export type WeightRecordView = { id: string; measuredOn: string; weightKg: number; enteredBy: string; createdAt: string };
 export type WeightHistory = { latest: WeightRecordView | null; records: WeightRecordView[] };
+
+/** GET /patients/:id/blood-pressure, newest first. mmHg. */
+export type BloodPressureView = { id: string; measuredAt: string; systolic: number; diastolic: number; pulse: number | null; enteredBy: string; createdAt: string };
+/** GET /patients/:id/glucose, newest first; value in the unit it was entered in. */
+export type GlucoseView = { id: string; measuredAt: string; value: number; unit: GlucoseUnit; context: GlucoseContext; enteredBy: string; createdAt: string };

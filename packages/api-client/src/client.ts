@@ -4,6 +4,8 @@ import type {
   CreateDialysisSessionInput,
   CreateDryWeightInput,
   CreateWeightInput,
+  CreateBloodPressureInput,
+  CreateGlucoseInput,
   CreateLinkRequestInput,
   CreateUrineOutputInput,
   FluidPrescriptionInput,
@@ -34,6 +36,8 @@ import type {
   DoctorProfile,
   DialysisSummary,
   WeightHistory,
+  BloodPressureView,
+  GlucoseView,
   DoctorSummary,
   Food,
   FluidTarget,
@@ -309,6 +313,12 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<unknown>(`/patients/${patientId}/dialysis/sessions`, post(input)),
       addUrineOutput: (patientId: string, input: CreateUrineOutputInput) =>
         request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
+    },
+    vitals: {
+      bloodPressure: (patientId: string, init?: RequestInit) => request<BloodPressureView[]>(`/patients/${patientId}/blood-pressure`, init),
+      addBloodPressure: (patientId: string, input: CreateBloodPressureInput) => request<unknown>(`/patients/${patientId}/blood-pressure`, post(input)),
+      glucose: (patientId: string, init?: RequestInit) => request<GlucoseView[]>(`/patients/${patientId}/glucose`, init),
+      addGlucose: (patientId: string, input: CreateGlucoseInput) => request<unknown>(`/patients/${patientId}/glucose`, post(input)),
     },
     weights: {
       history: (patientId: string, init?: RequestInit) => request<WeightHistory>(`/patients/${patientId}/weights`, init),

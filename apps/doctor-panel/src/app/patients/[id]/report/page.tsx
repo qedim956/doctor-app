@@ -46,6 +46,8 @@ const flag = (l: LabResult) =>
   l.referenceHigh !== null && l.value > l.referenceHigh ? "yüksək" : l.referenceLow !== null && l.value < l.referenceLow ? "aşağı" : "";
 const fmt = (v: number | null, unit: string) => (v === null ? "məlum deyil" : `${Math.round(v)} ${unit}`);
 
+const GLUCOSE_CONTEXT_LABEL: Record<string, string> = { fasting: "ac qarına", before_meal: "yeməkdən əvvəl", after_meal: "yeməkdən sonra", bedtime: "yatmazdan əvvəl", random: "təsadüfi" };
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="grid gap-2 break-inside-avoid">
@@ -67,7 +69,7 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
   await getCurrentDoctor();
   const { id } = await params;
   const api = renderApi();
-  const [patient, targets, labs, idwg, monitoring, assessments, weights] = await Promise.all([
+  const [patient, targets, labs, idwg, monitoring, assessments, weights, bp, glucose] = await Promise.all([
     api.patients.get(id),
     api.nutrition.targets(id),
     api.labs.list(id),
@@ -75,6 +77,8 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
     api.monitoring.overview(id),
     api.monitoring.assessments(id),
     api.weights.history(id),
+    api.vitals.bloodPressure(id),
+    api.vitals.glucose(id),
   ]);
   const m: MonitoringOverview = monitoring;
   const generated = new Date().toLocaleString("az-AZ", { timeZone: "Asia/Baku" });
@@ -203,6 +207,30 @@ async function Report({ params }: { params: Promise<{ id: string }> }) {
               .map((w) => `${w.measuredOn}: ${w.weightKg} kq`)
               .join(" · ")}
           </p>
+        </Section>
+      )}
+
+      {(bp.length > 0 || glucose.length > 0) && (
+        <Section title="Təzyiq və qan şəkəri (son ölçmələr)">
+          {bp.length > 0 && (
+            <p>
+              Təzyiq:{" "}
+              {bp
+                .slice(0, 8)
+                .map((r) => `${r.measuredAt.slice(0, 10)} ${r.systolic}/${r.diastolic}${r.pulse !== null ? ` (nəbz ${r.pulse})` : ""}`)
+                .join(" · ")}
+            </p>
+          )}
+          {glucose.length > 0 && (
+            <p>
+              Şəkər:{" "}
+              {glucose
+                .slice(0, 8)
+                .map((r) => `${r.measuredAt.slice(0, 10)} ${r.value} ${r.unit} (${GLUCOSE_CONTEXT_LABEL[r.context]})`)
+                .join(" · ")}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">Pasiyentin özünün ölçmələri; hədd və qiymətləndirmə yoxdur.</p>
         </Section>
       )}
 
