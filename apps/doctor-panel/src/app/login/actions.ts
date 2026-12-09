@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { API_PREFIX } from '@clinic/domain';
 import { loginSchema } from '@clinic/domain';
 import { type ActionError, toActionError } from '@/lib/action-result';
 import { actionApi, anonymousApi, writeSessionCookies } from '@/lib/server-api';
@@ -25,7 +26,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   if (session.user.role !== 'doctor') {
     // Valid patient credentials, wrong app: revoke the session we just created.
-    await fetch(`${process.env.API_URL}/auth/logout`, {
+    await fetch(`${process.env.API_URL}${API_PREFIX}/auth/logout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: session.refreshToken }),

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { API_PREFIX } from '@clinic/domain';
 import type { Session } from '@clinic/api-client';
 import {
   ACCESS_COOKIE,
@@ -31,7 +32,7 @@ const ROTATION_MEMORY_MS = 30_000;
 function rotate(refreshToken: string): Promise<Session | null> {
   let pending = recentRotations.get(refreshToken);
   if (!pending) {
-    pending = fetch(`${process.env.API_URL}/auth/refresh`, {
+    pending = fetch(`${process.env.API_URL}${API_PREFIX}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),

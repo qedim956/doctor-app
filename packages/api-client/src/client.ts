@@ -25,6 +25,7 @@ import type {
   SaveAnswersInput,
   CreateAssessmentInput,
 } from "@clinic/domain";
+import { API_PREFIX } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
   AssessmentView,
@@ -120,7 +121,7 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     rest.signal?.addEventListener('abort', () => controller.abort());
     try {
-      return await fetch(`${baseUrl}${path}`, {
+      return await fetch(`${baseUrl}${API_PREFIX}${path}`, {
         ...rest,
         signal: controller.signal,
         headers: {
