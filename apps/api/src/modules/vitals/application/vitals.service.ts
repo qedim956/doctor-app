@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type CreateBloodPressureInput, type CreateGlucoseInput, type PageQuery, toPage } from '@clinic/domain';
+import { type CreateBloodPressureInput, type CreateGlucoseInput, type PageQuery, toPage, msg } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { newVitalRecord, VITALS_REPOSITORY, type VitalsRepository } from '../domain/vital-records.js';
@@ -45,7 +45,7 @@ export class VitalsService {
 
   private measuredAt(iso: string, now: Date) {
     const at = new Date(iso);
-    if (at.getTime() > now.getTime() + FUTURE_SKEW_MS) throw new DomainError('Ölçmə vaxtı gələcəkdə ola bilməz');
+    if (at.getTime() > now.getTime() + FUTURE_SKEW_MS) throw new DomainError(msg('measured_at_future'));
     return at;
   }
 }

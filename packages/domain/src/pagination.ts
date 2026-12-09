@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { msg } from './text.js';
 
 // Keyset pagination for growing lists (CLAUDE.md §16): newest first, `limit` items per page,
 // `nextCursor` opaque to clients. A cursor names the last item seen (sort key + id), so new
@@ -37,7 +38,7 @@ export const pageQuerySchema = z.object({
   cursor: z
     .string()
     .optional()
-    .refine((c) => c === undefined || decodeCursor(c) !== null, { message: 'Səhifə kursoru yanlışdır' }),
+    .refine((c) => c === undefined || decodeCursor(c) !== null, { message: msg('cursor_invalid') }),
 });
 export type PageQuery = z.output<typeof pageQuerySchema>;
 

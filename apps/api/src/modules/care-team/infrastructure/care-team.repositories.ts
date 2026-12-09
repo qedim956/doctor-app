@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import type { DoctorApprovalStatus } from '@clinic/domain';
 import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import { ConflictError } from '../../../common/errors.js';
@@ -12,7 +13,7 @@ import type {
 } from '../domain/care-team.js';
 import { doctorLinkRequestsTable, doctorProfilesTable, doctorWorkplacesTable } from './care-team.table.js';
 
-const PENDING_EXISTS = 'Bu həkimə müraciətiniz artıq göndərilib';
+const PENDING_EXISTS = msg('request_pending_exists');
 
 @Injectable()
 export class DrizzleDoctorProfileRepository implements DoctorProfileRepository {

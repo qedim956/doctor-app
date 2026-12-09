@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
 import { type DoctorPatientLinkSource, newDoctorPatientLink } from '../domain/doctor-patient-link.js';
 import { Patient, type Sex } from '../domain/patient.js';
@@ -23,13 +24,13 @@ export class PatientsService {
 
   async get(id: string) {
     const patient = await this.repo.findById(id);
-    if (!patient) throw new NotFoundError('Xəstə tapılmadı');
+    if (!patient) throw new NotFoundError(msg('patient_not_found'));
     return patient;
   }
 
   async delete(id: string) {
     const deleted = await this.repo.delete(id);
-    if (!deleted) throw new NotFoundError('Xəstə tapılmadı');
+    if (!deleted) throw new NotFoundError(msg('patient_not_found'));
   }
 
   /** The doctor's own patients only. */
@@ -45,7 +46,7 @@ export class PatientsService {
 
   /** Withdraw a doctor's access; the link row stays as history. */
   async unlinkDoctor(doctorUserId: string, patientId: string, now: Date) {
-    if (!(await this.repo.revokeLink(doctorUserId, patientId, now))) throw new NotFoundError('Bu həkim sizə bağlı deyil');
+    if (!(await this.repo.revokeLink(doctorUserId, patientId, now))) throw new NotFoundError(msg('doctor_not_linked'));
   }
 
   linkedDoctorIds(patientId: string) {

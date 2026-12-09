@@ -10,6 +10,7 @@ export interface UserRepository {
   /** Throws ConflictError if the email or patient already has an account. */
   insert(user: User): Promise<void>;
   updatePassword(user: User): Promise<void>;
+  updateLanguage(user: User): Promise<void>;
   findById(id: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   findByPatientId(patientId: string): Promise<User | null>;

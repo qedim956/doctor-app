@@ -1,4 +1,5 @@
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@clinic/domain';
 import {
@@ -43,7 +44,7 @@ export class AuthGuard implements CanActivate {
     const header = req.headers.authorization;
     const token = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : null;
     const claims = token ? await this.auth.verifyAccessToken(token, new Date()) : null;
-    if (!claims) throw new UnauthorizedError('Daxil olmamısınız və ya sessiya bitib');
+    if (!claims) throw new UnauthorizedError(msg('session_missing'));
     req.user = claims;
 
     if (
@@ -56,7 +57,7 @@ export class AuthGuard implements CanActivate {
     const roles = this.reflector.getAllAndOverride<UserRole[] | undefined>(ROLES, targets);
     if (roles && !roles.includes(claims.role)) {
       await this.denied(claims, req, null);
-      throw new ForbiddenError('Bu əməliyyat üçün icazəniz yoxdur');
+      throw new ForbiddenError(msg('forbidden'));
     }
 
     const param = this.reflector.getAllAndOverride<string | undefined>(OWN_PATIENT_PARAM, targets);
@@ -68,7 +69,7 @@ export class AuthGuard implements CanActivate {
           : false;
       if (!target || !canAccessPatient(claims, target, linked)) {
         await this.denied(claims, req, uuidOrNull(target));
-        throw new ForbiddenError('Bu xəstənin məlumatına icazəniz yoxdur');
+        throw new ForbiddenError(msg('patient_forbidden'));
       }
     }
     return true;

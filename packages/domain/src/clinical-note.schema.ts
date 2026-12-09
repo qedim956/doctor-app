@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { msg } from './text.js';
 
 /** Technical limit for one note, not a clinical rule. */
 export const CLINICAL_NOTE_MAX_LENGTH = 4000;
@@ -8,7 +9,7 @@ export const createClinicalNoteSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(1, 'Qeyd boş ola bilməz')
-    .max(CLINICAL_NOTE_MAX_LENGTH, `Qeyd ən çox ${CLINICAL_NOTE_MAX_LENGTH} simvol ola bilər`),
+    .min(1, msg('note_empty'))
+    .max(CLINICAL_NOTE_MAX_LENGTH, msg('note_max', { max: CLINICAL_NOTE_MAX_LENGTH })),
 });
 export type CreateClinicalNoteInput = z.infer<typeof createClinicalNoteSchema>;

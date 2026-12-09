@@ -9,6 +9,7 @@ import {
   type LabVerificationStatus,
   localDateOf,
   toCanonical,
+  msg,
 } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 
@@ -55,19 +56,19 @@ export class LabResult {
     now: Date,
   ) {
     if (Number.isNaN(input.takenAt.getTime())) {
-      throw new DomainError('Analiz tarixi düzgün deyil');
+      throw new DomainError(msg('lab_date_invalid'));
     }
     // Compare calendar dates; "today" is the Baku date, not the UTC date.
     // An old lab is accepted; its freshness is derived when read (CLAUDE.md §6), only the future is rejected.
     if (input.takenAt.toISOString().slice(0, 10) > localDateOf(now, DEFAULT_TIME_ZONE)) {
-      throw new DomainError('Analiz tarixi gələcəkdə ola bilməz');
+      throw new DomainError(msg('lab_date_future'));
     }
     if (
       input.referenceLow !== undefined &&
       input.referenceHigh !== undefined &&
       input.referenceLow > input.referenceHigh
     ) {
-      throw new DomainError('Normanın yuxarı həddi aşağı həddən kiçik ola bilməz');
+      throw new DomainError(msg('reference_order'));
     }
 
     let canonicalValue: number;

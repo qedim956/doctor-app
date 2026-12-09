@@ -1,3 +1,4 @@
+import type { Locale } from "@clinic/domain";
 import type {
   Answers,
   AssessmentDue,
@@ -87,6 +88,7 @@ export type AuthUser = {
   mustChangePassword: boolean;
   createdAt: string;
   passwordChangedAt: string;
+  language: Locale;
 };
 
 export type AuthTokens = { accessToken: string; refreshToken: string };

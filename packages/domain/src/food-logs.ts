@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { catalogRefSchema, checkPortion, MEAL_TYPES, type PlanNutrient, type PlanValues } from './meal-plans.js';
 import type { NutrientTarget } from './rules/nutrients.js';
+import { msg } from './text.js';
 
 // Food diary (CLAUDE.md §12): what the patient ate, from verified foods and approved recipes.
 // Values are taken from the database when the entry is written; unknown stays unknown.
@@ -11,7 +12,7 @@ export type FoodLogSource = (typeof FOOD_LOG_SOURCES)[number];
 export const createFoodLogSchema = z
   .object({
     ref: catalogRefSchema,
-    amount: z.number({ error: 'Miqdarı yazın' }).positive('Miqdar müsbət olmalıdır'),
+    amount: z.number({ error: msg('amount_required') }).positive(msg('amount_positive')),
     unit: z.enum(['serving', 'g']),
     mealType: z.enum(MEAL_TYPES),
     /** When eaten; default now. */

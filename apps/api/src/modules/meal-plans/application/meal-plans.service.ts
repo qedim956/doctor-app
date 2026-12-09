@@ -12,6 +12,7 @@ import {
   PLAN_VALUE_KEYS,
   type PlanValues,
   validateMealPlan,
+  msg,
 } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
@@ -73,18 +74,18 @@ export class MealPlansService {
     await this.patients.get(patientId);
     const recent = await this.repo.listByPatient(patientId, 5);
     if (recent.some((p) => p.generation === 'generating' && !this.isStale(p, now))) {
-      throw new MealPlanError('Menyu artıq hazırlanır.', 'plan_generating');
+      throw new MealPlanError(msg('plan_generating'), 'plan_generating');
     }
     if ((await this.repo.countSince(patientId, new Date(now.getTime() - DAY_MS))) >= MEAL_PLAN_LIMITS.perDay) {
-      throw new MealPlanError(`Gündə ən çox ${MEAL_PLAN_LIMITS.perDay} menyu hazırlamaq olar.`, 'plan_limit');
+      throw new MealPlanError(msg('plan_limit', { n: MEAL_PLAN_LIMITS.perDay }), 'plan_limit');
     }
     const targets = await this.targetsService.targets(patientId, now);
     const block = planGenerationBlock(targets);
     if (block) {
       throw new MealPlanError(
         block === 'targets_require_doctor'
-          ? 'Bəzi qida hədəflərini əvvəlcə həkim təyin etməlidir.'
-          : 'Menyu üçün qida hədəfləri hazır deyil (anket və ölçülər).',
+          ? msg('targets_need_doctor')
+          : msg('targets_not_ready'),
         block,
       );
     }
@@ -297,7 +298,7 @@ export class MealPlansService {
 
   private async load(patientId: string, planId: string) {
     const p = await this.repo.findById(planId);
-    if (!p || p.patientId !== patientId) throw new NotFoundError('Menyu tapılmadı');
+    if (!p || p.patientId !== patientId) throw new NotFoundError(msg('plan_not_found'));
     return { p, review: (await this.repo.latestReviews([p.id])).get(p.id) };
   }
 
@@ -309,7 +310,7 @@ export class MealPlansService {
   /** The patient sees only plans the doctor approved. */
   async getForPatient(patientId: string, planId: string, now: Date) {
     const { p, review } = await this.load(patientId, planId);
-    if (review?.decision !== 'approved' || this.outdated(p)) throw new NotFoundError('Menyu tapılmadı');
+    if (review?.decision !== 'approved' || this.outdated(p)) throw new NotFoundError(msg('plan_not_found'));
     return this.patientDetail(p, review, now);
   }
 
@@ -324,13 +325,13 @@ export class MealPlansService {
   /** Doctor's decision (CLAUDE.md §13): recorded who/when; a failed plan cannot be approved. */
   async review(patientId: string, planId: string, input: { decision: 'approved' | 'rejected'; note?: string }, doctorUserId: string, now: Date) {
     const p = await this.repo.findById(planId);
-    if (!p || p.patientId !== patientId) throw new NotFoundError('Menyu tapılmadı');
-    if (p.generation !== 'done') throw new MealPlanError('Menyu hələ hazır deyil.', 'plan_not_ready');
+    if (!p || p.patientId !== patientId) throw new NotFoundError(msg('plan_not_found'));
+    if (p.generation !== 'done') throw new MealPlanError(msg('plan_not_ready'), 'plan_not_ready');
     if (input.decision === 'approved' && this.outdated(p)) {
-      throw new MealPlanError('Menyu köhnə klinik istinada əsasən hazırlanıb; yenisini yaradın.', 'plan_reference_outdated');
+      throw new MealPlanError(msg('plan_reference_outdated'), 'plan_reference_outdated');
     }
     if (input.decision === 'approved' && p.outcome !== 'passed' && p.outcome !== 'requires_review') {
-      throw new MealPlanError('Yoxlamadan keçməyən menyu təsdiqlənə bilməz.', 'plan_not_approvable');
+      throw new MealPlanError(msg('plan_not_approvable'), 'plan_not_approvable');
     }
     await this.repo.insertReview({ id: randomUUID(), planId, decision: input.decision, note: input.note?.trim() || null, reviewedBy: doctorUserId, createdAt: now });
     return this.getForDoctor(patientId, planId, now);

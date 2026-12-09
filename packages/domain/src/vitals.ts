@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { msg } from './text.js';
 
 // Blood pressure and blood glucose self-monitoring (CLAUDE.md §6, §12). Insert only: a
 // correction is a new record. No clinical threshold here: any alert needs an approved rule.
@@ -18,33 +19,31 @@ export const GLUCOSE_BOUNDS: Record<GlucoseUnit, { min: number; max: number }> =
 export const GLUCOSE_CONTEXTS = ['fasting', 'before_meal', 'after_meal', 'bedtime', 'random'] as const;
 export type GlucoseContext = (typeof GLUCOSE_CONTEXTS)[number];
 
-const int = (label: string, b: { min: number; max: number }) =>
-  z
-    .number()
-    .int(`${label} tam ədəd olmalıdır`)
-    .min(b.min, `${label} ən azı ${b.min} olmalıdır`)
-    .max(b.max, `${label} ən çox ${b.max} ola bilər`);
+const int = (code: 'bp_systolic_range' | 'bp_diastolic_range' | 'pulse_range', b: { min: number; max: number }) => {
+  const m = msg(code, { min: b.min, max: b.max });
+  return z.number().int(m).min(b.min, m).max(b.max, m);
+};
 
 export const createBloodPressureSchema = z
   .object({
-    systolic: int('Yuxarı təzyiq', BP_SYSTOLIC),
-    diastolic: int('Aşağı təzyiq', BP_DIASTOLIC),
-    pulse: int('Nəbz', PULSE).optional(),
+    systolic: int('bp_systolic_range', BP_SYSTOLIC),
+    diastolic: int('bp_diastolic_range', BP_DIASTOLIC),
+    pulse: int('pulse_range', PULSE).optional(),
     measuredAt: z.iso.datetime({ offset: true }),
   })
-  .refine((v) => v.diastolic < v.systolic, { message: 'Aşağı təzyiq yuxarı təzyiqdən kiçik olmalıdır', path: ['diastolic'] });
+  .refine((v) => v.diastolic < v.systolic, { message: msg('bp_order'), path: ['diastolic'] });
 export type CreateBloodPressureInput = z.infer<typeof createBloodPressureSchema>;
 
 export const createGlucoseSchema = z
   .object({
-    value: z.number().positive('Dəyər müsbət olmalıdır'),
+    value: z.number().positive(msg('value_positive')),
     unit: z.enum(GLUCOSE_UNITS),
     context: z.enum(GLUCOSE_CONTEXTS),
     measuredAt: z.iso.datetime({ offset: true }),
   })
   .superRefine((v, ctx) => {
     const b = GLUCOSE_BOUNDS[v.unit];
-    if (v.value < b.min || v.value > b.max) ctx.addIssue({ code: 'custom', path: ['value'], message: `Dəyər ${b.min}–${b.max} ${v.unit} aralığında olmalıdır` });
+    if (v.value < b.min || v.value > b.max) ctx.addIssue({ code: 'custom', path: ['value'], message: msg('glucose_range', { min: b.min, max: b.max, unit: v.unit }) });
   });
 export type CreateGlucoseInput = z.infer<typeof createGlucoseSchema>;
 

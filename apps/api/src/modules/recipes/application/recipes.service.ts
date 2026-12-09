@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { computeRecipeNutrition, recipeFileSchema } from '@clinic/domain';
+import { computeRecipeNutrition, recipeFileSchema, msg } from '@clinic/domain';
 import { DomainError, NotFoundError } from '../../../common/errors.js';
 import { FoodsService } from '../../foods/application/foods.service.js';
 import { RECIPE_REPOSITORY, type RecipeRepository, type StoredRecipe } from '../domain/recipe.js';
@@ -57,7 +57,7 @@ export class RecipesService {
 
   async get(id: string) {
     const recipe = await this.repo.findById(id);
-    if (!recipe) throw new NotFoundError('Resept tapılmadı');
+    if (!recipe) throw new NotFoundError(msg('recipe_not_found'));
     const [view] = await this.withNutrition([recipe]);
     return view;
   }

@@ -1,4 +1,5 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import type { UserRole } from '@clinic/domain';
 import { UnauthorizedError } from '../errors.js';
 
@@ -36,6 +37,6 @@ export type RequestWithUser = { user?: AuthUser; headers: Record<string, string 
 
 export const CurrentUser = createParamDecorator((_data: unknown, ctx: ExecutionContext): AuthUser => {
   const req = ctx.switchToHttp().getRequest<RequestWithUser>();
-  if (!req.user) throw new UnauthorizedError('Daxil olmamısınız');
+  if (!req.user) throw new UnauthorizedError(msg('unauthenticated'));
   return req.user;
 });

@@ -25,6 +25,8 @@ export * from "./weights.js";
 export * from "./vitals.js";
 export * from "./api.js";
 export * from "./pagination.js";
+export * from "./locale.js";
+export * from "./text.js";
 export * from "./rules/fluid-prescription.schema.js";
 export * from "./rules/nutrients.js";
 export * from "./meal-plans.js";

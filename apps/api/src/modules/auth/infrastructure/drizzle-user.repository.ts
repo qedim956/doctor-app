@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import { eq } from 'drizzle-orm';
 import { ConflictError } from '../../../common/errors.js';
 import { type Db, DB } from '../../../db/db.module.js';
@@ -16,7 +17,7 @@ export class DrizzleUserRepository implements UserRepository {
       await this.db.insert(usersTable).values(user.toSnapshot());
     } catch (e) {
       if (isUniqueViolation(e)) {
-        throw new ConflictError('Bu email və ya xəstə üçün artıq hesab var');
+        throw new ConflictError(msg('account_exists'));
       }
       throw e;
     }
@@ -28,6 +29,11 @@ export class DrizzleUserRepository implements UserRepository {
       .update(usersTable)
       .set({ passwordHash, mustChangePassword, passwordChangedAt })
       .where(eq(usersTable.id, id));
+  }
+
+  async updateLanguage(user: User): Promise<void> {
+    const { id, language } = user.toSnapshot();
+    await this.db.update(usersTable).set({ language }).where(eq(usersTable.id, id));
   }
 
   async findById(id: string): Promise<User | null> {

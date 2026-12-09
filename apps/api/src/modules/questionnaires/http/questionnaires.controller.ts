@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { Audit } from '../../../common/audit/audit.decorator.js';
-import { type SaveAnswersInput, saveAnswersSchema } from '@clinic/domain';
+import { type SaveAnswersInput, saveAnswersSchema, msg } from '@clinic/domain';
 import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { QuestionnairesService } from '../application/questionnaires.service.js';
 
-const keySchema = z.string().regex(/^[a-z][a-z0-9_]*$/, 'Anket açarı düzgün deyil');
+const keySchema = z.string().regex(/^[a-z][a-z0-9_]*$/, msg('questionnaire_key_invalid'));
 
 @Controller('patients/:patientId/questionnaires/:key')
 @OwnPatient()

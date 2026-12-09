@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   type ChangePasswordInput,
@@ -15,6 +15,8 @@ import {
   registerPatientSchema,
   type ResetPasswordInput,
   resetPasswordSchema,
+  type SetLanguageInput,
+  setLanguageSchema,
 } from '@clinic/domain';
 import {
   AllowPendingPasswordChange,
@@ -80,6 +82,12 @@ export class AuthController {
   @AllowPendingPasswordChange()
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.userId);
+  }
+
+  @Patch('me/language')
+  @AllowPendingPasswordChange()
+  setLanguage(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(setLanguageSchema)) body: SetLanguageInput) {
+    return this.auth.setLanguage(user.userId, body.language);
   }
 
   @Post('change-password')

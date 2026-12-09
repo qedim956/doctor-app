@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { UserRole } from '@clinic/domain';
+import { DEFAULT_LOCALE, type Locale, type UserRole, msg } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 
 type UserProps = {
@@ -11,11 +11,12 @@ type UserProps = {
   mustChangePassword: boolean; // true while the doctor-issued temporary password is in use
   createdAt: Date;
   passwordChangedAt: Date;
+  language: Locale; // preferred UI language (§17)
 };
 
 function assertEmail(email: string) {
   if (email !== email.trim().toLowerCase() || !email.includes('@')) {
-    throw new DomainError('Email düzgün deyil');
+    throw new DomainError(msg('email_invalid'));
   }
 }
 
@@ -38,6 +39,7 @@ export class User {
       mustChangePassword: false,
       createdAt: now,
       passwordChangedAt: now,
+      language: DEFAULT_LOCALE,
     });
   }
 
@@ -57,6 +59,7 @@ export class User {
       mustChangePassword: true,
       createdAt: now,
       passwordChangedAt: now,
+      language: DEFAULT_LOCALE,
     });
   }
 
@@ -73,6 +76,7 @@ export class User {
       mustChangePassword: false,
       createdAt: now,
       passwordChangedAt: now,
+      language: DEFAULT_LOCALE,
     });
   }
 
@@ -86,12 +90,21 @@ export class User {
     return new User({ ...this.props, passwordHash, mustChangePassword: false, passwordChangedAt: now });
   }
 
+  /** Preferred UI language; nothing clinical depends on it. */
+  withLanguage(language: Locale): User {
+    return new User({ ...this.props, language });
+  }
+
   get id() {
     return this.props.id;
   }
   get email() {
     return this.props.email;
   }
+  get language() {
+    return this.props.language;
+  }
+
   get role() {
     return this.props.role;
   }

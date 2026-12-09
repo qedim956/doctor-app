@@ -10,6 +10,7 @@ import {
   type QuestionnaireSchema,
   questionnaireSchemaDoc,
 } from './schema.js';
+import { msg } from '../text.js';
 
 // ---------- definition (load-time checks) ----------
 
@@ -231,13 +232,13 @@ export type AnswerProblem = { field: string; message: string };
 
 /** Type/range check of one answer against its field. null = valid. */
 export function checkAnswer(field: Field, answer: Answer): string | null {
-  if ('unknown' in answer) return field.allowUnknown ? null : '"Bilmirəm" bu sual üçün mümkün deyil';
+  if ('unknown' in answer) return field.allowUnknown ? null : msg('unknown_not_allowed');
   const v = answer.value;
   switch (field.kind) {
     case 'system':
-      return 'Bu sahə sistem tərəfindən doldurulur';
+      return msg('system_field');
     case 'single_choice':
-      return typeof v === 'string' && field.options.some((o) => o.value === v) ? null : 'Variantlardan birini seçin';
+      return typeof v === 'string' && field.options.some((o) => o.value === v) ? null : msg('choose_one');
     case 'multi_choice': {
       if (
         !Array.isArray(v) ||
@@ -245,32 +246,32 @@ export function checkAnswer(field: Field, answer: Answer): string | null {
         new Set(v).size !== v.length ||
         !v.every((x) => field.options.some((o) => o.value === x))
       ) {
-        return 'Variantlardan seçin';
+        return msg('choose_options');
       }
       const exclusive = field.options.find((o) => o.exclusive && v.includes(o.value));
-      return exclusive && v.length > 1 ? `"${exclusive.label}" başqa variantla birlikdə seçilə bilməz` : null;
+      return exclusive && v.length > 1 ? msg('exclusive_option', { label: exclusive.label }) : null;
     }
     case 'yes_no':
-      return typeof v === 'boolean' ? null : 'Bəli və ya xeyr seçin';
+      return typeof v === 'boolean' ? null : msg('yes_no');
     case 'text':
       return typeof v === 'string' && v.trim().length > 0 && v.length <= field.maxLength
         ? null
-        : `Mətn 1–${field.maxLength} simvol olmalıdır`;
+        : msg('text_length', { max: field.maxLength });
     case 'date':
       return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
         ? null
-        : 'Tarix düzgün deyil';
+        : msg('date_invalid');
     case 'lab':
       // Exact values are lab results (labs module); here only an approximate choice is stored.
-      if (typeof v === 'number') return 'Dəqiq nəticə analizlər bölməsinə yazılır';
+      if (typeof v === 'number') return msg('exact_to_labs');
       return typeof v === 'string' && (field.approximateOptions ?? []).some((o) => o.value === v)
         ? null
-        : 'Variantlardan birini seçin';
+        : msg('choose_one');
     case 'number': {
-      if (typeof v !== 'number' || !Number.isFinite(v)) return 'Rəqəm daxil edin';
-      if (field.integer && !Number.isInteger(v)) return 'Tam ədəd daxil edin';
-      if (field.min !== undefined && v < field.min) return `Ən azı ${field.min}`;
-      if (field.max !== undefined && v > field.max) return `Ən çox ${field.max}`;
+      if (typeof v !== 'number' || !Number.isFinite(v)) return msg('enter_number');
+      if (field.integer && !Number.isInteger(v)) return msg('enter_integer');
+      if (field.min !== undefined && v < field.min) return msg('min_value', { min: field.min });
+      if (field.max !== undefined && v > field.max) return msg('max_value', { max: field.max });
       return null;
     }
   }
@@ -282,7 +283,7 @@ export function validateAnswers(schema: QuestionnaireSchema, answers: Answers): 
   const problems: AnswerProblem[] = [];
   for (const [key, answer] of Object.entries(answers)) {
     const field = fields.get(key);
-    const message = field ? checkAnswer(field, answer) : 'Naməlum sual';
+    const message = field ? checkAnswer(field, answer) : msg('unknown_question');
     if (message) problems.push({ field: key, message });
   }
   return problems;

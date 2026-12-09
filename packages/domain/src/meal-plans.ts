@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FoodCategory, FoodNutrient } from './foods.js';
 import type { NutrientTarget } from './rules/nutrients.js';
 import type { NutritionGuidelines } from './rules/guidelines.js';
+import { msg } from './text.js';
 
 // 7-day meal plans (CLAUDE.md §10, §11). The LLM proposes only references to verified
 // foods / approved recipes and amounts; every number shown is recalculated here from the
@@ -19,9 +20,9 @@ const ref = catalogRefSchema;
 /** Recipe in servings, food in grams, within the technical bounds. Shared by plans and the diary. */
 export function checkPortion(i: { ref: string; amount: number; unit: 'serving' | 'g' }, ctx: z.RefinementCtx) {
   const isRecipe = i.ref.startsWith('recipe:');
-  if (isRecipe !== (i.unit === 'serving')) ctx.addIssue({ code: 'custom', path: ['unit'], message: 'Resept porsiya ilə, qida qramla' });
+  if (isRecipe !== (i.unit === 'serving')) ctx.addIssue({ code: 'custom', path: ['unit'], message: msg('plan_unit') });
   const b = i.unit === 'serving' ? PORTION_BOUNDS.servings : PORTION_BOUNDS.grams;
-  if (i.amount < b.min || i.amount > b.max) ctx.addIssue({ code: 'custom', path: ['amount'], message: `Miqdar ${b.min}–${b.max} arasında olmalıdır` });
+  if (i.amount < b.min || i.amount > b.max) ctx.addIssue({ code: 'custom', path: ['amount'], message: msg('plan_amount_range', { min: b.min, max: b.max }) });
 }
 const itemSchema = z.strictObject({ ref, amount: z.number().positive(), unit: z.enum(['serving', 'g']) }).superRefine(checkPortion);
 
@@ -211,12 +212,12 @@ export function validateMealPlan(
   // Structure: days 1..7 once each, required meals present.
   const dayNumbers = plan.days.map((d) => d.day).sort((a, b) => a - b);
   if (dayNumbers.join(',') !== '1,2,3,4,5,6,7') {
-    findings.push({ severity: 'fail', code: 'structure', message: 'Günlər 1-dən 7-yə qədər bir dəfə olmalıdır.' });
+    findings.push({ severity: 'fail', code: 'structure', message: msg('finding_days') });
   }
   for (const d of plan.days) {
     for (const meal of ruleset.requiredMeals) {
       if (!d.meals.some((m) => m.meal_type === meal)) {
-        findings.push({ severity: 'fail', code: 'structure', day: d.day, message: `${d.day}-ci gün: ${meal} yoxdur.` });
+        findings.push({ severity: 'fail', code: 'structure', day: d.day, message: msg('finding_meal_missing', { day: d.day, meal }) });
       }
     }
   }
@@ -230,7 +231,7 @@ export function validateMealPlan(
         seen.add(i.ref);
         const e = catalog.get(i.ref);
         if (!e) findings.push({ severity: 'fail', code: 'unknown_ref', ref: i.ref, message: `Bazada olmayan: ${i.ref}` });
-        else if (!e.usable) findings.push({ severity: 'fail', code: 'unusable_ref', ref: i.ref, message: `Təsdiqlənməmiş: ${i.ref}` });
+        else if (!e.usable) findings.push({ severity: 'fail', code: 'unusable_ref', ref: i.ref, message: msg('finding_unapproved', { ref: i.ref }) });
       }
     }
   }
@@ -243,7 +244,7 @@ export function validateMealPlan(
     const n = TARGET_TO_PLAN[target.nutrient];
     if (!n) continue; // carbohydrate: guidance only
     if (target.status === 'incomplete_data' || target.status === 'requires_clinician_review') {
-      findings.push({ severity: 'review', code: 'target_not_checked', nutrient: n, message: target.reason ?? 'Hədəf yoxlanmadı.' });
+      findings.push({ severity: 'review', code: 'target_not_checked', nutrient: n, message: target.reason ?? msg('finding_target_unchecked') });
       continue;
     }
     if (target.status !== 'ready' && target.status !== 'prescribed') continue;
@@ -251,27 +252,27 @@ export function validateMealPlan(
     for (const { day, totals } of days) {
       const v = totals[n];
       if (v === null) {
-        findings.push({ severity: 'incomplete', code: 'unknown_value', day, nutrient: n, message: `${day}-ci gün: ${n} dəyəri bəzi qidalarda məlum deyil.` });
+        findings.push({ severity: 'incomplete', code: 'unknown_value', day, nutrient: n, message: msg('finding_unknown_value', { day, nutrient: n }) });
         continue;
       }
       const limit = { min: target.min, max: target.max };
       if (target.min === null && target.max !== null) {
-        if (v > target.max) findings.push({ severity: 'fail', code: 'above_max', day, nutrient: n, value: v, limit, message: `${day}-ci gün: ${n} ${v} > ${target.max}` });
+        if (v > target.max) findings.push({ severity: 'fail', code: 'above_max', day, nutrient: n, value: v, limit, message: msg('finding_above_max', { day, nutrient: n, value: v, max: target.max }) });
       } else if (target.min !== null && target.max !== null) {
         const lo = target.min * (1 - t);
         const hi = target.max * (1 + t);
-        if (v < lo || v > hi) findings.push({ severity: 'fail', code: 'out_of_range', day, nutrient: n, value: v, limit, message: `${day}-ci gün: ${n} ${v}, icazə ${round1(lo)}–${round1(hi)}` });
+        if (v < lo || v > hi) findings.push({ severity: 'fail', code: 'out_of_range', day, nutrient: n, value: v, limit, message: msg('finding_out_of_range', { day, nutrient: n, value: v, lo: round1(lo), hi: round1(hi) }) });
       } else if (target.min !== null && v < target.min * (1 - t)) {
-        findings.push({ severity: 'fail', code: 'below_min', day, nutrient: n, value: v, limit, message: `${day}-ci gün: ${n} ${v} < ${target.min}` });
+        findings.push({ severity: 'fail', code: 'below_min', day, nutrient: n, value: v, limit, message: msg('finding_below_min', { day, nutrient: n, value: v, min: target.min }) });
       }
     }
   }
 
   if (ctx.allergiesText) {
-    findings.push({ severity: 'review', code: 'allergies_free_text', message: 'Allergiyalar sərbəst mətndir, avtomatik yoxlanmır; həkim yoxlamalıdır.' });
+    findings.push({ severity: 'review', code: 'allergies_free_text', message: msg('finding_allergies') });
   }
   if (targets.some((x) => x.nutrient === 'sodium')) {
-    findings.push({ severity: 'info', code: 'salt_not_counted', nutrient: 'sodium_mg', message: 'Reseptlərə əlavə edilən duz natriuma daxil deyil.' });
+    findings.push({ severity: 'info', code: 'salt_not_counted', nutrient: 'sodium_mg', message: msg('finding_salt') });
   }
 
   const has = (s: PlanFinding['severity']) => findings.some((f) => f.severity === s);

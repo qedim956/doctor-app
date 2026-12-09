@@ -6,6 +6,7 @@ import {
   DEFAULT_TIME_ZONE,
   dryWeightOn,
   localDateOf,
+  msg,
 } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
@@ -21,7 +22,7 @@ export class DialysisService {
 
   async addDryWeight(patientId: string, input: CreateDryWeightInput, userId: string, now: Date) {
     await this.patients.get(patientId);
-    this.notInFuture(input.effectiveFrom, now, 'Quru çəkinin tarixi');
+    this.notInFuture(input.effectiveFrom, now, 'dry_weight_date_future');
     const row = newRecord(input, { patientId, enteredBy: userId }, now);
     await this.repo.insertDryWeight(row);
     return row;
@@ -29,7 +30,7 @@ export class DialysisService {
 
   async addSession(patientId: string, input: CreateDialysisSessionInput, userId: string, now: Date) {
     await this.patients.get(patientId);
-    this.notInFuture(input.sessionDate, now, 'Seansın tarixi');
+    this.notInFuture(input.sessionDate, now, 'session_date_future');
     const row = newRecord(
       {
         sessionDate: input.sessionDate,
@@ -51,7 +52,7 @@ export class DialysisService {
     now: Date,
   ) {
     await this.patients.get(patientId);
-    this.notInFuture(input.measuredOn, now, 'Ölçmə tarixi');
+    this.notInFuture(input.measuredOn, now, 'measured_on_future');
     const row = newRecord(input, { patientId, enteredBy: userId }, now);
     await this.repo.insertUrineOutput(row);
     return row;
@@ -77,7 +78,7 @@ export class DialysisService {
     };
   }
 
-  private notInFuture(date: string, now: Date, label: string) {
-    if (date > localDateOf(now, DEFAULT_TIME_ZONE)) throw new DomainError(`${label} gələcəkdə ola bilməz`);
+  private notInFuture(date: string, now: Date, code: 'dry_weight_date_future' | 'session_date_future' | 'measured_on_future') {
+    if (date > localDateOf(now, DEFAULT_TIME_ZONE)) throw new DomainError(msg(code));
   }
 }

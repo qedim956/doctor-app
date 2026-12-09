@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { type FoodCategory, foodImportFileSchema, FOOD_NUTRIENT_KEYS, type FoodNutrient } from '@clinic/domain';
+import { type FoodCategory, foodImportFileSchema, FOOD_NUTRIENT_KEYS, type FoodNutrient, msg } from '@clinic/domain';
 import { DomainError, NotFoundError } from '../../../common/errors.js';
 import { type Food, FOOD_REPOSITORY, type FoodRepository } from '../domain/food.js';
 
@@ -75,7 +75,7 @@ export class FoodsService {
 
   async get(id: string) {
     const food = await this.repo.findById(id);
-    if (!food) throw new NotFoundError('Qida tapılmadı');
+    if (!food) throw new NotFoundError(msg('food_not_found'));
     return food;
   }
 }

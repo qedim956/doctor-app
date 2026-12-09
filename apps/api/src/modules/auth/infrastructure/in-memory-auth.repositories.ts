@@ -1,4 +1,5 @@
 import { ConflictError } from '../../../common/errors.js';
+import { msg } from '@clinic/domain';
 import type {
   PasswordResetCodeRepository,
   RefreshTokenRepository,
@@ -17,7 +18,7 @@ export class InMemoryUserRepository implements UserRepository {
     const s = user.toSnapshot();
     for (const r of this.rows.values()) {
       if (r.email === s.email || (s.patientId !== null && r.patientId === s.patientId)) {
-        throw new ConflictError('Bu email və ya xəstə üçün artıq hesab var');
+        throw new ConflictError(msg('account_exists'));
       }
     }
     this.rows.set(s.id, s);
@@ -27,6 +28,12 @@ export class InMemoryUserRepository implements UserRepository {
     const s = user.toSnapshot();
     const row = this.rows.get(s.id);
     if (row) this.rows.set(s.id, { ...row, passwordHash: s.passwordHash, mustChangePassword: s.mustChangePassword, passwordChangedAt: s.passwordChangedAt });
+  }
+
+  async updateLanguage(user: User): Promise<void> {
+    const s = user.toSnapshot();
+    const row = this.rows.get(s.id);
+    if (row) this.rows.set(s.id, { ...row, language: s.language });
   }
 
   async findById(id: string) {

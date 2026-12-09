@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { msg } from './text.js';
 
 // Hemodialysis records (CLAUDE.md §6, §8): dry weight, sessions with pre/post weights,
 // residual urine output, and interdialytic weight gain (IDWG). No clinical threshold here:
@@ -15,8 +16,8 @@ export const SESSION_MAX_MINUTES = 720;
 
 export const weightKgSchema = z
   .number()
-  .min(WEIGHT_MIN_KG, `Çəki ən azı ${WEIGHT_MIN_KG} kq olmalıdır`)
-  .max(WEIGHT_MAX_KG, `Çəki ən çox ${WEIGHT_MAX_KG} kq ola bilər`);
+  .min(WEIGHT_MIN_KG, msg('weight_min', { min: WEIGHT_MIN_KG }))
+  .max(WEIGHT_MAX_KG, msg('weight_max', { max: WEIGHT_MAX_KG }));
 
 /** Dry weight as prescribed by the nephrologist, valid from a date. */
 export const createDryWeightSchema = z.object({
@@ -34,8 +35,8 @@ export const createDialysisSessionSchema = z.object({
   durationMinutes: z
     .number()
     .int()
-    .min(SESSION_MIN_MINUTES, `Ən azı ${SESSION_MIN_MINUTES} dəqiqə`)
-    .max(SESSION_MAX_MINUTES, `Ən çox ${SESSION_MAX_MINUTES} dəqiqə`)
+    .min(SESSION_MIN_MINUTES, msg('minutes_min', { min: SESSION_MIN_MINUTES }))
+    .max(SESSION_MAX_MINUTES, msg('minutes_max', { max: SESSION_MAX_MINUTES }))
     .optional(),
 });
 export type CreateDialysisSessionInput = z.infer<typeof createDialysisSessionSchema>;
@@ -45,7 +46,7 @@ export type CreateDialysisSessionInput = z.infer<typeof createDialysisSessionSch
  * record is NOT anuria (CLAUDE.md §8).
  */
 export const createUrineOutputSchema = z.object({
-  volumeMl: z.number().int().min(0, 'Miqdar mənfi ola bilməz').max(URINE_MAX_ML, `Ən çox ${URINE_MAX_ML} ml`),
+  volumeMl: z.number().int().min(0, msg('amount_negative')).max(URINE_MAX_ML, msg('max_ml', { max: URINE_MAX_ML })),
   periodHours: z.literal(24).default(24),
   measuredOn: z.iso.date(),
 });

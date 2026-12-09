@@ -17,7 +17,7 @@ describe('LabResult.create: takenAt (CLAUDE.md §6: old labs are flagged, not re
   });
 
   it('rejects a future date', () => {
-    expect(() => create('2026-12-01')).toThrow(/gələcəkdə/);
+    expect(() => create('2026-12-01')).toThrow('@lab_date_future');
   });
 
   it('accepts the Baku "today" right after local midnight (UTC is still yesterday)', () => {

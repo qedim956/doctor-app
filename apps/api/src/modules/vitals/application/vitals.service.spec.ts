@@ -48,7 +48,7 @@ describe('VitalsService', () => {
 
   it('rejects a measurement in the future (beyond clock skew)', async () => {
     const { service, patientId } = await setup();
-    await expect(service.addBloodPressure(patientId, { systolic: 120, diastolic: 80, measuredAt: '2026-12-09T09:00:00.000Z' }, USER, NOW)).rejects.toThrow('gələcəkdə');
+    await expect(service.addBloodPressure(patientId, { systolic: 120, diastolic: 80, measuredAt: '2026-12-09T09:00:00.000Z' }, USER, NOW)).rejects.toThrow('@measured_at_future');
     await expect(service.addBloodPressure(patientId, { systolic: 120, diastolic: 80, measuredAt: '2026-12-09T08:03:00.000Z' }, USER, NOW)).resolves.toBeTruthy();
   });
 });

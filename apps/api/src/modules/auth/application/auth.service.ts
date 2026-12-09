@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { localize, msg } from '@clinic/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   ConflictError,
@@ -6,7 +7,7 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from '../../../common/errors.js';
-import type { RegisterDoctorData } from '@clinic/domain';
+import type { Locale, RegisterDoctorData } from '@clinic/domain';
 import { CareTeamService } from '../../care-team/application/care-team.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import {
@@ -39,9 +40,9 @@ export type Session = {
   user: ReturnType<User['toJSON']>;
 };
 
-const BAD_CREDENTIALS = 'Email və ya parol yanlışdır';
-const BAD_SESSION = 'Sessiya bitib, yenidən daxil olun';
-const BAD_RESET_CODE = 'Kod yanlışdır və ya vaxtı keçib';
+const BAD_CREDENTIALS = msg('bad_credentials');
+const BAD_SESSION = msg('session_expired');
+const BAD_RESET_CODE = msg('bad_reset_code');
 
 function sameHex(a: string, b: string): boolean {
   const x = Buffer.from(a, 'hex');
@@ -130,6 +131,14 @@ export class AuthService {
     return user.toJSON();
   }
 
+  async setLanguage(userId: string, language: Locale) {
+    const user = await this.users.findById(userId);
+    if (!user) throw new UnauthorizedError(BAD_SESSION);
+    const updated = user.withLanguage(language);
+    await this.users.updateLanguage(updated);
+    return updated.toJSON();
+  }
+
   // ---------- passwords ----------
 
   /** Also how a patient replaces the temporary password. Logs out other devices. */
@@ -141,7 +150,7 @@ export class AuthService {
     const user = await this.users.findById(userId);
     if (!user) throw new UnauthorizedError(BAD_SESSION);
     if (!(await this.hasher.verify(input.currentPassword, user.passwordHash))) {
-      throw new DomainError('Hazırkı parol yanlışdır');
+      throw new DomainError(msg('current_password_wrong'));
     }
     return this.setPassword(user, input.newPassword, now);
   }
@@ -155,13 +164,11 @@ export class AuthService {
     await this.resetCodes.insert(
       PasswordResetCode.issue({ userId: user.id, codeHash: this.secrets.hashResetCode(user.id, code) }, now),
     );
+    // In the user's chosen language (CLAUDE.md §17).
     await this.email.send({
       to: user.email,
-      subject: 'Parol bərpası kodu',
-      text:
-        `Parolu bərpa etmək üçün kod: ${code}\n` +
-        `Kod ${RESET_CODE_TTL_MS / 60000} dəqiqə etibarlıdır.\n` +
-        'Bu sorğunu siz göndərməmisinizsə, bu məktubu nəzərə almayın.',
+      subject: localize(msg('reset_email_subject'), user.language),
+      text: localize(msg('reset_email_body', { code, minutes: RESET_CODE_TTL_MS / 60000 }), user.language),
     });
   }
 
@@ -227,7 +234,7 @@ export class AuthService {
   }
 
   private async assertEmailFree(email: string) {
-    if (await this.users.findByEmail(email)) throw new ConflictError('Bu email ilə artıq hesab var');
+    if (await this.users.findByEmail(email)) throw new ConflictError(msg('email_taken'));
   }
 
   /** Used by the create-doctor CLI only. */
@@ -247,7 +254,7 @@ export class AuthService {
   async openPatientAccount(input: { patientId: string; email: string }, now: Date) {
     await this.patients.get(input.patientId); // NotFoundError → 404
     if (await this.users.findByPatientId(input.patientId)) {
-      throw new ConflictError('Bu xəstənin artıq hesabı var');
+      throw new ConflictError(msg('patient_has_account'));
     }
     const temporaryPassword = this.secrets.newTemporaryPassword();
     const user = User.createPatientAccount(

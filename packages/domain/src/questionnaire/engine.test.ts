@@ -11,6 +11,7 @@ import {
   visiblePages,
 } from './engine.js';
 import { type Answers, fieldSchema } from './schema.js';
+import { localize } from '../text.js';
 
 // A small NON-clinical test definition: only the mechanics are under test here.
 const base = () => ({
@@ -62,6 +63,9 @@ function problemsOf(input: unknown): string[] {
     throw e;
   }
 }
+
+/** Message in Azerbaijani: tests read the user-facing text. */
+const az = (m: string | null) => (m === null ? null : localize(m, 'az'));
 
 describe('defineQuestionnaire: static rules of §6.1', () => {
   it('accepts a valid definition and warns about fields not used by any rule', () => {
@@ -183,12 +187,12 @@ describe('answers', () => {
     ['core.sex', v('female'), 'Bu sahə sistem tərəfindən doldurulur'],
     ['kidney.creatinine', v(1.2), 'Dəqiq nəticə analizlər bölməsinə yazılır'],
   ] as const)('%s %j → %s', (key, answer, expected) => {
-    expect(checkAnswer(field(key), answer)).toBe(expected);
+    expect(az(checkAnswer(field(key), answer))).toBe(expected);
   });
 
   it('validateAnswers flags unknown keys and bad values, accepts a partial draft', () => {
     expect(validateAnswers(schema, { 'core.weight': v(70) })).toEqual([]);
-    expect(validateAnswers(schema, { 'nope': v(1), 'core.weight': v(5) })).toEqual([
+    expect(validateAnswers(schema, { 'nope': v(1), 'core.weight': v(5) }).map((e) => ({ ...e, message: az(e.message) }))).toEqual([
       { field: 'nope', message: 'Naməlum sual' },
       { field: 'core.weight', message: 'Ən azı 20' },
     ]);
@@ -286,8 +290,8 @@ describe('checkAnswer: exclusive multi-choice option', () => {
   });
 
   it('rejects the exclusive option with another one, and an empty selection', () => {
-    expect(checkAnswer(field, { value: ['none', 'ckd'] })).toBe('"Yoxdur" başqa variantla birlikdə seçilə bilməz');
-    expect(checkAnswer(field, { value: [] })).toBe('Variantlardan seçin');
+    expect(az(checkAnswer(field, { value: ['none', 'ckd'] }))).toBe('"Yoxdur" başqa variantla birlikdə seçilə bilməz');
+    expect(az(checkAnswer(field, { value: [] }))).toBe('Variantlardan seçin');
   });
 });
 
@@ -311,8 +315,8 @@ describe('checkAnswer: approximate lab answer', () => {
   });
 
   it('rejects an exact number here (it belongs to the labs module) and unknown options', () => {
-    expect(checkAnswer(lab, { value: 4.5 })).toBe('Dəqiq nəticə analizlər bölməsinə yazılır');
-    expect(checkAnswer(lab, { value: 'very_high' })).toBe('Variantlardan birini seçin');
+    expect(az(checkAnswer(lab, { value: 4.5 }))).toBe('Dəqiq nəticə analizlər bölməsinə yazılır');
+    expect(az(checkAnswer(lab, { value: 'very_high' }))).toBe('Variantlardan birini seçin');
   });
 });
 
