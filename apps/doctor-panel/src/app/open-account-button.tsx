@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/i18n/client';
 import { openPatientAccountAction, type OpenAccountResult } from './actions';
 
 /** Doctor opens the patient's app account; the temporary password is shown once. */
@@ -11,21 +12,20 @@ export function OpenAccountButton({ id, name }: { id: string; name: string }) {
   const [email, setEmail] = useState('');
   const [result, setResult] = useState<OpenAccountResult | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { t } = useI18n();
 
   if (result?.ok) {
     return (
       <div role="status" className="mt-2 grid gap-1 rounded-md border p-3 text-sm">
+        <p>{t('account.opened', { name, email: result.email })}</p>
         <p>
-          <strong>{name}</strong> üçün hesab açıldı: {result.email}
-        </p>
-        <p>
-          Müvəqqəti parol: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-base">{result.temporaryPassword}</code>
+          {t('account.tempPassword')} <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-base">{result.temporaryPassword}</code>
         </p>
         <p className="text-muted-foreground">
-          Bu parolu xəstəyə verin. O, bir daha göstərilməyəcək. Xəstə ilk girişdə öz parolunu qoyacaq.
+          {t('account.tempHint')}
         </p>
         <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setResult(null)}>
-          Bağla
+          {t('account.close')}
         </Button>
       </div>
     );
@@ -34,7 +34,7 @@ export function OpenAccountButton({ id, name }: { id: string; name: string }) {
   if (!open) {
     return (
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        Hesab aç
+        {t('account.open')}
       </Button>
     );
   }
@@ -49,7 +49,7 @@ export function OpenAccountButton({ id, name }: { id: string; name: string }) {
     >
       <Input
         type="email"
-        placeholder="Xəstənin emaili"
+        placeholder={t('account.emailPlaceholder')}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         className="max-w-64"
@@ -57,10 +57,10 @@ export function OpenAccountButton({ id, name }: { id: string; name: string }) {
         autoFocus
       />
       <Button type="submit" size="sm" disabled={isPending}>
-        {isPending ? 'Açılır...' : 'Aç'}
+        {isPending ? t('account.opening') : t('account.openShort')}
       </Button>
       <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-        Ləğv et
+        {t('common.cancel')}
       </Button>
       {result && !result.ok && (
         <p role="alert" className="w-full text-sm text-destructive">

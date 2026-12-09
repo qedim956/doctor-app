@@ -2,17 +2,17 @@
 
 import { useTransition } from 'react';
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/i18n/client';
 import { decideRequestAction } from './actions';
 
 /** Accept gives the doctor access to the patient's data; decline gives nothing. */
 export function RequestButtons({ id, name }: { id: string; name: string }) {
   const [isPending, startTransition] = useTransition();
+  const { t } = useI18n();
 
   const decide = (decision: 'accept' | 'decline') => {
     const question =
-      decision === 'accept'
-        ? `${name} sizin xəstəniz olsun? Qəbul etdikdən sonra onun məlumatlarını görəcəksiniz.`
-        : `${name} müraciəti rədd edilsin?`;
+      decision === 'accept' ? t('requests.confirmAccept', { name }) : t('requests.confirmDecline', { name });
     if (!confirm(question)) return;
     startTransition(async () => {
       const result = await decideRequestAction(id, decision); // refreshes the page on success
@@ -23,10 +23,10 @@ export function RequestButtons({ id, name }: { id: string; name: string }) {
   return (
     <div className="flex gap-2">
       <Button size="sm" onClick={() => decide('accept')} disabled={isPending}>
-        Qəbul et
+        {t('requests.accept')}
       </Button>
       <Button size="sm" variant="ghost" onClick={() => decide('decline')} disabled={isPending}>
-        Rədd et
+        {t('requests.decline')}
       </Button>
     </div>
   );
