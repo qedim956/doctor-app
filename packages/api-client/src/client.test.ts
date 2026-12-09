@@ -23,7 +23,7 @@ describe('api.fluids', () => {
     await api.fluids.add(PATIENT_ID, { amountMl: 250 });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      `${BASE}/patients/${PATIENT_ID}/fluids`,
+      `${BASE}/api/v1/patients/${PATIENT_ID}/fluids`,
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ amountMl: 250 }) }),
     );
   });
