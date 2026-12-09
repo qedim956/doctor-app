@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { LabType, UserRole } from '@clinic/domain';
 import { EGFR_APPROVED_FOR_PATIENTS } from '../domain/clinical-gates.js';
-import { calcAge, calcEgfrCkdEpi2021, LAB_FRESHNESS_MONTHS, type LabFreshness } from '@clinic/domain';
+import { calcAge, calcEgfrCkdEpi2021, LAB_FRESHNESS_MONTHS, type LabFreshness, PAGE_LIMIT_DEFAULT, type PageQuery, toPage } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { LabResult } from '../domain/lab-result.js';
@@ -59,9 +59,12 @@ export class LabsService {
     return LabResult.restore(result.toSnapshot(), verification).toView(now, this.windows);
   }
 
-  async list(patientId: string, now: Date, type?: LabType) {
+  /** Newest taken first, one page. */
+  async list(patientId: string, now: Date, type?: LabType, page: PageQuery = { limit: PAGE_LIMIT_DEFAULT }) {
     await this.patients.get(patientId);
-    return (await this.repo.listByPatient(patientId, type)).map((r) => r.toView(now, this.windows));
+    const rows = await this.repo.listByPatient(patientId, page, type);
+    const p = toPage(rows, page.limit, (r) => ({ at: r.toSnapshot().takenAt.toISOString(), id: r.id }));
+    return { items: p.items.map((r) => r.toView(now, this.windows)), nextCursor: p.nextCursor };
   }
 
   /** Latest result per lab type, with freshness at `now` (used by the questionnaire). */

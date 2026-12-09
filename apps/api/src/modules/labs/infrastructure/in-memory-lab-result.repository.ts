@@ -1,4 +1,5 @@
-import type { LabType } from '@clinic/domain';
+import type { LabType, PageQuery } from '@clinic/domain';
+import { pageInMemory } from '../../../common/keyset.js';
 import { LabResult, type LabVerification } from '../domain/lab-result.js';
 import type { LabResultRepository } from '../domain/lab-result.repository.js';
 
@@ -24,10 +25,9 @@ export class InMemoryLabResultRepository implements LabResultRepository {
     if (!this.verifications.has(v.labResultId)) this.verifications.set(v.labResultId, v);
   }
 
-  async listByPatient(patientId: string, type?: LabType): Promise<LabResult[]> {
-    return this.sorted()
-      .filter((r) => r.patientId === patientId && (!type || r.toSnapshot().type === type))
-      .map((r) => this.withVerification(r));
+  async listByPatient(patientId: string, page: PageQuery, type?: LabType): Promise<LabResult[]> {
+    const mine = this.rows.filter((r) => r.patientId === patientId && (!type || r.toSnapshot().type === type));
+    return pageInMemory(mine, (r) => r.toSnapshot().takenAt.toISOString(), page.cursor, page.limit).map((r) => this.withVerification(r));
   }
 
   async latestByPatient(patientId: string): Promise<LabResult[]> {

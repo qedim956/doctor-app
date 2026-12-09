@@ -48,7 +48,7 @@ describe('LabsService: freshness per lab type (CLAUDE.md §6, gate K3)', () => {
   it('is unknown when the type has no window', async () => {
     const { service, patientId } = await setup({ ...LAB_FRESHNESS_MONTHS, creatinine: null });
     const later = new Date('2030-01-01T10:00:00Z');
-    expect((await service.list(patientId, later))[0]).toMatchObject({ freshness: 'unknown' });
+    expect((await service.list(patientId, later)).items[0]).toMatchObject({ freshness: 'unknown' });
     const s = await service.summary(patientId, { role: 'doctor' }, later);
     expect(s.latest[0]).toMatchObject({ freshness: 'unknown' });
     expect(s.egfr).toMatchObject({ inputFreshness: 'unknown' });
@@ -57,9 +57,9 @@ describe('LabsService: freshness per lab type (CLAUDE.md §6, gate K3)', () => {
   it('with a window, list, summary and eGFR input become stale as time passes', async () => {
     const windows = { ...LAB_FRESHNESS_MONTHS, creatinine: 3, potassium: null, phosphorus: null, albumin: null }; // test value, not clinical
     const { service, patientId } = await setup(windows); // creatinine taken 2026-11-20
-    expect((await service.list(patientId, NOW))[0]).toMatchObject({ freshness: 'fresh' });
+    expect((await service.list(patientId, NOW)).items[0]).toMatchObject({ freshness: 'fresh' });
     const later = new Date('2027-03-01T10:00:00Z');
-    expect((await service.list(patientId, later))[0]).toMatchObject({ freshness: 'stale' });
+    expect((await service.list(patientId, later)).items[0]).toMatchObject({ freshness: 'stale' });
     const s = await service.summary(patientId, { role: 'doctor' }, later);
     expect(s.latest[0]).toMatchObject({ freshness: 'stale' });
     expect(s.egfr).toMatchObject({ inputFreshness: 'stale' });
@@ -88,7 +88,7 @@ describe('LabsService: source and verification (CLAUDE.md §6)', () => {
     const { service, patientId } = await setup();
     const lab = await service.add(patientId, input, { userId: DOCTOR, role: 'doctor' }, NOW);
     expect(lab).toMatchObject({ source: 'clinician_entry', verificationStatus: 'verified', verifiedBy: DOCTOR, verifiedAt: NOW });
-    expect((await service.list(patientId, NOW)).find((l) => l.id === lab.id)).toMatchObject({ verificationStatus: 'verified' });
+    expect((await service.list(patientId, NOW)).items.find((l) => l.id === lab.id)).toMatchObject({ verificationStatus: 'verified' });
   });
 
   it('a doctor verifies a patient entry; verifying again changes nothing', async () => {

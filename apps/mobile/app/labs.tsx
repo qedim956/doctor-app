@@ -35,6 +35,8 @@ export default function LabsScreen() {
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [results, setResults] = useState<LabResult[] | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,7 +44,9 @@ export default function LabsScreen() {
 
   const load = useCallback(async () => {
     try {
-      setResults(await api.labs.list(patientId));
+      const page = await api.labs.list(patientId);
+      setResults(page.items);
+      setNextCursor(page.nextCursor);
       setLoadError(null);
     } catch (e) {
       setLoadError(errorMessage(e));
@@ -52,6 +56,20 @@ export default function LabsScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await api.labs.list(patientId, undefined, { cursor: nextCursor });
+      setResults((prev) => [...(prev ?? []), ...page.items]);
+      setNextCursor(page.nextCursor);
+    } catch (e) {
+      setLoadError(errorMessage(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const { control, handleSubmit, setValue, watch, reset } = useForm<FormValues>({
     defaultValues: {
@@ -232,6 +250,7 @@ export default function LabsScreen() {
           </View>
         </Card>
       ))}
+      {nextCursor && <Button title="Daha çox göstər" variant="secondary" loading={loadingMore} onPress={() => void loadMore()} />}
     </Screen>
   );
 }

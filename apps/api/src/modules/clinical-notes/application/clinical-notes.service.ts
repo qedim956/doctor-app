@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PAGE_LIMIT_DEFAULT, type PageQuery, toPage } from '@clinic/domain';
 import { CareTeamService } from '../../care-team/application/care-team.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import {
@@ -24,9 +25,11 @@ export class ClinicalNotesService {
     return view;
   }
 
-  async list(patientId: string) {
+  /** Newest first, one page. */
+  async list(patientId: string, page: PageQuery = { limit: PAGE_LIMIT_DEFAULT }) {
     await this.patients.get(patientId);
-    return this.withAuthor(await this.repo.listByPatient(patientId));
+    const p = toPage(await this.repo.listByPatient(patientId, page), page.limit, (n) => ({ at: n.createdAt.toISOString(), id: n.id }));
+    return { items: await this.withAuthor(p.items), nextCursor: p.nextCursor };
   }
 
   /** The author is shown by their public profile name, never the email. */

@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import type { PageQuery } from '@clinic/domain';
+import { afterCursor, newestFirst, pageInMemory } from '../../../common/keyset.js';
 import { type Db, DB } from '../../../db/db.module.js';
 import type { ClinicalNote, ClinicalNoteRepository } from '../domain/clinical-note.js';
 import { clinicalNotesTable } from './clinical-notes.table.js';
@@ -12,12 +14,14 @@ export class DrizzleClinicalNoteRepository implements ClinicalNoteRepository {
     await this.db.insert(clinicalNotesTable).values(note);
   }
 
-  async listByPatient(patientId: string) {
+  async listByPatient(patientId: string, page: PageQuery) {
+    const t = clinicalNotesTable;
     return this.db
       .select()
-      .from(clinicalNotesTable)
-      .where(eq(clinicalNotesTable.patientId, patientId))
-      .orderBy(desc(clinicalNotesTable.createdAt));
+      .from(t)
+      .where(and(eq(t.patientId, patientId), afterCursor(t.createdAt, t.id, page.cursor, (s) => new Date(s))))
+      .orderBy(...newestFirst(t.createdAt, t.id))
+      .limit(page.limit + 1);
   }
 }
 
@@ -27,9 +31,7 @@ export class InMemoryClinicalNoteRepository implements ClinicalNoteRepository {
   async insert(note: ClinicalNote) {
     this.rows.push(note);
   }
-  async listByPatient(patientId: string) {
-    return this.rows
-      .filter((n) => n.patientId === patientId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  async listByPatient(patientId: string, page: PageQuery) {
+    return pageInMemory(this.rows.filter((n) => n.patientId === patientId), (n) => n.createdAt.toISOString(), page.cursor, page.limit);
   }
 }

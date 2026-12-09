@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import type { PageQuery } from '@clinic/domain';
+import { afterCursor, newestFirst, pageInMemory } from '../../../common/keyset.js';
 import { type Db, DB } from '../../../db/db.module.js';
 import type { BloodPressureRow, GlucoseRow, VitalsRepository } from '../domain/vital-records.js';
 import { bloodPressureRecordsTable, glucoseRecordsTable } from './vitals.table.js';
@@ -14,21 +16,23 @@ export class DrizzleVitalsRepository implements VitalsRepository {
   async insertGlucose(row: GlucoseRow) {
     await this.db.insert(glucoseRecordsTable).values(row);
   }
-  async bloodPressure(patientId: string, limit: number) {
+  async bloodPressure(patientId: string, page: PageQuery) {
+    const t = bloodPressureRecordsTable;
     return this.db
       .select()
-      .from(bloodPressureRecordsTable)
-      .where(eq(bloodPressureRecordsTable.patientId, patientId))
-      .orderBy(desc(bloodPressureRecordsTable.measuredAt), desc(bloodPressureRecordsTable.createdAt))
-      .limit(limit);
+      .from(t)
+      .where(and(eq(t.patientId, patientId), afterCursor(t.measuredAt, t.id, page.cursor, (s) => new Date(s))))
+      .orderBy(...newestFirst(t.measuredAt, t.id))
+      .limit(page.limit + 1);
   }
-  async glucose(patientId: string, limit: number) {
+  async glucose(patientId: string, page: PageQuery) {
+    const t = glucoseRecordsTable;
     return this.db
       .select()
-      .from(glucoseRecordsTable)
-      .where(eq(glucoseRecordsTable.patientId, patientId))
-      .orderBy(desc(glucoseRecordsTable.measuredAt), desc(glucoseRecordsTable.createdAt))
-      .limit(limit);
+      .from(t)
+      .where(and(eq(t.patientId, patientId), afterCursor(t.measuredAt, t.id, page.cursor, (s) => new Date(s))))
+      .orderBy(...newestFirst(t.measuredAt, t.id))
+      .limit(page.limit + 1);
   }
 }
 
@@ -43,16 +47,10 @@ export class InMemoryVitalsRepository implements VitalsRepository {
   async insertGlucose(row: GlucoseRow) {
     this.glu.push(row);
   }
-  private newest<T extends { patientId: string; measuredAt: Date; createdAt: Date }>(rows: T[], patientId: string, limit: number) {
-    return rows
-      .filter((r) => r.patientId === patientId)
-      .sort((a, b) => b.measuredAt.getTime() - a.measuredAt.getTime() || b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit);
+  async bloodPressure(patientId: string, page: PageQuery) {
+    return pageInMemory(this.bp.filter((r) => r.patientId === patientId), (r) => r.measuredAt.toISOString(), page.cursor, page.limit);
   }
-  async bloodPressure(patientId: string, limit: number) {
-    return this.newest(this.bp, patientId, limit);
-  }
-  async glucose(patientId: string, limit: number) {
-    return this.newest(this.glu, patientId, limit);
+  async glucose(patientId: string, page: PageQuery) {
+    return pageInMemory(this.glu.filter((r) => r.patientId === patientId), (r) => r.measuredAt.toISOString(), page.cursor, page.limit);
   }
 }

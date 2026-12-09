@@ -536,7 +536,7 @@ Known gaps (fix in this order unless decided otherwise):
 4. ~~Every doctor sees every patient~~ — done 2026-12-01: `doctor_patient_links`, guard checks the link, registering doctor is linked. Open: patient invitation/consent flow, sharing with another doctor, unlinking.
 5. ~~No audit log~~ — done 2026-12-01: `audit_logs` (insert only) via `@Audit` + interceptor, 403s logged by the guard; no bodies or values. Open: auth events (login/reset), alerting on audit write failures, retention.
 6. Lab record lacks source, verification status, reference range, updatedAt; only 4 lab types.
-7. API: ~~`/api/v1` prefix~~ and ~~OpenAPI~~ done 2026-12-09 (`/api/v1/openapi.json`, generated from Nest metadata + shared Zod schemas, dev only; responses generic). Open: pagination.
+7. API: ~~`/api/v1` prefix~~ and ~~OpenAPI~~ done 2026-12-09 (`/api/v1/openapi.json`, generated from Nest metadata + shared Zod schemas, dev only; responses generic). ~~Pagination~~ done 2026-12-09: keyset (`limit` ≤ 100, opaque `cursor`, `{ items, nextCursor }`) on labs, clinical notes, blood pressure, glucose (`packages/domain/src/pagination.ts`, `apps/api/src/common/keyset.ts`). Open: other lists when they grow (patients, meal plans, assessments).
 8. Localization: user-facing strings hardcoded in Azerbaijani (API messages, mobile, panel, questionnaire) → az/ru/en resources, API returns codes.
 9. Patient profile lacks height, weight history, language preference, consents.
 10. Not started: dialysis, weight, glucose, urine output, foods/recipes, clinical rules, nutrition engine, AI, meal plans, notifications, admin UI.

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
-import type { LabType } from '@clinic/domain';
+import type { LabType, PageQuery } from '@clinic/domain';
+import { afterCursor, newestFirst } from '../../../common/keyset.js';
 import { type Db, DB } from '../../../db/db.module.js';
 import { LabResult, type LabVerification } from '../domain/lab-result.js';
 import type { LabResultRepository } from '../domain/lab-result.repository.js';
@@ -31,10 +32,12 @@ export class DrizzleLabResultRepository implements LabResultRepository {
     await this.db.insert(labResultVerificationsTable).values(verification).onConflictDoNothing();
   }
 
-  async listByPatient(patientId: string, type?: LabType): Promise<LabResult[]> {
+  async listByPatient(patientId: string, page: PageQuery, type?: LabType): Promise<LabResult[]> {
+    const t = labResultsTable;
     const rows = await this.select()
-      .where(and(eq(labResultsTable.patientId, patientId), type ? eq(labResultsTable.type, type) : undefined))
-      .orderBy(desc(labResultsTable.takenAt), desc(labResultsTable.createdAt));
+      .where(and(eq(t.patientId, patientId), type ? eq(t.type, type) : undefined, afterCursor(t.takenAt, t.id, page.cursor, (s) => new Date(s))))
+      .orderBy(...newestFirst(t.takenAt, t.id))
+      .limit(page.limit + 1);
     return rows.map(toEntity);
   }
 

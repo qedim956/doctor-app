@@ -17,6 +17,8 @@ import {
   createLabSchema,
   LAB_TYPES,
   type LabType,
+  type PageQuery,
+  pageQuerySchema,
 } from '@clinic/domain';
 
 const labTypeQuerySchema = z.enum(LAB_TYPES).optional();
@@ -52,9 +54,10 @@ export class LabsController {
   @Audit('labs.read')
   list(
     @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
     @Query('type', new ZodValidationPipe(labTypeQuerySchema)) type?: LabType,
   ) {
-    return this.labs.list(patientId, new Date(), type);
+    return this.labs.list(patientId, new Date(), type, page);
   }
 
   @Get('summary')

@@ -25,7 +25,7 @@ import type {
   SaveAnswersInput,
   CreateAssessmentInput,
 } from "@clinic/domain";
-import { API_PREFIX } from "@clinic/domain";
+import { API_PREFIX, type Page } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
   AssessmentView,
@@ -103,6 +103,17 @@ function toApiError(status: number, body: ErrorBody | null): ApiError {
     : [];
   const code = typeof body?.code === "string" ? body.code : undefined;
   return new ApiError(status, message, fieldErrors, code);
+}
+
+/** Page request for list endpoints: `cursor` is the previous page's `nextCursor`. */
+export type PageParams = { limit?: number; cursor?: string };
+
+function pageQuery(page: PageParams, extra: Record<string, string> = {}) {
+  const q = new URLSearchParams(extra);
+  if (page.limit !== undefined) q.set("limit", String(page.limit));
+  if (page.cursor) q.set("cursor", page.cursor);
+  const s = q.toString();
+  return s ? `?${s}` : "";
 }
 
 export function createApiClient(baseUrl: string, options: ApiClientOptions = {}) {
@@ -235,10 +246,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<PatientAccount>(`/patients/${patientId}/account`, post(input)),
     },
     labs: {
-      list: (patientId: string, type?: LabType) => {
-        const query = type ? `?type=${type}` : "";
-        return request<LabResult[]>(`/patients/${patientId}/labs${query}`);
-      },
+      /** Newest taken first, one page (`page.cursor` from the previous page's `nextCursor`). */
+      list: (patientId: string, type?: LabType, page: PageParams = {}) =>
+        request<Page<LabResult>>(`/patients/${patientId}/labs${pageQuery(page, type ? { type } : {})}`),
       create: (patientId: string, input: CreateLabInput) =>
         request<LabResult>(`/patients/${patientId}/labs`, post(input)),
       summary: (patientId: string, init?: RequestInit) =>
@@ -316,9 +326,11 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<unknown>(`/patients/${patientId}/dialysis/urine-output`, post(input)),
     },
     vitals: {
-      bloodPressure: (patientId: string, init?: RequestInit) => request<BloodPressureView[]>(`/patients/${patientId}/blood-pressure`, init),
+      bloodPressure: (patientId: string, page: PageParams = {}, init?: RequestInit) =>
+        request<Page<BloodPressureView>>(`/patients/${patientId}/blood-pressure${pageQuery(page)}`, init),
       addBloodPressure: (patientId: string, input: CreateBloodPressureInput) => request<unknown>(`/patients/${patientId}/blood-pressure`, post(input)),
-      glucose: (patientId: string, init?: RequestInit) => request<GlucoseView[]>(`/patients/${patientId}/glucose`, init),
+      glucose: (patientId: string, page: PageParams = {}, init?: RequestInit) =>
+        request<Page<GlucoseView>>(`/patients/${patientId}/glucose${pageQuery(page)}`, init),
       addGlucose: (patientId: string, input: CreateGlucoseInput) => request<unknown>(`/patients/${patientId}/glucose`, post(input)),
     },
     weights: {
@@ -376,7 +388,8 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */
-      list: (patientId: string, init?: RequestInit) => request<ClinicalNote[]>(`/patients/${patientId}/notes`, init),
+      list: (patientId: string, page: PageParams = {}, init?: RequestInit) =>
+        request<Page<ClinicalNote>>(`/patients/${patientId}/notes${pageQuery(page)}`, init),
       add: (patientId: string, input: CreateClinicalNoteInput) =>
         request<ClinicalNote>(`/patients/${patientId}/notes`, post(input)),
     },

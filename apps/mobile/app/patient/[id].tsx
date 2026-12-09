@@ -72,7 +72,7 @@ export default function PatientDetailScreen() {
         api.nutrition.idwg(id),
         api.nutrition.targets(id),
       ]);
-      setData({ patient, intake, labs, fluids, notes, fluidTarget, idwg, targets });
+      setData({ patient, intake, labs: labs.items, fluids, notes: notes.items, fluidTarget, idwg, targets });
       setError(null);
     } catch (e) {
       setError(errorMessage(e));

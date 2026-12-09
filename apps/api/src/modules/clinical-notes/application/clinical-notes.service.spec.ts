@@ -28,7 +28,7 @@ describe('ClinicalNotesService (CLAUDE.md §13)', () => {
     const { service, repo, patientId } = await setup();
     await service.add(patientId, DR, '  Kaliumu 2 həftədən sonra təkrarlayın  ', NOW);
     await service.add(patientId, DR, 'Maye qəbulu izlənsin', LATER);
-    const notes = await service.list(patientId);
+    const { items: notes } = await service.list(patientId);
     expect(notes.map((n) => n.text)).toEqual(['Maye qəbulu izlənsin', 'Kaliumu 2 həftədən sonra təkrarlayın']);
     expect(notes[0]?.author).toEqual({ id: DR, fullName: 'Dr. Leyla Əliyeva' });
     expect(repo.rows).toHaveLength(2);

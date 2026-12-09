@@ -1,5 +1,12 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { type CreateBloodPressureInput, createBloodPressureSchema, type CreateGlucoseInput, createGlucoseSchema } from '@clinic/domain';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  type CreateBloodPressureInput,
+  createBloodPressureSchema,
+  type CreateGlucoseInput,
+  createGlucoseSchema,
+  type PageQuery,
+  pageQuerySchema,
+} from '@clinic/domain';
 import { Audit } from '../../../common/audit/audit.decorator.js';
 import { type AuthUser, CurrentUser, OwnPatient } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
@@ -13,8 +20,8 @@ export class VitalsController {
 
   @Get('blood-pressure')
   @Audit('blood_pressure.read')
-  bloodPressure(@Param('patientId', ParseUUIDPipe) patientId: string) {
-    return this.vitals.bloodPressure(patientId);
+  bloodPressure(@Param('patientId', ParseUUIDPipe) patientId: string, @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery) {
+    return this.vitals.bloodPressure(patientId, page);
   }
 
   @Post('blood-pressure')
@@ -29,8 +36,8 @@ export class VitalsController {
 
   @Get('glucose')
   @Audit('glucose.read')
-  glucose(@Param('patientId', ParseUUIDPipe) patientId: string) {
-    return this.vitals.glucose(patientId);
+  glucose(@Param('patientId', ParseUUIDPipe) patientId: string, @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery) {
+    return this.vitals.glucose(patientId, page);
   }
 
   @Post('glucose')

@@ -88,7 +88,7 @@ function ReminderRow({ kind }: { kind: MeasureKind }) {
 
 /** Blood pressure: "120 / 80", optional pulse, measured now. */
 export function BloodPressureCard({ patientId, editable }: { patientId: string; editable: boolean }) {
-  const load = useCallback(() => api.vitals.bloodPressure(patientId), [patientId]);
+  const load = useCallback(async () => (await api.vitals.bloodPressure(patientId, { limit: SHOWN })).items, [patientId]);
   const { items, error, setError, reload } = useList<BloodPressureView>(load);
   const [form, setForm] = useState({ sys: '', dia: '', pulse: '' });
   const [busy, setBusy] = useState(false);
@@ -168,7 +168,7 @@ export function BloodPressureCard({ patientId, editable }: { patientId: string; 
 
 /** Blood glucose with its unit and context; shown in the unit it was entered in. */
 export function GlucoseCard({ patientId, editable }: { patientId: string; editable: boolean }) {
-  const load = useCallback(() => api.vitals.glucose(patientId), [patientId]);
+  const load = useCallback(async () => (await api.vitals.glucose(patientId, { limit: SHOWN })).items, [patientId]);
   const { items, error, setError, reload } = useList<GlucoseView>(load);
   const [value, setValue] = useState('');
   const [unit, setUnit] = useState<GlucoseUnit | null>(null);
