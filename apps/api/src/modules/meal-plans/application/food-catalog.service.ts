@@ -32,7 +32,7 @@ export class FoodCatalogService {
       for (const k of PLAN_NUTRIENTS) values[k] = f.per100g[k] ?? null;
       const protein = f.per100g.protein_g;
       values.animal_protein_g = isAnimalCategory(this.ruleset, f.category) ? (protein ?? null) : 0;
-      map.set(`food:${f.key}`, { ref: `food:${f.key}`, kind: 'food', usable: true, names: f.names, category: f.category, values });
+      map.set(`food:${f.key}`, { ref: `food:${f.key}`, kind: 'food', usable: true, names: f.names, category: f.category, values, foodKeys: [f.key], buy: [{ key: f.key, names: f.names, grams: 1 }] });
     }
     for (const r of recipes) {
       const values = emptyPlanValues();
@@ -54,7 +54,11 @@ export class FoodCatalogService {
       }
       values.animal_protein_g = animal === null ? null : round1(animal / r.servings);
       const usable = r.status === 'approved' && r.ingredients.every((i) => i.verificationStatus === 'verified');
-      map.set(`recipe:${r.key}`, { ref: `recipe:${r.key}`, kind: 'recipe', usable, names: r.names, category: r.category, values });
+      const foodKeys = r.ingredients.flatMap((i) => (i.foodKey ? [i.foodKey] : []));
+      const buy = r.ingredients.every((i) => i.foodKey && foodByKey.has(i.foodKey))
+        ? r.ingredients.map((i) => ({ key: i.foodKey!, names: foodByKey.get(i.foodKey!)!.names, grams: i.grams / r.servings }))
+        : undefined;
+      map.set(`recipe:${r.key}`, { ref: `recipe:${r.key}`, kind: 'recipe', usable, names: r.names, category: r.category, values, foodKeys, buy });
     }
     return map;
   }

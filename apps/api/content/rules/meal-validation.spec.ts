@@ -8,12 +8,13 @@ import {
   nutritionGuidelinesSchema,
   planGenerationBlock,
   type PlanValues,
+  foodChoices,
   validateMealPlan,
 } from '@clinic/domain';
 
 // Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v1.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v2.json', import.meta.url), 'utf8')));
 const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({
@@ -21,7 +22,7 @@ const v = (o: Partial<PlanValues>): PlanValues => ({
 });
 const entry = (ref: string, values: PlanValues, usable = true): [string, CatalogEntry] => [
   ref,
-  { ref, kind: ref.startsWith('recipe:') ? 'recipe' : 'food', usable, names: { az: ref, ru: ref, en: ref }, category: 'x', values },
+  { ref, kind: ref.startsWith('recipe:') ? 'recipe' : 'food', usable, names: { az: ref, ru: ref, en: ref }, category: 'x', values, foodKeys: [ref.split(':')[1] ?? ref] },
 ];
 // Per serving (recipe) / per 100 g (food).
 const catalog = new Map<string, CatalogEntry>([
@@ -37,9 +38,9 @@ const plan = (over?: (d: number) => AiMealPlan['days'][number]['meals']): AiMeal
   days: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
     day,
     meals: over?.(day) ?? [
-      { meal_type: 'breakfast', items: [{ ref: 'food:bread', amount: 100, unit: 'g' }], preparation_note: '' },
-      { meal_type: 'lunch', items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
-      { meal_type: 'dinner', items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
+      { meal_type: 'breakfast', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'food:bread', amount: 100, unit: 'g' }], preparation_note: '' },
+      { meal_type: 'lunch', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
+      { meal_type: 'dinner', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
     ],
   })),
 });
@@ -50,7 +51,7 @@ const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2300 });
 const run = (p: AiMealPlan, targets: NutrientTarget[], allergiesText: string | null = null) =>
   validateMealPlan(p, catalog, targets, ruleset, { allergiesText });
 
-describe('meal validation (nutrition-guidelines v1)', () => {
+describe('meal validation (nutrition-guidelines v2)', () => {
   it('±10 % for energy only, hard max limits, doctor approval always', () => {
     expect(ruleset).toMatchObject({ tolerancePercent: 10, toleranceAppliesTo: ['energy'], doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
   });
@@ -90,9 +91,9 @@ describe('meal validation (nutrition-guidelines v1)', () => {
 
   it('unknown nutrient value of a constrained nutrient → incomplete_data, never counted as 0', () => {
     const withMystery = plan(() => [
-      { meal_type: 'breakfast', items: [{ ref: 'food:mystery', amount: 100, unit: 'g' }], preparation_note: '' },
-      { meal_type: 'lunch', items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
-      { meal_type: 'dinner', items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
+      { meal_type: 'breakfast', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'food:mystery', amount: 100, unit: 'g' }], preparation_note: '' },
+      { meal_type: 'lunch', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
+      { meal_type: 'dinner', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
     ]);
     const r = run(withMystery, [SODIUM]);
     expect(r.days[0]?.totals.sodium_mg).toBeNull();
@@ -101,8 +102,8 @@ describe('meal validation (nutrition-guidelines v1)', () => {
 
   it('unknown or unverified references and a missing required meal fail', () => {
     const bad = plan((day) => [
-      { meal_type: 'breakfast', items: [{ ref: day === 1 ? 'food:invented' : 'food:pending', amount: 100, unit: 'g' }], preparation_note: '' },
-      { meal_type: 'lunch', items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
+      { meal_type: 'breakfast', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: day === 1 ? 'food:invented' : 'food:pending', amount: 100, unit: 'g' }], preparation_note: '' },
+      { meal_type: 'lunch', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
     ]);
     const codes = run(bad, []).findings.map((f) => f.code);
     expect(codes).toEqual(expect.arrayContaining(['unknown_ref', 'unusable_ref', 'structure']));
@@ -116,7 +117,7 @@ describe('meal validation (nutrition-guidelines v1)', () => {
 
   it('LLM output schema: 7 days, recipe in servings, food in grams, sane amounts', () => {
     expect(aiMealPlanSchema.safeParse(plan()).success).toBe(true);
-    const wrongUnit = plan(() => [{ meal_type: 'lunch', items: [{ ref: 'recipe:dish', amount: 150, unit: 'g' }], preparation_note: '' }]);
+    const wrongUnit = plan(() => [{ meal_type: 'lunch', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 150, unit: 'g' }], preparation_note: '' }]);
     expect(aiMealPlanSchema.safeParse(wrongUnit).success).toBe(false);
     expect(aiMealPlanSchema.safeParse({ ...plan(), days: plan().days.slice(0, 6) }).success).toBe(false);
   });
@@ -128,5 +129,34 @@ describe('meal validation (nutrition-guidelines v1)', () => {
     // High K lab without the clinician's limit: the doctor sets the limit first.
     expect(planGenerationBlock({ status: 'ready', targets: [target({ nutrient: 'potassium', unit: 'mg', status: 'monitoring', alert: 'lab_high' })] })).toBe('targets_require_doctor');
     expect(planGenerationBlock({ status: 'ready', targets: [target({ nutrient: 'potassium', unit: 'mg', status: 'monitoring' })] })).toBeNull();
+  });
+
+  it('food choice (approved 2026-12-09): excluded → failed, avoided → requires review', () => {
+    const hd = { profiles: ['hemodialysis', 'diabetes'], potassiumHigh: false, allowUnapproved: false };
+    const choice = foodChoices(guidelines, hd);
+    expect(choice.exclude.get('cheese_feta')).toEqual(['food_choice.hemodialysis.phosphorus', 'food_choice.kidney.salty_foods']);
+    // Dr. Leyla 2026-12-09: refined carbohydrate, potato, dill are excluded; whole grains preferred for diabetes + HD.
+    for (const k of ['bread_white', 'rice_white_cooked', 'pasta_dry', 'potato_raw', 'wheat_flour_white', 'dill_fresh']) expect(choice.exclude.has(k)).toBe(true);
+    expect(choice.avoid.has('bread_whole_wheat')).toBe(false);
+    expect(choice.avoid.has('tomato_raw')).toBe(true);
+    // High potassium: the "avoid" potassium foods become excluded.
+    expect(foodChoices(guidelines, { ...hd, potassiumHigh: true }).exclude.has('tomato_raw')).toBe(true);
+    // HD without diabetes: whole grains stay "avoid"; potato only "avoid".
+    const hdOnly = foodChoices(guidelines, { ...hd, profiles: ['hemodialysis'] });
+    expect(hdOnly.avoid.has('bread_whole_wheat')).toBe(true);
+    expect(hdOnly.avoid.has('potato_raw')).toBe(true);
+    const local = new Map(catalog);
+    local.set('food:cheese_feta', { ...catalog.get('food:bread')!, ref: 'food:cheese_feta', foodKeys: ['cheese_feta'] });
+    const withFeta = plan((day) => [
+      { meal_type: 'breakfast', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'food:cheese_feta', amount: 30, unit: 'g' }], preparation_note: '' },
+      { meal_type: 'lunch', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: '' },
+      { meal_type: 'dinner', dish_name: 'X', photo: 'stew', steps: [], items: [{ ref: 'recipe:dish', amount: 1, unit: 'serving' }], preparation_note: String(day) },
+    ]);
+    const r = validateMealPlan(withFeta, local, [], ruleset, { allergiesText: null, foodChoice: choice });
+    expect(r.outcome).toBe('failed');
+    expect(r.findings.filter((f) => f.code === 'food_excluded').map((f) => f.ref)).toEqual(['food:cheese_feta']);
+    const white = new Map(catalog);
+    white.set('food:bread', { ...catalog.get('food:bread')!, foodKeys: ['tomato_raw'] });
+    expect(validateMealPlan(plan(), white, [], ruleset, { allergiesText: null, foodChoice: choice }).outcome).toBe('requires_review');
   });
 });

@@ -3,6 +3,7 @@ import type { FoodCategory, FoodNutrient } from './foods.js';
 import type { NutrientTarget } from './rules/nutrients.js';
 import type { NutritionGuidelines } from './rules/guidelines.js';
 import { msg } from './text.js';
+import { choiceFor, type FoodChoice } from './rules/food-choice.js';
 
 // 7-day meal plans (CLAUDE.md §10, §11). The LLM proposes only references to verified
 // foods / approved recipes and amounts; every number shown is recalculated here from the
@@ -26,6 +27,10 @@ export function checkPortion(i: { ref: string; amount: number; unit: 'serving' |
 }
 const itemSchema = z.strictObject({ ref, amount: z.number().positive(), unit: z.enum(['serving', 'g']) }).superRefine(checkPortion);
 
+/** Dish photo kinds the model picks from; the app maps each to a checked photo (decoration only). */
+export const MEAL_PHOTOS = ['soup', 'stew', 'grilled_meat', 'chicken', 'fish', 'dolma', 'porridge', 'eggs', 'salad', 'vegetables', 'fruit', 'dairy'] as const;
+export type MealPhoto = (typeof MEAL_PHOTOS)[number];
+
 /** Schema of the LLM output (CLAUDE.md §10). Version it with MEAL_PLAN_SCHEMA_VERSION. */
 export const aiMealPlanSchema = z.strictObject({
   language: z.enum(['az', 'ru', 'en']),
@@ -37,7 +42,10 @@ export const aiMealPlanSchema = z.strictObject({
           .array(
             z.strictObject({
               meal_type: z.enum(MEAL_TYPES),
+              dish_name: z.string().trim().min(1).max(80),
+              photo: z.enum(MEAL_PHOTOS),
               items: z.array(itemSchema).min(1).max(8),
+              steps: z.array(z.string().trim().min(1).max(200)).max(8),
               preparation_note: z.string().max(300),
             }),
           )
@@ -48,7 +56,7 @@ export const aiMealPlanSchema = z.strictObject({
     .length(7),
 });
 export type AiMealPlan = z.infer<typeof aiMealPlanSchema>;
-export const MEAL_PLAN_SCHEMA_VERSION = 1;
+export const MEAL_PLAN_SCHEMA_VERSION = 3;
 
 /** JSON Schema sent to the model as the structured-output format (kept in sync with the Zod schema above). */
 export const AI_MEAL_PLAN_JSON_SCHEMA = {
@@ -70,9 +78,12 @@ export const AI_MEAL_PLAN_JSON_SCHEMA = {
             items: {
               type: 'object',
               additionalProperties: false,
-              required: ['meal_type', 'items', 'preparation_note'],
+              required: ['meal_type', 'dish_name', 'photo', 'items', 'steps', 'preparation_note'],
               properties: {
                 meal_type: { type: 'string', enum: [...MEAL_TYPES] },
+                dish_name: { type: 'string' },
+                photo: { type: 'string', enum: [...MEAL_PHOTOS] },
+                steps: { type: 'array', items: { type: 'string' } },
                 preparation_note: { type: 'string' },
                 items: {
                   type: 'array',
@@ -114,7 +125,24 @@ export type CatalogEntry = {
   category: string;
   /** Per serving (recipe) or per 100 g (food); null = unknown. */
   values: PlanValues;
+  /** Food keys inside: the food itself, or the recipe's ingredients (for food-choice rules). */
+  foodKeys: string[];
+  /** Raw foods to buy per unit (per gram of a food, per serving of a recipe); absent = unknown. */
+  buy?: ShoppingLine[];
 };
+
+/** One line of a shopping list: a verified food and its raw weight. */
+export type ShoppingLine = { key: string; names: { az: string; ru: string; en: string }; grams: number };
+
+/** Sum the raw foods of the given items into one list, heaviest first (grams rounded up). */
+export function shoppingList(items: ReadonlyArray<{ buy?: readonly ShoppingLine[] }>): ShoppingLine[] {
+  const by = new Map<string, ShoppingLine>();
+  for (const it of items) for (const l of it.buy ?? []) {
+    const cur = by.get(l.key);
+    by.set(l.key, { key: l.key, names: l.names, grams: (cur?.grams ?? 0) + l.grams });
+  }
+  return [...by.values()].map((l) => ({ ...l, grams: Math.ceil(l.grams) })).sort((a, b) => b.grams - a.grams || a.key.localeCompare(b.key));
+}
 
 export type PlanFinding = {
   severity: 'fail' | 'review' | 'incomplete' | 'info';
@@ -128,7 +156,13 @@ export type PlanFinding = {
     | 'unknown_value'
     | 'target_not_checked'
     | 'allergies_free_text'
-    | 'salt_not_counted';
+    | 'salt_not_counted'
+    | 'food_excluded'
+    | 'food_avoid'
+    | 'unknown_dish'
+    | 'dish_meal_type'
+    | 'variety'
+    | 'bread_limit';
   day?: number;
   nutrient?: PlanNutrient;
   value?: number;
@@ -205,9 +239,9 @@ export function validateMealPlan(
   catalog: Map<string, CatalogEntry>,
   targets: NutrientTarget[],
   ruleset: MealValidationRuleset,
-  ctx: { allergiesText: string | null },
+  ctx: { allergiesText: string | null; foodChoice?: FoodChoice; extraFindings?: PlanFinding[] },
 ): { outcome: MealPlanOutcome; findings: PlanFinding[]; days: DayTotals[] } {
-  const findings: PlanFinding[] = [];
+  const findings: PlanFinding[] = [...(ctx.extraFindings ?? [])];
 
   // Structure: days 1..7 once each, required meals present.
   const dayNumbers = plan.days.map((d) => d.day).sort((a, b) => a - b);
@@ -268,6 +302,15 @@ export function validateMealPlan(
     }
   }
 
+  if (ctx.foodChoice) {
+    const refs = new Set(plan.days.flatMap((d) => d.meals.flatMap((m) => m.items.map((i) => i.ref))));
+    for (const ref of refs) {
+      const e = catalog.get(ref);
+      const c = e ? choiceFor(e, ctx.foodChoice) : null;
+      if (c?.action === 'exclude') findings.push({ severity: 'fail', code: 'food_excluded', ref, message: msg('finding_food_excluded', { ref, rules: c.ruleIds.join(', ') }) });
+      else if (c?.action === 'avoid') findings.push({ severity: 'review', code: 'food_avoid', ref, message: msg('finding_food_avoid', { ref, rules: c.ruleIds.join(', ') }) });
+    }
+  }
   if (ctx.allergiesText) {
     findings.push({ severity: 'review', code: 'allergies_free_text', message: msg('finding_allergies') });
   }

@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  choiceFor,
+  type FoodChoice,
   type AiMealPlan,
-  aiMealPlanSchema,
+  aiMenuSchema,
+  availableDishes,
+  type DishTemplate,
+  type DishTemplates,
+  expandMenu,
+  menuRuleFindings,
   type Answer,
   type CatalogEntry,
   MEAL_PLAN_SCHEMA_VERSION,
@@ -34,6 +41,7 @@ import { FoodCatalogService, MEAL_VALIDATION_RULESET } from './food-catalog.serv
 
 export { MEAL_VALIDATION_RULESET };
 export const MEAL_PLAN_PROMPT = Symbol('MEAL_PLAN_PROMPT');
+export const DISH_TEMPLATES = Symbol('DISH_TEMPLATES');
 export type MealPlanPrompt = { version: string; text: string };
 
 export const MEAL_PLAN_LIMITS = {
@@ -50,6 +58,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const emptyValues = (): PlanValues => ({
   energy_kcal: null, protein_g: null, carbohydrate_g: null, fat_g: null, sodium_mg: null, potassium_mg: null, phosphorus_mg: null, calcium_mg: null, animal_protein_g: null,
 });
+/** Calendar month (1–12) in the patient's zone (Asia/Baku, CLAUDE.md §4). */
+const bakuMonth = (now: Date) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Baku', month: 'numeric' }).format(now));
 const textAnswer = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'string' && a.value.trim() ? a.value.trim() : null);
 
 @Injectable()
@@ -63,6 +73,7 @@ export class MealPlansService {
     @Inject(MEAL_PLAN_PROVIDER) private readonly provider: MealPlanProvider,
     @Inject(MEAL_VALIDATION_RULESET) private readonly ruleset: MealValidationRuleset,
     @Inject(MEAL_PLAN_PROMPT) private readonly prompt: MealPlanPrompt,
+    @Inject(DISH_TEMPLATES) private readonly dishTemplates: DishTemplates,
     private readonly targetsService: NutrientTargetsService,
     private readonly catalog: FoodCatalogService,
     private readonly questionnaires: QuestionnairesService,
@@ -120,7 +131,9 @@ export class MealPlansService {
     };
     await this.repo.insert(plan);
     const allergies = await this.allergies(patientId, now);
-    const job = this.run(plan, targets.inputs.profiles, allergies)
+    const potassiumHigh = targets.targets.some((t) => t.nutrient === 'potassium' && t.alert === 'lab_high');
+    const choice = this.targetsService.foodChoice(targets.inputs.profiles, potassiumHigh);
+    const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now))
       .catch((e: unknown) => this.logger.error(`meal plan ${plan.id} failed: ${e instanceof Error ? e.message : 'unknown'}`))
       .finally(() => this.jobs.delete(plan.id));
     this.jobs.set(plan.id, job);
@@ -132,26 +145,31 @@ export class MealPlansService {
     await this.jobs.get(planId);
   }
 
-  private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null) {
+  private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null, choice: FoodChoice, month: number) {
     const catalog = await this.catalog.build();
-    const usable = [...catalog.values()].filter((e) => e.usable);
+    // Only verified foods outside the patient's "exclude" lists; a dish needing any other food is not offered.
+    const allowed = (k: string) => {
+      const e = catalog.get(`food:${k}`);
+      return !!e?.usable && choiceFor(e, choice)?.action !== 'exclude';
+    };
+    const dishes = availableDishes(this.dishTemplates, { allowed, month, allowUnapproved: this.targetsService.allowDraft });
+    const diabetes = profiles.includes('diabetes') || profiles.includes('dkd');
     const targets = plan.targets.targets;
     const context = {
       language: 'az',
       profiles,
       allergies_patient_text: allergies,
       targets: targets.map((t) => ({ nutrient: t.nutrient, status: t.status, min: t.min, max: t.max, unit: t.unit })),
-      catalog: usable.map((e) => ({
-        ref: e.ref,
-        name: e.names.az,
-        category: e.category,
-        per: e.kind === 'recipe' ? '1 serving' : '100 g',
-        values: Object.fromEntries(Object.entries(e.values).map(([k, v]) => [k, v === null ? null : round1(v)])),
-      })),
+      menu_rules: {
+        snacks_per_day: diabetes ? this.dishTemplates.rules.snacksPerDay.diabetes : this.dishTemplates.rules.snacksPerDay.default,
+        same_dish_max_per_week: this.dishTemplates.rules.maxPerWeek,
+        bread_max_g_per_day: this.dishTemplates.rules.breadMaxGramsPerDay,
+      },
+      dishes: dishes.map((d) => this.dishContext(d, catalog, allowed, choice)),
     };
     const system = this.prompt.text.replace('{{tolerance}}', String(this.ruleset.tolerancePercent));
 
-    let best: { plan: AiMealPlan; result: ReturnType<typeof validateMealPlan> } | null = null;
+    let best: { plan: AiMealPlan; fluid: ReturnType<typeof expandMenu>['dishIds']; result: ReturnType<typeof validateMealPlan> } | null = null;
     let feedback: { plan: unknown; findings: PlanFinding[] } | null = null;
     let attempts = 0;
     let model: string | null = null;
@@ -169,14 +187,24 @@ export class MealPlansService {
         model = out.model;
         inputTokens += out.inputTokens;
         outputTokens += out.outputTokens;
-        const parsed = aiMealPlanSchema.safeParse(out.raw);
+        const parsed = aiMenuSchema.safeParse(out.raw);
         if (!parsed.success) {
           const msg = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`);
           feedback = { plan: out.raw, findings: msg.map((m) => ({ severity: 'fail', code: 'structure', message: m })) };
           continue;
         }
-        const result = validateMealPlan(parsed.data, catalog, targets, this.ruleset, { allergiesText: allergies });
-        if (!best || best.result.outcome === 'failed') best = { plan: parsed.data, result };
+        // Dish ids → foods and grams (backend), then the same independent validation as before.
+        const expanded = expandMenu(parsed.data, dishes, allowed);
+        const rules = menuRuleFindings(expanded.plan, expanded.dishIds, this.dishTemplates.rules, {
+          diabetes,
+          isBread: (ref) => catalog.get(ref)?.category === 'bread',
+        });
+        const result = validateMealPlan(expanded.plan, catalog, targets, this.ruleset, {
+          allergiesText: allergies,
+          foodChoice: choice,
+          extraFindings: [...expanded.findings, ...rules],
+        });
+        if (!best || best.result.outcome === 'failed') best = { plan: expanded.plan, fluid: expanded.dishIds, result };
         if (result.outcome !== 'failed') break;
         feedback = { plan: parsed.data, findings: result.findings };
       }
@@ -203,21 +231,52 @@ export class MealPlansService {
       errorCode: null,
       outcome: best.result.outcome,
       plan: best.plan,
-      resolved: this.resolve(best.plan, catalog),
+      resolved: this.resolve(best.plan, catalog, best.fluid),
       totals: best.result.days,
       findings: best.result.findings,
       model, attempts, inputTokens, outputTokens, finishedAt: new Date(),
     });
   }
 
-  private resolve(plan: AiMealPlan, catalog: Map<string, CatalogEntry>): ResolvedDay[] {
+  /** One dish as the model sees it: ingredients with alternatives, values of a 1.0 portion (first allowed foods). */
+  private dishContext(d: DishTemplate, catalog: Map<string, CatalogEntry>, allowed: (k: string) => boolean, choice: FoodChoice) {
+    const values = emptyValues();
+    let avoid = false;
+    for (const k of PLAN_VALUE_KEYS) values[k] = 0;
+    const ingredients = d.ingredients.map((i) => {
+      const options = i.foods.filter(allowed);
+      const e = catalog.get(`food:${options[0]}`);
+      if (e && choiceFor(e, choice)?.action === 'avoid') avoid = true;
+      for (const k of PLAN_VALUE_KEYS) {
+        const v = e?.values[k];
+        const cur = values[k];
+        values[k] = v === null || v === undefined || cur === null ? null : cur + (v * i.grams) / 100;
+      }
+      return { grams: i.grams, options: options.map((f) => ({ food: f, name: catalog.get(`food:${f}`)?.names.az ?? f })) };
+    });
+    return {
+      id: d.id,
+      name: d.name.az,
+      meal_types: d.mealTypes,
+      ingredients,
+      per_portion_1: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v === null ? null : round1(v)])),
+      ...(d.fluidMl ? { fluid_ml: d.fluidMl } : {}),
+      ...(avoid ? { avoid: true } : {}),
+    };
+  }
+
+  private resolve(plan: AiMealPlan, catalog: Map<string, CatalogEntry>, dishIds: ReturnType<typeof expandMenu>['dishIds'] = []): ResolvedDay[] {
     return [...plan.days]
       .sort((a, b) => a.day - b.day)
       .map((d) => ({
         day: d.day,
-        meals: d.meals.map((m) => ({
+        meals: d.meals.map((m, idx) => ({
+          ...this.fluidOf(dishIds, d.day, d.meals, idx),
           mealType: m.meal_type,
           note: m.preparation_note,
+          dish: m.dish_name,
+          photo: m.photo,
+          steps: m.steps,
           items: m.items.map((i) => {
             const e = catalog.get(i.ref);
             const f = i.unit === 'serving' ? i.amount : i.amount / 100;
@@ -226,10 +285,19 @@ export class MealPlansService {
               const v = e.values[k];
               values[k] = v === null ? null : round1(v * f);
             }
-            return { ref: i.ref, names: e?.names ?? { az: i.ref, ru: i.ref, en: i.ref }, amount: i.amount, unit: i.unit, values };
+            const buy = e?.buy?.map((l) => ({ ...l, grams: round1(l.grams * i.amount) }));
+            return { ref: i.ref, names: e?.names ?? { az: i.ref, ru: i.ref, en: i.ref }, amount: i.amount, unit: i.unit, values, ...(buy ? { buy } : {}) };
           }),
         })),
       }));
+  }
+
+  /** Liquid of the idx-th meal of a day (soups, kefir), matched by meal order within its meal type. */
+  private fluidOf(dishIds: ReturnType<typeof expandMenu>['dishIds'], day: number, meals: AiMealPlan['days'][number]['meals'], idx: number) {
+    const type = meals[idx]!.meal_type;
+    const nth = meals.slice(0, idx).filter((m) => m.meal_type === type).length;
+    const x = dishIds.filter((y) => y.day === day && y.mealType === type)[nth];
+    return x ? { dishId: x.dishId, ...(x.fluidMl ? { fluidMl: x.fluidMl } : {}) } : {};
   }
 
   private async allergies(patientId: string, now: Date) {

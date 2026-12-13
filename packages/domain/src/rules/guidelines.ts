@@ -152,8 +152,8 @@ const guidelinesObject = z.strictObject({
       /** Food category → phosphorus source (food data curation). */
       sourceByCategory: z.strictObject({ governance: governanceSchema, map: z.record(z.string(), z.enum(PHOSPHORUS_SOURCES)) }),
     }),
-    /** A per-100 g threshold for "high potassium food" warnings; null = not configured (no per-food warning). */
-    highPotassiumFood: z.strictObject({ governance: governanceSchema, mgPer100g: z.number().positive().nullable() }),
+    /** v1 only: a per-100 g "high potassium food" threshold, never configured; v2 uses named lists (foodChoice). */
+    highPotassiumFood: z.strictObject({ governance: governanceSchema, mgPer100g: z.number().positive().nullable() }).optional(),
     calcium: z.array(
       z.strictObject({
         governance: governanceSchema,
@@ -181,6 +181,27 @@ const guidelinesObject = z.strictObject({
         consecutiveSessions: z.number().int().positive().nullable(),
       }),
     }),
+
+    /**
+     * Food choice by pathway, as named lists the clinician approves (no numeric food thresholds):
+     * `exclude` never enters a menu, `avoid` only with the doctor's review. A recipe follows its
+     * strictest ingredient. `when: potassium_high` applies while the latest potassium is above the lab range.
+     * `match: all` needs every listed profile (a combination); `prefer` lifts foods out of other rules' `avoid`
+     * (never out of `exclude`).
+     */
+    foodChoice: z
+      .array(
+        z.strictObject({
+          governance: governanceSchema,
+          profiles: z.array(key).min(1),
+          match: z.enum(['any', 'all']).default('any'),
+          when: z.enum(['always', 'potassium_high']),
+          exclude: z.array(key),
+          avoid: z.array(key),
+          prefer: z.array(key).default([]),
+        }),
+      )
+      .default([]),
 
     mealValidation: z.strictObject({
       governance: governanceSchema,
@@ -221,11 +242,13 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   }
   for (const r of g.animalProtein) out.push(r.governance);
   for (const r of g.sodium) out.push(r.governance);
-  out.push(g.potassium.governance, g.phosphorus.governance, g.phosphorus.sourceByCategory.governance, g.highPotassiumFood.governance);
+  out.push(g.potassium.governance, g.phosphorus.governance, g.phosphorus.sourceByCategory.governance);
+  if (g.highPotassiumFood) out.push(g.highPotassiumFood.governance);
   for (const r of g.calcium) out.push(r.governance);
   out.push(g.fiber.governance, g.carbohydrate.governance);
   out.push(g.fluid.prescriptionOnly.governance, g.fluid.residualUrineFreshness.governance, g.fluid.idwg.governance, g.fluid.ufRate.governance, g.fluid.aboveTargetWeight.governance);
   for (const r of g.fluid.rules) out.push(r.governance);
+  for (const r of g.foodChoice) out.push(r.governance);
   out.push(g.mealValidation.governance);
   for (const r of g.externalRules) out.push(r.governance);
   return out;

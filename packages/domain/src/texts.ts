@@ -165,7 +165,14 @@ const clinical = {
   finding_above_max: { az: '{day}-ci gün: {nutrient} {value} > {max}', ru: 'День {day}: {nutrient} {value} > {max}', en: 'Day {day}: {nutrient} {value} > {max}' },
   finding_below_min: { az: '{day}-ci gün: {nutrient} {value} < {min}', ru: 'День {day}: {nutrient} {value} < {min}', en: 'Day {day}: {nutrient} {value} < {min}' },
   finding_out_of_range: { az: '{day}-ci gün: {nutrient} {value}, icazə {lo}–{hi}', ru: 'День {day}: {nutrient} {value}, допустимо {lo}–{hi}', en: 'Day {day}: {nutrient} {value}, allowed {lo}–{hi}' },
+  finding_food_excluded: { az: 'Bu diaqnoz üçün olmayan qida: {ref} ({rules})', ru: 'Продукт, недопустимый при этом диагнозе: {ref} ({rules})', en: 'Food not allowed for this condition: {ref} ({rules})' },
+  finding_food_avoid: { az: 'Az olmalı qida, həkim baxsın: {ref} ({rules})', ru: 'Продукт, который следует ограничить; нужен просмотр врача: {ref} ({rules})', en: 'Food to limit, doctor to review: {ref} ({rules})' },
   finding_allergies: { az: 'Allergiyalar sərbəst mətndir, avtomatik yoxlanmır; həkim yoxlamalıdır.', ru: 'Аллергии записаны свободным текстом и не проверяются автоматически; должен проверить врач.', en: 'Allergies are free text and not checked automatically; a doctor must check.' },
+  finding_unknown_dish: { az: 'Gün {day}: təsdiqlənmiş siyahıda olmayan yemək: {id}', ru: 'День {day}: блюдо не из утверждённого списка: {id}', en: 'Day {day}: dish not in the approved list: {id}' },
+  finding_dish_meal_type: { az: 'Gün {day}: {id} yeməyi bu yemək vaxtına ({meal}) uyğun deyil', ru: 'День {day}: блюдо {id} не подходит для этого приёма пищи ({meal})', en: 'Day {day}: dish {id} does not fit this meal ({meal})' },
+  finding_variety: { az: '{id} yeməyi həftədə {n} dəfədir (ən çox {max})', ru: 'Блюдо {id} повторяется {n} раз в неделю (не более {max})', en: 'Dish {id} appears {n} times a week (at most {max})' },
+  finding_snacks: { az: 'Gün {day}: ara yemək sayı {n}, olmalıdır {expected}', ru: 'День {day}: перекусов {n}, должно быть {expected}', en: 'Day {day}: {n} snacks, expected {expected}' },
+  finding_bread: { az: 'Gün {day}: çörək {grams} q, ən çox {max} q', ru: 'День {day}: хлеб {grams} г, не более {max} г', en: 'Day {day}: bread {grams} g, at most {max} g' },
   finding_salt: { az: 'Reseptlərə əlavə edilən duz natriuma daxil deyil.', ru: 'Соль, добавляемая в рецепты, не учтена в натрии.', en: 'Salt added to recipes is not included in sodium.' },
 } satisfies Record<string, T>;
 

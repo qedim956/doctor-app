@@ -1,4 +1,4 @@
-import type { AiMealPlan, DayTotals, MealPlanOutcome, MealType, NutrientTarget, PlanFinding, PlanValues } from '@clinic/domain';
+import type { AiMealPlan, DayTotals, MealPlanOutcome, MealPhoto, MealType, NutrientTarget, PlanFinding, PlanValues, ShoppingLine } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 
 export type TargetsSnapshot = {
@@ -17,10 +17,13 @@ export type ResolvedItem = {
   unit: 'serving' | 'g';
   /** This item's share (amount applied), from the database at generation time. */
   values: PlanValues;
+  /** Raw foods to buy for this item (schema 2+); absent on older plans. */
+  buy?: ShoppingLine[];
 };
 export type ResolvedDay = {
   day: number;
-  meals: Array<{ mealType: MealType; note: string; items: ResolvedItem[] }>;
+  /** dish / photo / steps: schema 2+; absent on older plans. */
+  meals: Array<{ mealType: MealType; note: string; dishId?: string; fluidMl?: number; dish?: string; photo?: MealPhoto; steps?: string[]; items: ResolvedItem[] }>;
 };
 
 export type StoredMealPlan = {

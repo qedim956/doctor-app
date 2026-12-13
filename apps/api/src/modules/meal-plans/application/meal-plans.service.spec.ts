@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { AiMealPlan } from '@clinic/domain';
+import type { AiMenu } from '@clinic/domain';
 import { DomainError, NotFoundError } from '../../../common/errors.js';
 import { DialysisService } from '../../dialysis/application/dialysis.service.js';
 import { InMemoryDialysisRepository } from '../../dialysis/infrastructure/dialysis.repositories.js';
@@ -20,7 +20,7 @@ import {
 import { RecipesService } from '../../recipes/application/recipes.service.js';
 import { InMemoryRecipeRepository } from '../../recipes/infrastructure/recipe.repositories.js';
 import { AiProviderError, type MealPlanProvider, type ProviderResult } from '../domain/meal-plan.js';
-import { loadMealPlanPrompt, loadMealValidationRuleset } from '../infrastructure/meal-plan-content.loader.js';
+import { loadDishTemplates, loadMealPlanPrompt, loadMealValidationRuleset } from '../infrastructure/meal-plan-content.loader.js';
 import { InMemoryMealPlanRepository } from '../infrastructure/meal-plan.repositories.js';
 import { FoodCatalogService } from './food-catalog.service.js';
 import { MealPlansService } from './meal-plans.service.js';
@@ -30,16 +30,18 @@ const USER = '11111111-1111-4111-8111-111111111111';
 const DOCTOR = '22222222-2222-4222-8222-222222222222';
 const read = (p: string): unknown => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 
-/** A plan of real catalog references (amounts chosen for the test, not clinical advice). */
-const PLAN: AiMealPlan = {
+/** A menu of real dish templates (portions chosen for the test, not clinical advice); CKD → 1 snack a day. */
+const B = ['b.oats_apple', 'b.oats_apple', 'b.oat_pancake', 'b.oat_pancake', 'xd.spinach_kuku', 'xd.spinach_kuku', 'b.eggs_cucumber'];
+const L = ['l.chicken_bulgur_soup', 'l.yarpaq_dolma_bulgur', 'l.kalam_dolma', 'l.sturgeon_buckwheat', 'xd.lentil_soup', 'xh.plov_small', 'xh.dusbere'];
+const D = ['d.chicken_buckwheat', 'd.eggplant_dolma', 'xd.chicken_beans', 'xh.pasta_chicken', 'd.salmon_veg', 'd.beef_lula', 'd.chicken_guvec'];
+const S = ['s.apple', 's.pear', 's.apple', 's.pear', 's.apple', 's.pear', 's.apple'];
+const meal = (meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack', dish_id: string) =>
+  ({ meal_type, dish_id, portion: 1, use: [], dish_name: 'X', photo: 'stew' as const, steps: [], preparation_note: '' });
+const PLAN: AiMenu = {
   language: 'az',
-  days: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
-    day,
-    meals: [
-      { meal_type: 'breakfast', items: [{ ref: 'food:tomato_raw', amount: 150, unit: 'g' }], preparation_note: '' },
-      { meal_type: 'lunch', items: [{ ref: 'recipe:plov_lamb', amount: 1, unit: 'serving' }], preparation_note: '' },
-      { meal_type: 'dinner', items: [{ ref: 'food:potato_raw', amount: 200, unit: 'g' }], preparation_note: 'Bişirib verin.' },
-    ],
+  days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({
+    day: i + 1,
+    meals: [meal('breakfast', B[i]!), meal('lunch', L[i]!), meal('dinner', D[i]!), meal('snack', S[i]!)],
   })),
 };
 
@@ -103,7 +105,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
   );
   const provider = new FakeProvider(answers);
   const repo = new InMemoryMealPlanRepository();
-  const service = new MealPlansService(repo, provider, loadMealValidationRuleset(), loadMealPlanPrompt(), targets, new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), questionnaires, patients);
+  const service = new MealPlansService(repo, provider, loadMealValidationRuleset(), loadMealPlanPrompt(), loadDishTemplates(), targets, new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), questionnaires, patients);
   const generate = async () => {
     const started = await service.generate(patient.id, USER, NOW);
     await service.settled(started.id);
@@ -124,9 +126,15 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     expect(started.status).toBe('generating');
     // a plan that misses the targets is regenerated once (bounded), then kept for the doctor
     expect(plan.attempts).toBe(plan.outcome === 'failed' ? 2 : 1);
-    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v2', schema: 1, validationRuleset: 1, model: 'fake-model' } });
-    expect(plan.days?.[0]?.meals[1]?.items[0]).toMatchObject({ ref: 'recipe:plov_lamb', names: { az: expect.any(String) } });
+    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v6', schema: 3, validationRuleset: 2, model: 'fake-model' } });
+    // the dish is expanded by the backend into its foods (raw grams × portion)
+    expect(plan.days?.[0]?.meals[1]?.items[0]).toMatchObject({ ref: 'food:chicken_meat_raw', amount: 100, names: { az: expect.any(String) } });
     expect(plan.totals?.[0]?.totals.energy_kcal).toBeGreaterThan(0);
+    // dish, photo, steps and the raw foods to buy (a food: its own weight; a recipe: ingredients per serving)
+    const meals = plan.days?.[0]?.meals ?? [];
+    expect(meals[2]).toMatchObject({ dish: 'X', photo: 'stew', steps: [], dishId: 'd.chicken_buckwheat' });
+    expect(meals[1]).toMatchObject({ dishId: 'l.chicken_bulgur_soup', fluidMl: 300 });
+    expect(meals[2]?.items[0]?.buy).toEqual([{ key: 'chicken_thigh_raw', names: expect.any(Object), grams: 120 }]);
   });
 
   it('sends no name and only verified catalog references to the LLM; allergy text marked as patient text', async () => {
@@ -135,7 +143,8 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     const user = s.provider.calls[0]?.user ?? '';
     expect(user).not.toContain('Test Pasiyent');
     expect(user).toContain('"allergies_patient_text":"qoz"');
-    expect(user).toContain('recipe:plov_lamb');
+    expect(user).toContain('l.chicken_bulgur_soup');
+    expect(user).not.toContain('cheese_feta'); // excluded for kidney disease: dishes with feta are not offered
     expect(s.provider.calls[0]?.system).toContain('±10 %');
   });
 

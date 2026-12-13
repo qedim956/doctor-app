@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { AI_MEAL_PLAN_JSON_SCHEMA } from '@clinic/domain';
+import { AI_MENU_JSON_SCHEMA } from '@clinic/domain';
 import { AiProviderError, type MealPlanProvider, type ProviderResult } from '../domain/meal-plan.js';
 
 export type AiConfig = { model: string; timeoutMs: number };
@@ -41,7 +41,7 @@ export class AnthropicMealPlanProvider implements MealPlanProvider {
         max_tokens: 32000,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: AI_MEAL_PLAN_JSON_SCHEMA } },
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: AI_MENU_JSON_SCHEMA } },
         system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: user }],
       });
