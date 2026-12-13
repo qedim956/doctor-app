@@ -65,7 +65,7 @@ export function PatientMealPlanCard({ patientId, canGenerate }: { patientId: str
       {pending?.status === 'generation_failed' && <ErrorBanner message={planError(pending.errorCode) ?? tr('mealPlan.failed')} />}
 
       {current ? (
-        <MealPlanView plan={current} />
+        <MealPlanView plan={current} patient />
       ) : (
         loaded && (
           <Card>

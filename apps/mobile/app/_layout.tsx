@@ -71,6 +71,7 @@ function RootNavigator() {
         <Stack.Screen name="recipe/[id]" options={{ headerShown: true, title: t('screens.recipe') }} />
         <Stack.Screen name="labs" options={{ headerShown: true, title: t('screens.labs') }} />
         <Stack.Screen name="diary-add" options={{ headerShown: true, title: t('screens.diaryAdd') }} />
+        <Stack.Screen name="shopping" options={{ headerShown: true, title: t('screens.shopping') }} />
       </Stack.Protected>
       <Stack.Protected guard={isDoctor}>
         <Stack.Screen name="clinician" />
