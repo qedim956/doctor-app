@@ -120,7 +120,7 @@ Pin dependency versions. Do not add a library without a clear need and say why.
   /api              # NestJS backend (@clinic/api)
   /doctor-panel     # Next.js doctor dashboard (@clinic/doctor-panel)
   /mobile           # Expo patient app (@clinic/mobile)
-  (planned) admin / clinical-review UI: separate app or a role-gated area of doctor-panel — decide before building
+  admin / clinical-review UI: role-gated `/admin` area of doctor-panel (decided 2026-12-09)
 /packages
   /domain           # @clinic/domain: framework-free Zod schemas, domain types, pure functions
   /api-client       # @clinic/api-client: createApiClient(baseUrl), shared by mobile and panel
@@ -489,7 +489,8 @@ pnpm dev          # API :3000 + panel :3001  (restart after rebuilding packages)
 pnpm dev:mobile   # Expo
 pnpm check        # lint + typecheck + test + build (same as CI and pre-push)
 pnpm --filter @clinic/api create-doctor   # create a doctor account (CLI)
-pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14)
+pnpm --filter @clinic/api approve-doctor -- --email x@y.az [--reject]   # approve a self-registered doctor (§14; also in panel /admin)
+pnpm --filter @clinic/api grant-capability -- --email x@y.az --capability admin|clinical_reviewer [--revoke]   # first admin (§5)
 pnpm --filter @clinic/api publish-questionnaire -- content/questionnaires/intake.v5.json
 pnpm --filter @clinic/api import-foods -- content/foods/foods.v1.json   # USDA foods (idempotent)
 pnpm --filter @clinic/api import-recipes -- content/recipes/recipes.v2.json   # after import-foods
@@ -532,7 +533,7 @@ Done: monorepo + CI + pre-push; auth (email + password, doctor-created patient a
 Known gaps (fix in this order unless decided otherwise):
 1. ~~Lab freshness~~ — done 2026-12-01: per-type windows, 3 months each (K3 decided).
 2. ~~One main diagnosis~~ — done 2026-12-01: `dx.conditions` multi-choice; stops carry a safety state (PD/transplant → `out_of_scope`, "none" is exclusive; glomerulonephritis is its own pathway; no conflict stops — K2b decided).
-3. Roles: only `doctor`/`patient` → add `admin` and the `clinical_reviewer` capability together with the first admin/review features (no empty roles).
+3. Roles: done 2026-12-09 (admin part) — capabilities `admin` / `clinical_reviewer` on doctor accounts (`user_capabilities`, grant + revoke rows, `@RequireCapability`, checked in the DB per request, 403s audited); `/api/v1/admin` (doctor approval, grant/revoke; an admin can't revoke their own admin); panel `/admin` area (§4 decided: inside doctor-panel); first admin via CLI `grant-capability`. Open: clinical-reviewer features (rule review/approval, maker-checker), food records and translations in the admin area.
 4. ~~Every doctor sees every patient~~ — done 2026-12-01: `doctor_patient_links`, guard checks the link, registering doctor is linked. Open: patient invitation/consent flow, sharing with another doctor, unlinking.
 5. ~~No audit log~~ — done 2026-12-01: `audit_logs` (insert only) via `@Audit` + interceptor, 403s logged by the guard; no bodies or values. Open: auth events (login/reset), alerting on audit write failures, retention.
 6. Lab record lacks source, verification status, reference range, updatedAt; only 4 lab types.

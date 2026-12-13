@@ -25,12 +25,14 @@ import type {
   SaveAnswersInput,
   CreateAssessmentInput,
 } from "@clinic/domain";
-import { API_PREFIX, type Locale, type Page } from "@clinic/domain";
+import { API_PREFIX, type Capability, type Locale, type Page } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
   AssessmentView,
   AuthTokens,
   AuthUser,
+  CapabilityGrantView,
+  Me,
   CareTeamEntry,
   ClinicalNote,
   MonitoringOverview,
@@ -214,7 +216,7 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
     auth: {
       login: (input: LoginInput) =>
         startSession(request<Session>("/auth/login", post(input, { auth: false }))),
-      me: () => request<AuthUser>("/auth/me"),
+      me: () => request<Me>("/auth/me"),
       setLanguage: (language: Locale) =>
         request<AuthUser>("/auth/me/language", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ language }) }),
       /** Self-registration; returns a session like login. */
@@ -295,6 +297,20 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<LinkRequest>(`/patients/${patientId}/care-team/requests/${requestId}/cancel`, { method: "POST" }),
       removeDoctor: (patientId: string, doctorUserId: string) =>
         request<void>(`/patients/${patientId}/care-team/doctors/${doctorUserId}`, { method: "DELETE" }),
+    },
+    admin: {
+      /** Admin capability: every doctor profile, pending first. */
+      doctors: (init?: RequestInit) => request<DoctorProfile[]>("/admin/doctors", init),
+      setDoctorApproval: (userId: string, status: "approved" | "rejected") =>
+        request<void>(`/admin/doctors/${userId}/approval`, { method: "POST", body: JSON.stringify({ status }) }),
+      capabilities: (init?: RequestInit) => request<CapabilityGrantView[]>("/admin/capabilities", init),
+      grant: (email: string, capability: Capability) =>
+        request<{ userId: string; email: string; capability: Capability }>("/admin/capabilities", {
+          method: "POST",
+          body: JSON.stringify({ email, capability }),
+        }),
+      revoke: (userId: string, capability: Capability) =>
+        request<void>(`/admin/capabilities/${userId}/${capability}`, { method: "DELETE" }),
     },
     doctorRequests: {
       /** Doctor only: pending requests addressed to them. */

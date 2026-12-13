@@ -24,6 +24,14 @@ async function DoctorBar() {
         <Link href="/profile" className="underline">
           {t("home.profile")}
         </Link>
+        {doctor.capabilities.includes("admin") && (
+          <>
+            {" · "}
+            <Link href="/admin" className="underline">
+              {t("home.admin")}
+            </Link>
+          </>
+        )}
       </span>
       <div className="flex items-center gap-2">
         <LanguageSwitcher />

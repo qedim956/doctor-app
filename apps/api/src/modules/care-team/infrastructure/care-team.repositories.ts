@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { msg } from '@clinic/domain';
 import type { DoctorApprovalStatus } from '@clinic/domain';
-import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { ConflictError } from '../../../common/errors.js';
 import { type Db, DB } from '../../../db/db.module.js';
 import { isUniqueViolation } from '../../../db/pg-errors.js';
@@ -52,6 +52,10 @@ export class DrizzleDoctorProfileRepository implements DoctorProfileRepository {
 
   async listApproved() {
     return this.load(eq(doctorProfilesTable.approvalStatus, 'approved'));
+  }
+
+  async listAll() {
+    return this.load(sql`true`);
   }
 
   private async load(where: SQL) {
@@ -133,6 +137,10 @@ export class InMemoryDoctorProfileRepository implements DoctorProfileRepository 
   }
   async listApproved() {
     return [...this.rows.values()].filter((p) => p.approvalStatus === 'approved').sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }
+
+  async listAll() {
+    return [...this.rows.values()].sort((a, b) => a.fullName.localeCompare(b.fullName));
   }
 }
 

@@ -124,6 +124,10 @@ const errors = {
   answers_invalid: { az: 'Bəzi cavablar düzgün deyil', ru: 'Некоторые ответы некорректны', en: 'Some answers are not valid' },
   questionnaire_not_published: { az: 'Bu anketin təsdiqlənmiş versiyası hələ yoxdur', ru: 'Утверждённой версии этой анкеты пока нет', en: 'There is no approved version of this questionnaire yet' },
   recipe_not_found: { az: 'Resept tapılmadı', ru: 'Рецепт не найден', en: 'Recipe not found' },
+  doctor_account_not_found: { az: 'Bu email ilə həkim hesabı yoxdur', ru: 'Аккаунта врача с этим email нет', en: 'No doctor account with this email' },
+  capability_exists: { az: 'Bu hüquq artıq verilib', ru: 'Это право уже выдано', en: 'This permission is already granted' },
+  capability_not_found: { az: 'Bu hüquq verilməyib', ru: 'Это право не выдано', en: 'This permission is not granted' },
+  capability_self_revoke: { az: 'Öz admin hüququnuzu götürə bilməzsiniz', ru: 'Нельзя снять с себя права администратора', en: 'You cannot remove your own admin permission' },
   reset_email_subject: { az: 'Parol bərpası kodu', ru: 'Код восстановления пароля', en: 'Password reset code' },
   reset_email_body: {
     az: 'Parolu bərpa etmək üçün kod: {code}\nKod {minutes} dəqiqə etibarlıdır.\nBu sorğunu siz göndərməmisinizsə, bu məktubu nəzərə almayın.',

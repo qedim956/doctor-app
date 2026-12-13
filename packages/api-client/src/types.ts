@@ -1,4 +1,4 @@
-import type { Locale } from "@clinic/domain";
+import type { Capability, Locale } from "@clinic/domain";
 import type {
   Answers,
   AssessmentDue,
@@ -90,6 +90,12 @@ export type AuthUser = {
   passwordChangedAt: string;
   language: Locale;
 };
+
+/** `GET /auth/me`: the user plus capabilities, to show admin/review areas (the API checks each call). */
+export type Me = AuthUser & { capabilities: Capability[] };
+
+/** Admin list of active capability grants (CLAUDE.md §14). */
+export type CapabilityGrantView = { userId: string; email: string | null; capability: Capability; grantedAt: string };
 
 export type AuthTokens = { accessToken: string; refreshToken: string };
 

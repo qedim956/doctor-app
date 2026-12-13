@@ -59,6 +59,12 @@ export class CareTeamService {
   }
 
   /** Approved doctors patients can choose. No email or account data. */
+  /** All doctor profiles with their approval status, pending first (admin, CLAUDE.md §14). */
+  async allDoctors() {
+    const order = { pending: 0, approved: 1, rejected: 2 } as const;
+    return (await this.profiles.listAll()).sort((a, b) => order[a.approvalStatus] - order[b.approvalStatus]);
+  }
+
   async directory() {
     return (await this.profiles.listApproved()).map((p) => ({
       id: p.userId,

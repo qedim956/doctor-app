@@ -63,6 +63,8 @@ export interface DoctorProfileRepository {
   find(userId: string): Promise<DoctorProfile | null>;
   /** Approved doctors, by name. */
   listApproved(): Promise<DoctorProfile[]>;
+  /** Every profile, any approval status (admin). */
+  listAll(): Promise<DoctorProfile[]>;
 }
 
 export interface LinkRequestRepository {

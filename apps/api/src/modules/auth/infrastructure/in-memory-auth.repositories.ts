@@ -1,3 +1,5 @@
+import type { Capability } from '@clinic/domain';
+import type { CapabilityGrant, CapabilityRepository } from '../domain/capabilities.js';
 import { ConflictError } from '../../../common/errors.js';
 import { msg } from '@clinic/domain';
 import type {
@@ -104,5 +106,27 @@ export class InMemoryPasswordResetCodeRepository implements PasswordResetCodeRep
   async update(code: PasswordResetCode): Promise<void> {
     const s = code.toSnapshot();
     this.rows.set(s.id, s);
+  }
+}
+
+export class InMemoryCapabilityRepository implements CapabilityRepository {
+  readonly rows: CapabilityGrant[] = [];
+  async activeFor(userId: string) {
+    return this.rows.filter((g) => g.userId === userId && g.revokedAt === null).map((g) => g.capability);
+  }
+  async listActive() {
+    return this.rows.filter((g) => g.revokedAt === null);
+  }
+  async grant(grant: CapabilityGrant) {
+    if (this.rows.some((g) => g.userId === grant.userId && g.capability === grant.capability && g.revokedAt === null)) return false;
+    this.rows.push({ ...grant });
+    return true;
+  }
+  async revoke(userId: string, capability: Capability, by: string | null, now: Date) {
+    const g = this.rows.find((x) => x.userId === userId && x.capability === capability && x.revokedAt === null);
+    if (!g) return false;
+    g.revokedAt = now;
+    g.revokedBy = by;
+    return true;
   }
 }
