@@ -10,6 +10,8 @@ import { parseNumber } from '../src/lib/questionnaire';
 import { IdwgList } from '../src/components/IdwgList';
 import { AppText, Button, Card, ErrorBanner, NoticeBanner, Screen, TextField } from '../src/components/ui';
 import { useTheme } from '../src/theme/useTheme';
+import { useI18n } from '../src/i18n/I18nProvider';
+import { txt } from '../src/i18n/translate';
 
 function todayIso() {
   const d = new Date();
@@ -21,6 +23,7 @@ type Form = 'dry' | 'session' | 'urine';
 
 /** Hemodialysis records: dry weight, session weights, 24-h residual urine (CLAUDE.md §6, §8). */
 export default function DialysisScreen() {
+  const { t } = useI18n();
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [summary, setSummary] = useState<DialysisSummary | null>(null);
@@ -66,8 +69,8 @@ export default function DialysisScreen() {
 
   const saveDry = () => {
     const parsed = createDryWeightSchema.safeParse({ weightKg: parseNumber(dry.weight) ?? Number.NaN, effectiveFrom: dry.date.trim() });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
-    void submit('dry', () => api.dialysis.addDryWeight(patientId, parsed.data), 'Quru çəki yadda saxlanıldı.');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || t('dialysis.checkData'));
+    void submit('dry', () => api.dialysis.addDryWeight(patientId, parsed.data), t('dialysis.drySaved'));
   };
 
   const saveSession = () => {
@@ -79,15 +82,15 @@ export default function DialysisScreen() {
       postWeightKg: post === null ? undefined : post,
       durationMinutes: hours === null ? undefined : Math.round(hours * 60),
     });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
-    void submit('session', () => api.dialysis.addSession(patientId, parsed.data), 'Seans yadda saxlanıldı.');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || t('dialysis.checkData'));
+    void submit('session', () => api.dialysis.addSession(patientId, parsed.data), t('dialysis.sessionSaved'));
     setSession({ date: todayIso(), pre: '', post: '', hours: '' });
   };
 
   const saveUrine = () => {
     const parsed = createUrineOutputSchema.safeParse({ volumeMl: parseNumber(urine.ml) ?? Number.NaN, measuredOn: urine.date.trim() });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
-    void submit('urine', () => api.dialysis.addUrineOutput(patientId, parsed.data), 'Sidik miqdarı yadda saxlanıldı.');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || t('dialysis.checkData'));
+    void submit('urine', () => api.dialysis.addUrineOutput(patientId, parsed.data), t('dialysis.urineSaved'));
     setUrine({ ml: '', date: todayIso() });
   };
 
@@ -101,46 +104,51 @@ export default function DialysisScreen() {
       {notice && <NoticeBanner message={notice} />}
 
       <Card className="gap-1">
-        <AppText>Quru çəki: {summary.currentDryWeightKg !== null ? `${summary.currentDryWeightKg} kq` : 'qeyd olunmayıb'}</AppText>
         <AppText>
-          Son 24 saatlıq sidik:{' '}
-          {summary.latestUrineOutput
-            ? `${summary.latestUrineOutput.volumeMl} ml (${summary.latestUrineOutput.measuredOn})`
-            : 'qeyd olunmayıb'}
+          {t('dialysis.dryWeight', {
+            value: summary.currentDryWeightKg !== null ? `${summary.currentDryWeightKg} ${t('units.kg')}` : t('dialysis.notRecorded'),
+          })}
+        </AppText>
+        <AppText>
+          {t('dialysis.lastUrine', {
+            value: summary.latestUrineOutput
+              ? `${summary.latestUrineOutput.volumeMl} ${t('units.ml')} (${summary.latestUrineOutput.measuredOn})`
+              : t('dialysis.notRecorded'),
+          })}
         </AppText>
       </Card>
 
       {idwg && <IdwgList monitor={idwg} showAlerts={false} />}
 
       <Card className="gap-3">
-        <AppText variant="heading">Dializ seansı</AppText>
-        <TextField label="Seansın tarixi" value={session.date} onChangeText={(date) => setSession({ ...session, date })} autoCapitalize="none" />
+        <AppText variant="heading">{t('dialysis.session')}</AppText>
+        <TextField label={t('dialysis.sessionDate')} value={session.date} onChangeText={(date) => setSession({ ...session, date })} autoCapitalize="none" />
         <View className="flex-row gap-3">
           <View className="flex-1">
-            <TextField label="Seansdan əvvəl (kq)" value={session.pre} onChangeText={(pre) => setSession({ ...session, pre })} keyboardType="decimal-pad" />
+            <TextField label={t('dialysis.pre')} value={session.pre} onChangeText={(pre) => setSession({ ...session, pre })} keyboardType="decimal-pad" />
           </View>
           <View className="flex-1">
-            <TextField label="Seansdan sonra (kq)" value={session.post} onChangeText={(post) => setSession({ ...session, post })} keyboardType="decimal-pad" />
+            <TextField label={t('dialysis.post')} value={session.post} onChangeText={(post) => setSession({ ...session, post })} keyboardType="decimal-pad" />
           </View>
         </View>
-        <TextField label="Seansın müddəti (saat, məs. 4)" value={session.hours} onChangeText={(hours) => setSession({ ...session, hours })} keyboardType="decimal-pad" />
-        <AppText variant="caption">Seansdan sonrakı çəkini sonra da əlavə edə bilərsiniz: eyni tarixi yenidən yazın.</AppText>
-        <Button title="Seansı yadda saxla" loading={busy === 'session'} onPress={saveSession} />
+        <TextField label={t('dialysis.hours')} value={session.hours} onChangeText={(hours) => setSession({ ...session, hours })} keyboardType="decimal-pad" />
+        <AppText variant="caption">{t('dialysis.postLater')}</AppText>
+        <Button title={t('dialysis.saveSession')} loading={busy === 'session'} onPress={saveSession} />
       </Card>
 
       <Card className="gap-3">
-        <AppText variant="heading">24 saatlıq sidik</AppText>
-        <TextField label="Miqdar (ml)" value={urine.ml} onChangeText={(ml) => setUrine({ ...urine, ml })} keyboardType="number-pad" placeholder="Sidik yoxdursa 0 yazın" />
-        <TextField label="Ölçmə tarixi" value={urine.date} onChangeText={(date) => setUrine({ ...urine, date })} autoCapitalize="none" />
-        <Button title="Yadda saxla" loading={busy === 'urine'} onPress={saveUrine} />
+        <AppText variant="heading">{t('dialysis.urine24')}</AppText>
+        <TextField label={t('dialysis.amountMl')} value={urine.ml} onChangeText={(ml) => setUrine({ ...urine, ml })} keyboardType="number-pad" placeholder={t('dialysis.noUrineZero')} />
+        <TextField label={t('dialysis.measuredOn')} value={urine.date} onChangeText={(date) => setUrine({ ...urine, date })} autoCapitalize="none" />
+        <Button title={t('dialysis.save')} loading={busy === 'urine'} onPress={saveUrine} />
       </Card>
 
       <Card className="gap-3">
-        <AppText variant="heading">Quru çəki</AppText>
-        <AppText variant="caption">Həkiminizin təyin etdiyi quru çəkini yazın.</AppText>
-        <TextField label="Quru çəki (kq)" value={dry.weight} onChangeText={(weight) => setDry({ ...dry, weight })} keyboardType="decimal-pad" />
-        <TextField label="Nə vaxtdan" value={dry.date} onChangeText={(date) => setDry({ ...dry, date })} autoCapitalize="none" />
-        <Button title="Yadda saxla" loading={busy === 'dry'} onPress={saveDry} />
+        <AppText variant="heading">{t('dialysis.dryTitle')}</AppText>
+        <AppText variant="caption">{t('dialysis.dryHint')}</AppText>
+        <TextField label={t('dialysis.dryKg')} value={dry.weight} onChangeText={(weight) => setDry({ ...dry, weight })} keyboardType="decimal-pad" />
+        <TextField label={t('dialysis.since')} value={dry.date} onChangeText={(date) => setDry({ ...dry, date })} autoCapitalize="none" />
+        <Button title={t('dialysis.save')} loading={busy === 'dry'} onPress={saveDry} />
       </Card>
     </Screen>
   );

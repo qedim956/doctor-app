@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import type { CareTeamStatus, DoctorApprovalStatus, DoctorProfileData } from '@clinic/domain';
 import { ConflictError, NotFoundError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
@@ -54,10 +55,16 @@ export class CareTeamService {
 
   /** Administrator decision (CLAUDE.md §14). For now only from the CLI. */
   async setApproval(doctorUserId: string, status: DoctorApprovalStatus, now: Date) {
-    if (!(await this.profiles.setApproval(doctorUserId, status, now))) throw new NotFoundError('Həkim profili tapılmadı');
+    if (!(await this.profiles.setApproval(doctorUserId, status, now))) throw new NotFoundError(msg('doctor_profile_not_found'));
   }
 
   /** Approved doctors patients can choose. No email or account data. */
+  /** All doctor profiles with their approval status, pending first (admin, CLAUDE.md §14). */
+  async allDoctors() {
+    const order = { pending: 0, approved: 1, rejected: 2 } as const;
+    return (await this.profiles.listAll()).sort((a, b) => order[a.approvalStatus] - order[b.approvalStatus]);
+  }
+
   async directory() {
     return (await this.profiles.listApproved()).map((p) => ({
       id: p.userId,
@@ -89,9 +96,9 @@ export class CareTeamService {
   async request(patientId: string, doctorUserId: string, patientUserId: string, now: Date) {
     await this.patients.get(patientId);
     const doctor = await this.profiles.find(doctorUserId);
-    if (!doctor || doctor.approvalStatus !== 'approved') throw new NotFoundError('Həkim tapılmadı');
+    if (!doctor || doctor.approvalStatus !== 'approved') throw new NotFoundError(msg('doctor_not_found'));
     if (await this.patients.doctorHasPatient(doctorUserId, patientId)) {
-      throw new ConflictError('Bu həkim artıq sizin həkiminizdir');
+      throw new ConflictError(msg('already_your_doctor'));
     }
     const request = newLinkRequest({ patientId, doctorUserId, requestedBy: patientUserId }, now);
     await this.requests.insert(request);
@@ -100,7 +107,7 @@ export class CareTeamService {
 
   async cancel(patientId: string, requestId: string, patientUserId: string, now: Date) {
     const request = await this.requests.findById(requestId);
-    if (!request || request.patientId !== patientId) throw new NotFoundError('Müraciət tapılmadı');
+    if (!request || request.patientId !== patientId) throw new NotFoundError(msg('request_not_found'));
     return this.save(decide(request, 'cancelled', patientUserId, now));
   }
 
@@ -141,12 +148,12 @@ export class CareTeamService {
   private async ownRequest(requestId: string, doctorUserId: string) {
     const request = await this.requests.findById(requestId);
     // Another doctor's request looks like a missing one: no hint that it exists.
-    if (!request || request.doctorUserId !== doctorUserId) throw new NotFoundError('Müraciət tapılmadı');
+    if (!request || request.doctorUserId !== doctorUserId) throw new NotFoundError(msg('request_not_found'));
     return request;
   }
 
   private async save(decided: LinkRequest) {
-    if (!(await this.requests.saveDecision(decided))) throw new ConflictError('Bu müraciət artıq cavablandırılıb');
+    if (!(await this.requests.saveDecision(decided))) throw new ConflictError(msg('request_answered'));
     return decided;
   }
 }

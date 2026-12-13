@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useTheme } from '../../src/theme/useTheme';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -14,6 +15,7 @@ function tabIcon(name: IconName, focusedName: IconName) {
 
 /** Doctor area of the app: requests and patients, and the doctor's own profile. */
 export default function DoctorTabsLayout() {
+  const { t } = useI18n();
   const { colors } = useTheme();
 
   return (
@@ -28,8 +30,8 @@ export default function DoctorTabsLayout() {
         headerTitleStyle: { fontWeight: '700' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Pasiyentlər', tabBarIcon: tabIcon('people-outline', 'people') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: tabIcon('person-circle-outline', 'person-circle') }} />
+      <Tabs.Screen name="index" options={{ title: t('doctor.patientsTab'), tabBarIcon: tabIcon('people-outline', 'people') }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: tabIcon('person-circle-outline', 'person-circle') }} />
     </Tabs>
   );
 }

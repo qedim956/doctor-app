@@ -6,7 +6,7 @@ import type { LabResult } from '@clinic/api-client';
 import { api } from '../src/lib/api';
 import { usePatientId } from '../src/lib/auth/AuthProvider';
 import { errorMessage } from '../src/lib/errors';
-import { LAB_LABELS } from '../src/lib/labs';
+import { LAB_TYPE_LIST, labLabel } from '../src/lib/labs';
 import {
   AppText,
   Badge,
@@ -19,8 +19,10 @@ import {
   TextField,
 } from '../src/components/ui';
 import { useTheme } from '../src/theme/useTheme';
+import { useI18n } from '../src/i18n/I18nProvider';
+import { txt } from '../src/i18n/translate';
 
-const LAB_TYPE_LIST = Object.keys(LAB_LABELS) as LabType[];
+
 
 type FormValues = { type: LabType; value: string; unit: string; takenAt: string; referenceLow: string; referenceHigh: string };
 
@@ -32,6 +34,7 @@ function today() {
 }
 
 export default function LabsScreen() {
+  const { t } = useI18n();
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [results, setResults] = useState<LabResult[] | null>(null);
@@ -101,7 +104,7 @@ export default function LabsScreen() {
       referenceHigh: values.referenceHigh.trim() === '' ? undefined : Number(values.referenceHigh.replace(',', '.')),
     });
     if (!parsed.success) {
-      setSubmitError(parsed.error.issues.map((i) => i.message).join('\n'));
+      setSubmitError(parsed.error.issues.map((i) => txt(i.message)).join('\n'));
       return;
     }
 
@@ -109,7 +112,7 @@ export default function LabsScreen() {
     try {
       const created = await api.labs.create(patientId, parsed.data);
       if (created.freshness === 'stale') {
-        setNotice('Analiz yadda saxlanıldı, amma köhnədir. Mümkünsə, daha yeni analiz əlavə edin.');
+        setNotice(t('labs.savedStale'));
       }
       reset({ type: values.type, value: '', unit: values.unit, takenAt: values.takenAt, referenceLow: '', referenceHigh: '' });
       await load();
@@ -128,19 +131,19 @@ export default function LabsScreen() {
 
       {/* Forma */}
       <Card className="gap-4">
-        <AppText variant="heading">Yeni analiz</AppText>
+        <AppText variant="heading">{t('labs.newLab')}</AppText>
 
         <View className="gap-1.5">
-          <AppText variant="label">Növ</AppText>
+          <AppText variant="label">{t('labs.type')}</AppText>
           <View className="flex-row flex-wrap gap-2">
-            {LAB_TYPE_LIST.map((t) => (
+            {LAB_TYPE_LIST.map((lt) => (
               <Chip
-                key={t}
-                label={LAB_LABELS[t]}
-                selected={type === t}
+                key={lt}
+                label={labLabel(lt)}
+                selected={type === lt}
                 onPress={() => {
-                  setValue('type', t);
-                  setValue('unit', LAB_UNITS[t].canonical);
+                  setValue('type', lt);
+                  setValue('unit', LAB_UNITS[lt].canonical);
                 }}
               />
             ))}
@@ -152,17 +155,17 @@ export default function LabsScreen() {
           name="value"
           render={({ field: { value, onChange } }) => (
             <TextField
-              label="Dəyər"
+              label={t('labs.value')}
               value={value}
               onChangeText={onChange}
               keyboardType="decimal-pad"
-              placeholder="məs. 1,8"
+              placeholder={t('labs.valuePlaceholder')}
             />
           )}
         />
 
         <View className="gap-1.5">
-          <AppText variant="label">Vahid</AppText>
+          <AppText variant="label">{t('labs.unit')}</AppText>
           <View className="flex-row flex-wrap gap-2">
             {unitOptions.map((u) => (
               <Chip key={u} label={u} selected={unit === u} onPress={() => setValue('unit', u)} />
@@ -175,7 +178,7 @@ export default function LabsScreen() {
           name="takenAt"
           render={({ field: { value, onChange } }) => (
             <TextField
-              label="Analiz tarixi"
+              label={t('labs.takenAt')}
               value={value}
               onChangeText={onChange}
               placeholder="2026-10-01"
@@ -185,14 +188,14 @@ export default function LabsScreen() {
         />
 
         <View className="gap-1.5">
-          <AppText variant="label">Norma (analiz vərəqində yazılıbsa, eyni vahidlə)</AppText>
+          <AppText variant="label">{t('labs.reference')}</AppText>
           <View className="flex-row gap-3">
             <View className="flex-1">
               <Controller
                 control={control}
                 name="referenceLow"
                 render={({ field: { value, onChange } }) => (
-                  <TextField label="Aşağı hədd" value={value} onChangeText={onChange} keyboardType="decimal-pad" />
+                  <TextField label={t('labs.low')} value={value} onChangeText={onChange} keyboardType="decimal-pad" />
                 )}
               />
             </View>
@@ -201,7 +204,7 @@ export default function LabsScreen() {
                 control={control}
                 name="referenceHigh"
                 render={({ field: { value, onChange } }) => (
-                  <TextField label="Yuxarı hədd" value={value} onChangeText={onChange} keyboardType="decimal-pad" />
+                  <TextField label={t('labs.high')} value={value} onChangeText={onChange} keyboardType="decimal-pad" />
                 )}
               />
             </View>
@@ -212,7 +215,7 @@ export default function LabsScreen() {
         {notice && <NoticeBanner message={notice} />}
 
         <Button
-          title={submitting ? 'Göndərilir...' : 'Əlavə et'}
+          title={submitting ? t('labs.sending') : t('labs.add')}
           loading={submitting}
           onPress={() => void onSubmit()}
         />
@@ -220,23 +223,23 @@ export default function LabsScreen() {
 
       {/* Siyahı */}
       <AppText variant="heading" className="mt-2">
-        Analizlər
+        {t('labs.list')}
       </AppText>
       {results && results.length === 0 && (
-        <AppText variant="caption">Hələ analiz yoxdur</AppText>
+        <AppText variant="caption">{t('labs.none')}</AppText>
       )}
       {results?.map((r) => (
         <Card key={r.id} className="flex-row items-center justify-between">
           <View className="gap-0.5">
-            <AppText className="font-semibold">{LAB_LABELS[r.type]}</AppText>
+            <AppText className="font-semibold">{labLabel(r.type)}</AppText>
             <AppText variant="caption">{r.takenAt.slice(0, 10)}</AppText>
             {(r.referenceLow !== null || r.referenceHigh !== null) && (
               <AppText variant="caption">
-                Norma: {r.referenceLow ?? '…'} – {r.referenceHigh ?? '…'} {r.unit}
+                {t('labs.normRange', { low: r.referenceLow ?? '…', high: r.referenceHigh ?? '…', unit: r.unit })}
               </AppText>
             )}
-            {r.verificationStatus === 'verified' && <AppText variant="caption">Həkim təsdiqləyib ✓</AppText>}
-            {r.freshness === 'stale' && <Badge label="Köhnə" />}
+            {r.verificationStatus === 'verified' && <AppText variant="caption">{t('labs.verified')}</AppText>}
+            {r.freshness === 'stale' && <Badge label={t('common.stale')} />}
           </View>
           <View className="items-end">
             <AppText className="font-semibold">
@@ -250,7 +253,7 @@ export default function LabsScreen() {
           </View>
         </Card>
       ))}
-      {nextCursor && <Button title="Daha çox göstər" variant="secondary" loading={loadingMore} onPress={() => void loadMore()} />}
+      {nextCursor && <Button title={t('labs.more')} variant="secondary" loading={loadingMore} onPress={() => void loadMore()} />}
     </Screen>
   );
 }

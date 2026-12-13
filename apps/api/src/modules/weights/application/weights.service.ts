@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type CreateWeightInput, DEFAULT_TIME_ZONE, localDateOf } from '@clinic/domain';
+import { type CreateWeightInput, DEFAULT_TIME_ZONE, localDateOf, msg } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { newWeightRecord, WEIGHT_REPOSITORY, type WeightRepository } from '../domain/weight-record.js';
@@ -14,7 +14,7 @@ export class WeightsService {
 
   async add(patientId: string, input: CreateWeightInput, userId: string, now: Date) {
     await this.patients.get(patientId);
-    if (input.measuredOn > localDateOf(now, DEFAULT_TIME_ZONE)) throw new DomainError('Ölçmə tarixi gələcəkdə ola bilməz');
+    if (input.measuredOn > localDateOf(now, DEFAULT_TIME_ZONE)) throw new DomainError(msg('measured_on_future'));
     const row = newWeightRecord(input, { patientId, enteredBy: userId }, now);
     await this.repo.insert(row);
     return row;

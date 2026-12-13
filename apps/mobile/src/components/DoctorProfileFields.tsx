@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { MAX_WORKPLACES } from '@clinic/domain';
 import { AppText, Button, TextField } from './ui';
+import { useI18n } from '../i18n/I18nProvider';
 
 export type WorkplaceForm = { clinicName: string; receptionHours: string };
 export type DoctorProfileForm = { fullName: string; degree: string; specialty: string; workplaces: WorkplaceForm[] };
@@ -21,38 +22,39 @@ type Props = {
 
 /** Doctor profile inputs: shared by registration and the doctor's profile screen. */
 export function DoctorProfileFields({ value, onChange, errors }: Props) {
+  const { t } = useI18n();
   const setWorkplace = (i: number, patch: Partial<WorkplaceForm>) =>
     onChange({ ...value, workplaces: value.workplaces.map((w, j) => (j === i ? { ...w, ...patch } : w)) });
 
   return (
     <View className="gap-4">
       <TextField
-        label="Ad, soyad"
+        label={t('doctorProfile.fullName')}
         value={value.fullName}
         onChangeText={(fullName) => onChange({ ...value, fullName })}
         error={errors.fullName}
-        placeholder="Dr. Leyla Əliyeva"
+        placeholder={t('doctorProfile.fullNamePlaceholder')}
         autoComplete="name"
       />
       <TextField
-        label="Uzmanlıq dərəcəsi"
+        label={t('doctorProfile.degree')}
         value={value.degree}
         onChangeText={(degree) => onChange({ ...value, degree })}
         error={errors.degree}
-        placeholder="məs. Ali kateqoriyalı həkim"
+        placeholder={t('doctorProfile.degreePlaceholder')}
       />
       <TextField
-        label="İxtisas"
+        label={t('doctorProfile.specialty')}
         value={value.specialty}
         onChangeText={(specialty) => onChange({ ...value, specialty })}
         error={errors.specialty}
-        placeholder="məs. Nefroloq"
+        placeholder={t('doctorProfile.specialtyPlaceholder')}
       />
 
       {value.workplaces.map((w, i) => (
         <View key={i} className="gap-3 rounded-xl border border-border p-3">
           <View className="flex-row items-center justify-between">
-            <AppText variant="label">{i === 0 ? 'Əsas iş yeri' : `Əlavə iş yeri ${i}`}</AppText>
+            <AppText variant="label">{i === 0 ? t('doctorProfile.mainWorkplace') : t('doctorProfile.extraWorkplace', { n: i })}</AppText>
             {i > 0 && (
               <AppText
                 className="font-semibold text-danger"
@@ -63,18 +65,18 @@ export function DoctorProfileFields({ value, onChange, errors }: Props) {
             )}
           </View>
           <TextField
-            label="Klinika"
+            label={t('doctorProfile.clinic')}
             value={w.clinicName}
             onChangeText={(clinicName) => setWorkplace(i, { clinicName })}
             error={errors[`workplaces.${i}.clinicName`]}
-            placeholder="Klinikanın adı"
+            placeholder={t('doctorProfile.clinicPlaceholder')}
           />
           <TextField
-            label="Qəbul saatları (istəyə bağlı)"
+            label={t('doctorProfile.hours')}
             value={w.receptionHours}
             onChangeText={(receptionHours) => setWorkplace(i, { receptionHours })}
             error={errors[`workplaces.${i}.receptionHours`]}
-            placeholder="məs. B.e.–Cümə 09:00–13:00"
+            placeholder={t('doctorProfile.hoursPlaceholder')}
           />
         </View>
       ))}
@@ -82,7 +84,7 @@ export function DoctorProfileFields({ value, onChange, errors }: Props) {
 
       {value.workplaces.length < MAX_WORKPLACES && (
         <Button
-          title="+ Başqa iş yeri əlavə et"
+          title={t('doctorProfile.addWorkplace')}
           variant="secondary"
           onPress={() => onChange({ ...value, workplaces: [...value.workplaces, { clinicName: '', receptionHours: '' }] })}
         />

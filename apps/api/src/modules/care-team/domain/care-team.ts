@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { msg } from '@clinic/domain';
 import type { DoctorApprovalStatus, LinkRequestStatus } from '@clinic/domain';
 import { ConflictError } from '../../../common/errors.js';
 
@@ -48,7 +49,7 @@ export function decide(
   by: string,
   now: Date,
 ): LinkRequest {
-  if (request.status !== 'pending') throw new ConflictError('Bu müraciət artıq cavablandırılıb');
+  if (request.status !== 'pending') throw new ConflictError(msg('request_answered'));
   return { ...request, status, decidedAt: now, decidedBy: by };
 }
 
@@ -62,6 +63,8 @@ export interface DoctorProfileRepository {
   find(userId: string): Promise<DoctorProfile | null>;
   /** Approved doctors, by name. */
   listApproved(): Promise<DoctorProfile[]>;
+  /** Every profile, any approval status (admin). */
+  listAll(): Promise<DoctorProfile[]>;
 }
 
 export interface LinkRequestRepository {

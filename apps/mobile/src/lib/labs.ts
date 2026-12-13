@@ -1,22 +1,8 @@
-import type { LabType } from '@clinic/domain';
+import { LAB_TYPES, type LabType } from '@clinic/domain';
+import { tr } from '../i18n/translate';
 
-export const LAB_LABELS: Record<LabType, string> = {
-  creatinine: 'Kreatinin',
-  potassium: 'Kalium',
-  phosphorus: 'Fosfor',
-  albumin: 'Albumin',
-  urea: 'Sidik cövhəri (urea)',
-  sodium: 'Natrium',
-  calcium: 'Kalsium',
-  bicarbonate: 'Bikarbonat',
-  hemoglobin: 'Hemoqlobin',
-  hba1c: 'HbA1c',
-  fasting_glucose: 'Ac qanda qlükoza',
-  uacr: 'Sidikdə albumin/kreatinin (UACR)',
-  uric_acid: 'Sidik turşusu (qanda)',
-  pth: 'PTH',
-  wbc: 'Leykositlər',
-  platelets: 'Trombositlər',
-  neutrophils: 'Neytrofillər',
-  lymphocytes: 'Limfositlər',
-};
+/** Lab types in display order. */
+export const LAB_TYPE_LIST = LAB_TYPES;
+
+/** Localized lab name (CLAUDE.md §17). */
+export const labLabel = (type: LabType) => tr(`labType.${type}`);

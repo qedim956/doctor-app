@@ -39,6 +39,8 @@ import {
   TextField,
 } from '../src/components/ui';
 import { useTheme } from '../src/theme/useTheme';
+import { useI18n } from '../src/i18n/I18nProvider';
+import { txt } from '../src/i18n/translate';
 
 type LabDraft = { value: string; unit: string; takenAt: string };
 
@@ -49,6 +51,7 @@ function todayIso() {
 }
 
 export default function QuestionnaireScreen() {
+  const { t } = useI18n();
   const patientId = usePatientId();
   const { colors } = useTheme();
   const [state, setState] = useState<QuestionnaireState | null>(null);
@@ -146,16 +149,16 @@ export default function QuestionnaireScreen() {
           takenAt: draft.takenAt,
         });
         if (parsed.success) labsToCreate.push({ field: f, input: parsed.data });
-        else errors[f.key] = parsed.error.issues.map((i) => i.message).join('\n');
+        else errors[f.key] = parsed.error.issues.map((i) => txt(i.message)).join('\n');
         continue;
       }
       if (f.kind === 'number' && (texts[f.key] ?? '').trim() !== '' && answer === undefined) {
-        errors[f.key] = 'Rəqəm daxil edin';
+        errors[f.key] = t('questionnaire.enterNumber');
         continue;
       }
       if (answer === undefined) {
         if (isRequired(f, view.required)) {
-          errors[f.key] = f.allowUnknown ? 'Cavab verin və ya "Bilmirəm" seçin' : 'Bu suala cavab verin';
+          errors[f.key] = t(f.allowUnknown ? 'questionnaire.answerOrUnknown' : 'questionnaire.answerRequired');
         }
         continue;
       }
@@ -182,10 +185,10 @@ export default function QuestionnaireScreen() {
       if (!following) setFinished(true);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'QUESTIONNAIRE_VERSION_CHANGED') {
-        setError(e.message);
+        setError(txt(e.message));
         await load();
       } else if (e instanceof ApiError && e.fieldErrors.length > 0) {
-        setFieldErrors(Object.fromEntries(e.fieldErrors.map((f) => [f.field, f.message])));
+        setFieldErrors(Object.fromEntries(e.fieldErrors.map((f) => [f.field, txt(f.message)])));
       } else {
         setError(errorMessage(e));
       }
@@ -197,7 +200,7 @@ export default function QuestionnaireScreen() {
   return (
     <Screen>
       {state.version.status === 'draft' && (
-        <NoticeBanner message="Bu anket hələ həkim tərəfindən təsdiqlənməyib (qaralama). Cavablarınız saxlanılır, amma fərdi plan hazırlanmır." />
+        <NoticeBanner message={t('questionnaire.draft')} />
       )}
 
       <View className="gap-1.5">
@@ -217,25 +220,25 @@ export default function QuestionnaireScreen() {
       {finished ? (
         <Card className="gap-3">
           <AppText variant="heading">
-            {progress.complete ? 'Anket tamamlandı' : 'Anket hələ tam deyil'}
+            {t(progress.complete ? 'questionnaire.complete' : 'questionnaire.incomplete')}
           </AppText>
           <AppText>
             {progress.complete
-              ? 'Cavablarınız saxlanıldı. Həkiminiz onları görəcək.'
+              ? t('questionnaire.savedDoctorSees')
               : progress.stops.length > 0
-                ? 'Yuxarıdakı səbəbə görə fərdi plan hazırlanmır. Cavablarınız saxlanıldı.'
-                : `${progress.requiredMissing.length} məcburi sual cavabsız qalıb.`}
+                ? t('questionnaire.stopped')
+                : t('questionnaire.missing', { n: progress.requiredMissing.length })}
           </AppText>
           {!progress.complete && progress.stops.length === 0 && (
             <Button
-              title="Cavabsız suallara qayıt"
+              title={t('questionnaire.backToMissing')}
               onPress={() => {
                 setFinished(false);
                 setCursor(firstOpenPage(view.pages, (k) => answers[k] !== undefined));
               }}
             />
           )}
-          <Button title="Əsas səhifəyə qayıt" variant="secondary" onPress={() => router.back()} />
+          <Button title={t('questionnaire.backHome')} variant="secondary" onPress={() => router.back()} />
         </Card>
       ) : page ? (
         <>
@@ -267,7 +270,7 @@ export default function QuestionnaireScreen() {
             {index > 0 && (
               <View className="flex-1">
                 <Button
-                  title="Geri"
+                  title={t('questionnaire.back')}
                   variant="secondary"
                   disabled={saving}
                   onPress={() => setCursor(view.pages[index - 1]?.position ?? null)}
@@ -276,7 +279,7 @@ export default function QuestionnaireScreen() {
             )}
             <View className="flex-1">
               <Button
-                title={index === view.pages.length - 1 ? 'Bitir' : 'Növbəti'}
+                title={t(index === view.pages.length - 1 ? 'questionnaire.finish' : 'questionnaire.next')}
                 loading={saving}
                 onPress={() => void savePage()}
               />
@@ -301,6 +304,7 @@ type FieldInputProps = {
 };
 
 function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, onText, onLabDraft }: FieldInputProps) {
+  const { t } = useI18n();
   const unknown = isUnknown(answer);
   const value = valueOf(answer);
   const label = `${field.label}${required ? ' *' : ''}`;
@@ -308,7 +312,7 @@ function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, 
   const unknownChip = field.allowUnknown && (
     <View className="flex-row">
       <Chip
-        label="Bilmirəm"
+        label={t('common.unknown')}
         selected={unknown}
         onPress={() => {
           onText('');
@@ -358,8 +362,8 @@ function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, 
         <>
           {header}
           <View className="flex-row flex-wrap gap-2">
-            <Chip label="Bəli" selected={value === true} onPress={() => onAnswer({ value: true })} />
-            <Chip label="Xeyr" selected={value === false} onPress={() => onAnswer({ value: false })} />
+            <Chip label={t('common.yes')} selected={value === true} onPress={() => onAnswer({ value: true })} />
+            <Chip label={t('common.no')} selected={value === false} onPress={() => onAnswer({ value: false })} />
           </View>
           {unknownChip}
           {errorText}
@@ -401,7 +405,7 @@ function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, 
         <>
           {options.length > 0 && (
             <>
-              <AppText variant="caption">Analiz vərəqi əlinizdə deyilsə, təxmini seçin:</AppText>
+              <AppText variant="caption">{t('questionnaire.approxHint')}</AppText>
               <View className="flex-row flex-wrap gap-2">
                 {options.map((o) => (
                   <Chip
@@ -412,15 +416,15 @@ function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, 
                   />
                 ))}
               </View>
-              <AppText variant="caption">və ya dəqiq nəticəni yazın:</AppText>
+              <AppText variant="caption">{t('questionnaire.orExact')}</AppText>
             </>
           )}
-          {approximate && <AppText variant="caption">Təxmini seçim saxlanacaq.</AppText>}
+          {approximate && <AppText variant="caption">{t('questionnaire.approxSaved')}</AppText>}
           <TextField
             label={label}
             value={draft.value}
             keyboardType="decimal-pad"
-            placeholder="məs. 1,8"
+            placeholder={t('labs.valuePlaceholder')}
             onChangeText={(t) => {
               onLabDraft({ ...draft, value: t });
               if (approximate && t.trim() !== '') onAnswer(undefined); // exact replaces approximate
@@ -432,13 +436,13 @@ function FieldInput({ field, required, answer, text, labDraft, error, onAnswer, 
             ))}
           </View>
           <TextField
-            label="Analiz tarixi"
+            label={t('labs.takenAt')}
             value={draft.takenAt}
             placeholder="2026-01-31"
             autoCapitalize="none"
             onChangeText={(t) => onLabDraft({ ...draft, takenAt: t })}
           />
-          <AppText variant="caption">Analiz "Analizlər" bölməsinə də yazılacaq.</AppText>
+          <AppText variant="caption">{t('questionnaire.labAlsoSaved')}</AppText>
           {unknownChip}
           {errorText}
         </>

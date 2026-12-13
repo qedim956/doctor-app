@@ -9,6 +9,7 @@ import {
   type SaveAnswersInput,
   validateAnswers,
   visiblePages,
+  msg,
 } from '@clinic/domain';
 import { ConflictError, DomainError, NotFoundError } from '../../../common/errors.js';
 import { LabsService } from '../../labs/application/labs.service.js';
@@ -39,7 +40,7 @@ export function readQuestionnaireConfig(env: NodeJS.ProcessEnv): QuestionnaireCo
 export class QuestionnaireVersionChangedError extends ConflictError {
   override readonly code = 'QUESTIONNAIRE_VERSION_CHANGED';
   constructor() {
-    super('Anket yenilənib. Səhifəni yeniləyin və davam edin');
+    super(msg('questionnaire_changed'));
   }
 }
 
@@ -47,7 +48,7 @@ export class InvalidAnswersError extends DomainError {
   override readonly code = 'INVALID_ANSWERS';
   override readonly errors: Array<{ field: string; message: string }>;
   constructor(problems: Array<{ field: string; message: string }>) {
-    super('Bəzi cavablar düzgün deyil');
+    super(msg('answers_invalid'));
     this.errors = problems;
   }
 }
@@ -109,7 +110,7 @@ export class QuestionnairesService {
 
   private async current(key: string): Promise<QuestionnaireVersion> {
     const version = await this.versions.findLatest(key, { includeDraft: this.config.allowDraft });
-    if (!version) throw new NotFoundError('Bu anketin təsdiqlənmiş versiyası hələ yoxdur');
+    if (!version) throw new NotFoundError(msg('questionnaire_not_published'));
     return version;
   }
 

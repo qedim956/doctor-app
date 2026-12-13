@@ -1,0 +1,53 @@
+import { type NutritionGuidelines, ruleRuns } from './guidelines.js';
+
+// Food choice by pathway (CLAUDE.md §7, §11): which foods a menu must not use or should avoid,
+// from clinician-approved named lists. Rules awaiting approval do not run for patients.
+
+export type FoodChoiceAction = 'exclude' | 'avoid';
+
+/** Food key → the rules that exclude or avoid it. */
+export type FoodChoice = {
+  exclude: ReadonlyMap<string, string[]>;
+  avoid: ReadonlyMap<string, string[]>;
+  /** Rules that applied, for provenance. */
+  ruleIds: string[];
+};
+
+export type FoodChoiceContext = {
+  profiles: readonly string[];
+  /** Latest serum potassium above the laboratory's range. */
+  potassiumHigh: boolean;
+  allowUnapproved: boolean;
+};
+
+type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[] }> };
+
+export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodChoice {
+  const exclude = new Map<string, string[]>();
+  const avoid = new Map<string, string[]>();
+  const ruleIds: string[] = [];
+  const add = (map: Map<string, string[]>, key: string, id: string) => map.set(key, [...(map.get(key) ?? []), id]);
+  const preferred = new Set<string>();
+  for (const r of g.foodChoice) {
+    if (!ruleRuns(r.governance, ctx.allowUnapproved)) continue;
+    const has = (p: string) => ctx.profiles.includes(p);
+    if (!(r.match === 'all' ? r.profiles.every(has) : r.profiles.some(has))) continue;
+    if (r.when === 'potassium_high' && !ctx.potassiumHigh) continue;
+    ruleIds.push(r.governance.id);
+    for (const k of r.exclude) add(exclude, k, r.governance.id);
+    for (const k of r.avoid) add(avoid, k, r.governance.id);
+    for (const k of r.prefer ?? []) preferred.add(k);
+  }
+  // A preferred food leaves "avoid" (a combination rule decided it), never "exclude".
+  for (const k of preferred) avoid.delete(k);
+  return { exclude, avoid, ruleIds };
+}
+
+/** The strictest action over the entry's foods (a recipe with one excluded ingredient is excluded). */
+export function choiceFor(entry: { foodKeys: readonly string[] }, c: FoodChoice): { action: FoodChoiceAction; ruleIds: string[] } | null {
+  const ids = (map: ReadonlyMap<string, string[]>) => [...new Set(entry.foodKeys.flatMap((k) => map.get(k) ?? []))];
+  const ex = ids(c.exclude);
+  if (ex.length > 0) return { action: 'exclude', ruleIds: ex };
+  const av = ids(c.avoid);
+  return av.length > 0 ? { action: 'avoid', ruleIds: av } : null;
+}

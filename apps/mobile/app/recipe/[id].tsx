@@ -7,24 +7,27 @@ import { errorMessage } from '../../src/lib/errors';
 import { AppText, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 import { RecipePhoto } from '../../src/components/RecipePhoto';
+import { MessageKey, localName, tr } from '../../src/i18n/translate';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
-const ROWS: Array<[keyof RecipeView['nutrition']['perServing'], string, string]> = [
-  ['energy_kcal', 'Enerji', 'kkal'],
-  ['protein_g', 'Zülal', 'q'],
-  ['carbohydrate_g', 'Karbohidrat', 'q'],
-  ['fat_g', 'Yağ', 'q'],
-  ['fiber_g', 'Lif', 'q'],
-  ['potassium_mg', 'Kalium', 'mq'],
-  ['phosphorus_mg', 'Fosfor', 'mq'],
-  ['sodium_mg', 'Natrium', 'mq'],
-  ['calcium_mg', 'Kalsium', 'mq'],
-  ['water_g', 'Su', 'q'],
-];
+const ROWS = [
+  ['energy_kcal', 'nutrient.energy', 'kcal'],
+  ['protein_g', 'nutrient.protein', 'g'],
+  ['carbohydrate_g', 'nutrient.carbohydrate', 'g'],
+  ['fat_g', 'nutrient.fat', 'g'],
+  ['fiber_g', 'nutrient.fiber', 'g'],
+  ['potassium_mg', 'nutrient.potassium', 'mg'],
+  ['phosphorus_mg', 'nutrient.phosphorus', 'mg'],
+  ['sodium_mg', 'nutrient.sodium', 'mg'],
+  ['calcium_mg', 'nutrient.calcium', 'mg'],
+  ['water_g', 'nutrient.water', 'g'],
+] as const satisfies ReadonlyArray<readonly [keyof RecipeView['nutrition']['perServing'], MessageKey, 'kcal' | 'g' | 'mg']>;
 
-const show = (v: number | null, unit: string) => (v === null ? 'bilinmir' : `${Math.round(v * 10) / 10} ${unit}`);
+const show = (v: number | null, unit: 'kcal' | 'g' | 'mg') => (v === null ? tr('meals.unknownValue') : `${Math.round(v * 10) / 10} ${tr(`units.${unit}`)}`);
 
 /** One dish: ingredients, preparation, nutrition per serving with what it does not include. */
 export default function RecipeScreen() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const [recipe, setRecipe] = useState<RecipeView | null>(null);
@@ -44,43 +47,43 @@ export default function RecipeScreen() {
   const s = recipe.nutrition.perServing;
   return (
     <Screen>
-      <Stack.Screen options={{ title: recipe.names.az }} />
+      <Stack.Screen options={{ title: localName(recipe.names) }} />
       <RecipePhoto recipeKey={recipe.key} height={220} />
       <Card className="gap-2">
-        <AppText variant="heading">{recipe.names.az}</AppText>
+        <AppText variant="heading">{localName(recipe.names)}</AppText>
         <AppText variant="caption">
-          {recipe.servings} porsiya · bir porsiyanın dəyərləri:
+          {t('recipe.perServing', { n: recipe.servings })}
         </AppText>
         {ROWS.map(([k, label, unit]) => (
           <View key={k} className="flex-row justify-between">
-            <AppText>{label}</AppText>
+            <AppText>{t(label)}</AppText>
             <AppText className="font-semibold">{show(s[k], unit)}</AppText>
           </View>
         ))}
       </Card>
 
-      <NoticeBanner message="Əlavə duz bu hesablamaya daxil deyil: duz natriumu artırır. Dəyərlər çiy tərkibdən hesablanıb; bişmə zamanı bəzi minerallar (məs. kalium) bir qədər azala bilər." />
+      <NoticeBanner message={t('recipe.saltNote')} />
       {recipe.status === 'draft' && (
-        <AppText variant="caption">Resept hələ həkim tərəfindən yoxlanılmayıb.</AppText>
+        <AppText variant="caption">{t('recipe.draft')}</AppText>
       )}
 
       <Card className="gap-1">
-        <AppText variant="heading">Tərkib</AppText>
+        <AppText variant="heading">{t('recipe.ingredients')}</AppText>
         {recipe.ingredients.map((i) => (
           <View key={i.position} className="flex-row justify-between gap-3">
-            <AppText className="flex-1">{i.names?.az ?? i.foodKey ?? '—'}</AppText>
-            <AppText variant="caption">{i.grams} q</AppText>
+            <AppText className="flex-1">{i.names ? localName(i.names) : (i.foodKey ?? '—')}</AppText>
+            <AppText variant="caption">{i.grams} {t('units.g')}</AppText>
           </View>
         ))}
-        {recipe.waterMl ? <AppText variant="caption">+ {recipe.waterMl} ml su</AppText> : null}
+        {recipe.waterMl ? <AppText variant="caption">{t('recipe.water', { ml: recipe.waterMl })}</AppText> : null}
       </Card>
 
       <Card className="gap-1">
-        <AppText variant="heading">Hazırlanması</AppText>
+        <AppText variant="heading">{t('recipe.preparation')}</AppText>
         <AppText>{recipe.preparation}</AppText>
         {recipe.note && <AppText variant="caption">{recipe.note}</AppText>}
       </Card>
-      <AppText variant="caption">Qida dəyərlərinin mənbəyi: USDA FoodData Central (SR Legacy).</AppText>
+      <AppText variant="caption">{t('recipe.source')}</AppText>
     </Screen>
   );
 }

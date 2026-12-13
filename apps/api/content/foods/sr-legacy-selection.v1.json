@@ -9,9 +9,11 @@
     { "key": "bulgur_dry", "fdcId": 170688, "category": "grains", "state": "dry", "name": { "az": "Bulqur (quru)", "ru": "Булгур (сухой)", "en": "Bulgur, dry" } },
     { "key": "buckwheat_dry", "fdcId": 170685, "category": "grains", "state": "dry", "name": { "az": "Qarabaşaq yarması (quru)", "ru": "Гречневая крупа (сухая)", "en": "Buckwheat groats, roasted, dry" } },
     { "key": "oats_dry", "fdcId": 173904, "category": "grains", "state": "dry", "name": { "az": "Yulaf yarması (quru)", "ru": "Овсяные хлопья (сухие)", "en": "Oats, regular, dry" } },
+    { "key": "barley_pearled_raw", "fdcId": 170284, "category": "grains", "state": "raw", "name": { "az": "Arpa yarması (quru)", "ru": "Перловая крупа (сухая)", "en": "Barley, pearled, raw" } },
     { "key": "pasta_dry", "fdcId": 169736, "category": "grains", "state": "dry", "name": { "az": "Makaron (quru)", "ru": "Макароны (сухие)", "en": "Pasta, dry" } },
     { "key": "bread_white", "fdcId": 174924, "category": "bread", "state": "prepared", "name": { "az": "Ağ çörək", "ru": "Хлеб белый", "en": "Bread, white" } },
     { "key": "bread_whole_wheat", "fdcId": 172688, "category": "bread", "state": "prepared", "name": { "az": "Tam buğda çörəyi", "ru": "Хлеб цельнозерновой", "en": "Bread, whole-wheat" } },
+    { "key": "bread_rye", "fdcId": 172684, "category": "bread", "state": "prepared", "name": { "az": "Qara (çovdar) çörəyi", "ru": "Хлеб ржаной", "en": "Bread, rye" } },
 
     { "key": "lamb_leg_raw", "fdcId": 174315, "category": "meat", "state": "raw", "name": { "az": "Qoyun əti, bud (çiy)", "ru": "Баранина, окорок (сырая)", "en": "Lamb, leg, lean and fat, raw" } },
     { "key": "lamb_ground_raw", "fdcId": 174370, "category": "meat", "state": "raw", "name": { "az": "Qoyun əti, qiymə (çiy)", "ru": "Баранина, фарш (сырой)", "en": "Lamb, ground, raw" } },

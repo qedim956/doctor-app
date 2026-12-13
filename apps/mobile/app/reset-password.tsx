@@ -5,8 +5,10 @@ import { AppText, Button, Card, ErrorBanner, Screen, TextField } from '../src/co
 import { useAuth } from '../src/lib/auth/AuthProvider';
 import { errorMessage } from '../src/lib/errors';
 import { fieldErrors } from '../src/lib/forms';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 export default function ResetPasswordScreen() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ email?: string }>();
   const { resetPassword } = useAuth();
   const [email, setEmail] = useState(params.email ?? '');
@@ -21,7 +23,7 @@ export default function ResetPasswordScreen() {
     setError(null);
     const parsed = resetPasswordSchema.safeParse({ email, code, newPassword });
     const next = parsed.success ? {} : fieldErrors(parsed.error);
-    if (newPassword !== repeat) next.repeat = 'Parollar eyni deyil';
+    if (newPassword !== repeat) next.repeat = t('auth.passwordsDiffer');
     setErrors(next);
     if (!parsed.success || Object.keys(next).length > 0) return;
 
@@ -37,11 +39,11 @@ export default function ResetPasswordScreen() {
   return (
     <Screen>
       <AppText variant="caption">
-        Emailinə gələn 6 rəqəmli kodu və yeni parolu yaz. Kod 30 dəqiqə etibarlıdır.
+        {t('auth.resetHint')}
       </AppText>
       <Card className="gap-4">
         <TextField
-          label="Email"
+          label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           error={errors.email}
@@ -49,7 +51,7 @@ export default function ResetPasswordScreen() {
           keyboardType="email-address"
         />
         <TextField
-          label="Kod"
+          label={t('auth.code')}
           value={code}
           onChangeText={setCode}
           error={errors.code}
@@ -59,7 +61,7 @@ export default function ResetPasswordScreen() {
           maxLength={6}
         />
         <TextField
-          label="Yeni parol (ən azı 8 simvol)"
+          label={t('auth.newPassword')}
           value={newPassword}
           onChangeText={setNewPassword}
           error={errors.newPassword}
@@ -68,7 +70,7 @@ export default function ResetPasswordScreen() {
           textContentType="newPassword"
         />
         <TextField
-          label="Yeni parolu təkrarla"
+          label={t('auth.repeatPassword')}
           value={repeat}
           onChangeText={setRepeat}
           error={errors.repeat}
@@ -77,7 +79,7 @@ export default function ResetPasswordScreen() {
           textContentType="newPassword"
         />
         {error && <ErrorBanner message={error} />}
-        <Button title="Parolu yenilə" loading={busy} onPress={() => void submit()} />
+        <Button title={t('auth.updatePassword')} loading={busy} onPress={() => void submit()} />
       </Card>
     </Screen>
   );

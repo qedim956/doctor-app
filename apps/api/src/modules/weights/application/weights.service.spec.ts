@@ -35,6 +35,6 @@ describe('WeightsService', () => {
 
   it('rejects a date in the future (Baku day)', async () => {
     const { service, patientId } = await setup();
-    await expect(service.add(patientId, { weightKg: 72, measuredOn: '2026-12-06' }, USER, NOW)).rejects.toThrow('gələcəkdə');
+    await expect(service.add(patientId, { weightKg: 72, measuredOn: '2026-12-06' }, USER, NOW)).rejects.toThrow('@measured_on_future');
   });
 });

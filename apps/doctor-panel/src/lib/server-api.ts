@@ -8,6 +8,7 @@ import {
   REFRESH_COOKIE,
   REFRESH_MAX_AGE_S,
 } from './auth/cookies';
+import { getLocale } from '../i18n/server';
 
 const API_URL = process.env.API_URL!;
 
@@ -37,7 +38,7 @@ export async function clearSessionCookies() {
  */
 export function renderApi() {
   const readOnly: TokenStore = { get: readTokens, set: async () => {}, clear: async () => {} };
-  return createApiClient(API_URL, { tokens: readOnly, autoRefresh: false });
+  return createApiClient(API_URL, { tokens: readOnly, autoRefresh: false, locale: getLocale });
 }
 
 /** For Server Actions: cookies are writable, so rotated tokens are stored. */
@@ -47,10 +48,10 @@ export function actionApi() {
     set: writeSessionCookies,
     clear: clearSessionCookies,
   };
-  return createApiClient(API_URL, { tokens: writable });
+  return createApiClient(API_URL, { tokens: writable, locale: getLocale });
 }
 
 /** No tokens at all: login. */
 export function anonymousApi() {
-  return createApiClient(API_URL);
+  return createApiClient(API_URL, { locale: getLocale });
 }

@@ -1,4 +1,7 @@
+import type { Capability } from '@clinic/domain';
+import type { CapabilityGrant, CapabilityRepository } from '../domain/capabilities.js';
 import { ConflictError } from '../../../common/errors.js';
+import { msg } from '@clinic/domain';
 import type {
   PasswordResetCodeRepository,
   RefreshTokenRepository,
@@ -17,7 +20,7 @@ export class InMemoryUserRepository implements UserRepository {
     const s = user.toSnapshot();
     for (const r of this.rows.values()) {
       if (r.email === s.email || (s.patientId !== null && r.patientId === s.patientId)) {
-        throw new ConflictError('Bu email və ya xəstə üçün artıq hesab var');
+        throw new ConflictError(msg('account_exists'));
       }
     }
     this.rows.set(s.id, s);
@@ -27,6 +30,12 @@ export class InMemoryUserRepository implements UserRepository {
     const s = user.toSnapshot();
     const row = this.rows.get(s.id);
     if (row) this.rows.set(s.id, { ...row, passwordHash: s.passwordHash, mustChangePassword: s.mustChangePassword, passwordChangedAt: s.passwordChangedAt });
+  }
+
+  async updateLanguage(user: User): Promise<void> {
+    const s = user.toSnapshot();
+    const row = this.rows.get(s.id);
+    if (row) this.rows.set(s.id, { ...row, language: s.language });
   }
 
   async findById(id: string) {
@@ -97,5 +106,27 @@ export class InMemoryPasswordResetCodeRepository implements PasswordResetCodeRep
   async update(code: PasswordResetCode): Promise<void> {
     const s = code.toSnapshot();
     this.rows.set(s.id, s);
+  }
+}
+
+export class InMemoryCapabilityRepository implements CapabilityRepository {
+  readonly rows: CapabilityGrant[] = [];
+  async activeFor(userId: string) {
+    return this.rows.filter((g) => g.userId === userId && g.revokedAt === null).map((g) => g.capability);
+  }
+  async listActive() {
+    return this.rows.filter((g) => g.revokedAt === null);
+  }
+  async grant(grant: CapabilityGrant) {
+    if (this.rows.some((g) => g.userId === grant.userId && g.capability === grant.capability && g.revokedAt === null)) return false;
+    this.rows.push({ ...grant });
+    return true;
+  }
+  async revoke(userId: string, capability: Capability, by: string | null, now: Date) {
+    const g = this.rows.find((x) => x.userId === userId && x.capability === capability && x.revokedAt === null);
+    if (!g) return false;
+    g.revokedAt = now;
+    g.revokedBy = by;
+    return true;
   }
 }

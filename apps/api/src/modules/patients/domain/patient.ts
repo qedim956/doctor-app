@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../../../common/errors.js';
-import { calcAge } from '@clinic/domain';
+import { calcAge, msg } from '@clinic/domain';
 
 export type Sex = 'male' | 'female';
 
@@ -21,12 +21,12 @@ export class Patient {
   ) {
     const fullName = input.fullName?.trim() ?? '';
     if (fullName.length < 2)
-      throw new DomainError('Ad ən azı 2 simvol olmalıdır');
+      throw new DomainError(msg('name_min', { min: 2 }));
     if (Number.isNaN(input.birthDate.getTime()) || input.birthDate > now) {
-      throw new DomainError('Doğum tarixi düzgün deyil');
+      throw new DomainError(msg('birth_date_invalid'));
     }
     if (input.sex !== 'male' && input.sex !== 'female') {
-      throw new DomainError('Cins düzgün deyil');
+      throw new DomainError(msg('sex_invalid'));
     }
     return new Patient({
       id: randomUUID(),

@@ -5,22 +5,26 @@ import { ApiError } from '@clinic/api-client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getCurrentDoctor } from '@/lib/auth/current-doctor';
 import { renderApi } from '@/lib/server-api';
+import { getI18n } from '@/i18n/server';
 import { ProfileForm } from './profile-form';
 
 async function Profile() {
   await getCurrentDoctor();
+  const { t } = await getI18n();
   let profile;
   try {
     ({ profile } = await renderApi().doctors.myProfile());
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) redirect('/login');
-    throw new Error('Profili yükləmək olmadı');
+    throw new Error(t('profile.loadFailed'));
   }
   return (
     <>
       {profile && (
         <p className="text-sm">
-          Hesab: {profile.approvalStatus === 'approved' ? 'təsdiqlənib' : profile.approvalStatus === 'pending' ? 'təsdiq gözləyir' : 'təsdiqlənməyib'}
+          {t('profile.account', {
+            status: t(profile.approvalStatus === 'approved' ? 'profile.approved' : profile.approvalStatus === 'pending' ? 'profile.pending' : 'profile.rejected'),
+          })}
         </p>
       )}
       <ProfileForm
@@ -41,21 +45,22 @@ async function Profile() {
   );
 }
 
-export default function ProfilePage() {
+export default async function ProfilePage() {
+  const { t } = await getI18n();
   return (
     <main style={{ padding: 32, maxWidth: 720, display: 'grid', gap: 24 }}>
       <Link href="/" className="text-sm text-muted-foreground">
-        ← Xəstələr
+        {t('common.backToPatients')}
       </Link>
       <Card>
         <CardHeader>
-          <CardTitle>Profilim</CardTitle>
+          <CardTitle>{t('profile.title')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
           <p className="text-sm text-muted-foreground">
-            Xəstələr həkim seçərkən yalnız adınızı və ixtisasınızı görür. Profil doldurulmayıbsa, siz siyahıda görünmürsünüz.
+            {t('profile.hint')}
           </p>
-          <Suspense fallback={<p className="text-muted-foreground">Yüklənir...</p>}>
+          <Suspense fallback={<p className="text-muted-foreground">{t('common.loading')}</p>}>
             <Profile />
           </Suspense>
         </CardContent>

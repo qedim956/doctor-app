@@ -9,17 +9,18 @@ import { api } from '../../src/lib/api';
 import { useAuth, usePatientId } from '../../src/lib/auth/AuthProvider';
 import { errorMessage } from '../../src/lib/errors';
 import { INTAKE_KEY } from '../../src/lib/questionnaire';
+import { useI18n } from '../../src/i18n/I18nProvider';
 import { useTheme } from '../../src/theme/useTheme';
+import type { Locale } from '@clinic/domain';
 
-const PROFILE: Record<string, string> = {
-  ckd: 'Xroniki böyrək xəstəliyi',
-  dkd: 'Diabetik böyrək xəstəliyi',
-  diabetes: 'Diabet',
-  hemodialysis: 'Hemodializ',
-  stones: 'Böyrək daşı',
-  transplant: 'Böyrək transplantasiyası',
-  glomerular: 'Qlomerulonefrit',
-};
+const LANGUAGES: Array<{ locale: Locale; label: string }> = [
+  { locale: 'az', label: 'Azərbaycanca' },
+  { locale: 'ru', label: 'Русский' },
+  { locale: 'en', label: 'English' },
+];
+
+const DIAGNOSES = ['ckd', 'dkd', 'diabetes', 'hemodialysis', 'stones', 'transplant', 'glomerular'] as const;
+const isDiagnosis = (p: string): p is (typeof DIAGNOSES)[number] => (DIAGNOSES as readonly string[]).includes(p);
 
 function Row({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle?: string; onPress: () => void }) {
   const { colors } = useTheme();
@@ -38,6 +39,7 @@ function Row({ icon, title, subtitle, onPress }: { icon: IconName; title: string
 /** Profile (CLAUDE.md §12): personal data, diagnoses, records, doctors, account. */
 export default function ProfileScreen() {
   const { signOut } = useAuth();
+  const { t, locale, setLocale } = useI18n();
   const patientId = usePatientId();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [intake, setIntake] = useState<QuestionnaireState | null>(null);
@@ -83,18 +85,18 @@ export default function ProfileScreen() {
           <AppText className="text-3xl font-bold text-primary-foreground">{initials ?? ''}</AppText>
         </View>
         <AppText variant="title">{patient?.fullName ?? ''}</AppText>
-        {patient && <AppText variant="caption">{patient.age} yaş</AppText>}
+        {patient && <AppText variant="caption">{t('profile.age', { age: patient.age })}</AppText>}
       </Card>
 
       <Card className="gap-2">
-        <AppText variant="heading">Diaqnozlarım</AppText>
+        <AppText variant="heading">{t('profile.diagnoses')}</AppText>
         {profiles.length === 0 ? (
-          <AppText variant="caption">Anketdə qeyd edilməyib.</AppText>
+          <AppText variant="caption">{t('profile.noDiagnoses')}</AppText>
         ) : (
           <View className="flex-row flex-wrap gap-2">
             {profiles.map((p) => (
               <View key={p} className="rounded-full bg-info-soft px-3 py-1.5">
-                <AppText className="text-info">{PROFILE[p] ?? p}</AppText>
+                <AppText className="text-info">{isDiagnosis(p) ? t(`diagnosis.${p}`) : p}</AppText>
               </View>
             ))}
           </View>
@@ -102,18 +104,36 @@ export default function ProfileScreen() {
       </Card>
 
       <Card className="gap-1">
-        <Row icon="clipboard-text-outline" title="Sağlamlıq anketi" subtitle={intake?.progress.complete ? 'Tamamlanıb' : 'Davam etdirin'} onPress={() => router.push('/questionnaire')} />
-        <Row icon="flask-outline" title="Analizlərim" subtitle="Nəticələr və tarixçə" onPress={() => router.push('/labs')} />
+        <Row icon="clipboard-text-outline" title={t('profile.questionnaire')} subtitle={t(intake?.progress.complete ? 'profile.questionnaireDone' : 'profile.questionnaireContinue')} onPress={() => router.push('/questionnaire')} />
+        <Row icon="flask-outline" title={t('profile.labs')} subtitle={t('profile.labsSub')} onPress={() => router.push('/labs')} />
         <Row
           icon="stethoscope"
-          title="Həkimlərim"
-          subtitle={doctors.length ? doctors.map((d) => d.doctor.fullName).join(', ') : 'Həkim seçin'}
+          title={t('profile.doctors')}
+          subtitle={doctors.length ? doctors.map((d) => d.doctor.fullName).join(', ') : t('profile.chooseDoctor')}
           onPress={() => router.push('/doctors')}
         />
-        {profiles.includes('hemodialysis') && <Row icon="water-pump" title="Dializ qeydləri" subtitle="Quru çəki, seanslar, sidik" onPress={() => router.push('/dialysis')} />}
+        {profiles.includes('hemodialysis') && <Row icon="water-pump" title={t('profile.dialysis')} subtitle={t('profile.dialysisSub')} onPress={() => router.push('/dialysis')} />}
       </Card>
 
-      <Button title="Çıxış" variant="secondary" onPress={() => void signOut()} />
+      <Card className="gap-2">
+        <AppText variant="heading">{t('profile.language')}</AppText>
+        <View className="flex-row flex-wrap gap-2">
+          {LANGUAGES.map((l) => (
+            <Pressable
+              key={l.locale}
+              accessibilityRole="button"
+              accessibilityState={{ selected: locale === l.locale }}
+              onPress={() => void setLocale(l.locale).catch((e: unknown) => setError(errorMessage(e)))}
+              className={`rounded-full px-4 py-2 ${locale === l.locale ? 'bg-primary' : 'bg-primary-soft'}`}
+            >
+              <AppText className={locale === l.locale ? 'font-semibold text-primary-foreground' : 'text-primary'}>{l.label}</AppText>
+            </Pressable>
+          ))}
+        </View>
+        <AppText variant="caption">{t('profile.languageHint')}</AppText>
+      </Card>
+
+      <Button title={t('profile.signOut')} variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );
 }

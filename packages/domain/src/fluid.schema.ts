@@ -1,17 +1,18 @@
 import { z } from 'zod';
 import { FLUID_AMOUNT_MAX_ML, FLUID_AMOUNT_MIN_ML, FLUID_SOURCES } from './fluids.js';
+import { msg } from './text.js';
 
 export const createFluidIntakeSchema = z.object({
   amountMl: z
     .number()
-    .int('Miqdar tam ədəd olmalıdır (ml)')
-    .min(FLUID_AMOUNT_MIN_ML, `Miqdar ən azı ${FLUID_AMOUNT_MIN_ML} ml olmalıdır`)
-    .max(FLUID_AMOUNT_MAX_ML, `Miqdar ən çox ${FLUID_AMOUNT_MAX_ML} ml ola bilər`),
+    .int(msg('amount_int_ml'))
+    .min(FLUID_AMOUNT_MIN_ML, msg('amount_min_ml', { min: FLUID_AMOUNT_MIN_ML }))
+    .max(FLUID_AMOUNT_MAX_ML, msg('amount_max_ml', { max: FLUID_AMOUNT_MAX_ML })),
   // Optional: when omitted the server uses its own "now" (phone clock is not trusted).
   consumedAt: z.iso
-    .datetime({ offset: true, error: 'İçmə vaxtı tam tarix və saat olmalıdır (ISO 8601, saat qurşağı ilə)' })
+    .datetime({ offset: true, error: msg('intake_time_format') })
     .optional(),
-  source: z.enum(FLUID_SOURCES, { error: 'Mənbə: içki və ya qida' }).default('drink'),
+  source: z.enum(FLUID_SOURCES, { error: msg('fluid_source') }).default('drink'),
 });
 
 /** Request body as sent: `source` may be omitted (defaults to "drink"). */

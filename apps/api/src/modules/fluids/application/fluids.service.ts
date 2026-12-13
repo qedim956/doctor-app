@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DEFAULT_TIME_ZONE, dayRange, type FluidSource, localDateOf } from '@clinic/domain';
+import { DEFAULT_TIME_ZONE, dayRange, type FluidSource, localDateOf, msg } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { FluidIntake } from '../domain/fluid-intake.js';
@@ -33,7 +33,7 @@ export class FluidsService {
    */
   async void(patientId: string, intakeId: string, voidedBy: string, now: Date): Promise<void> {
     const intake = await this.repo.findById(intakeId);
-    if (!intake || intake.patientId !== patientId) throw new NotFoundError('Qeyd tapılmadı');
+    if (!intake || intake.patientId !== patientId) throw new NotFoundError(msg('entry_not_found'));
     await this.repo.saveVoid({ intakeId, voidedBy, voidedAt: now });
   }
 

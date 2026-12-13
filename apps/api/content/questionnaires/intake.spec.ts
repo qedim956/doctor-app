@@ -1,3 +1,4 @@
+import { localize } from '@clinic/domain';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -204,7 +205,7 @@ describe('intake v5: profile matrix', () => {
   );
 
   it('"Böyrək xəstəliyim yoxdur" cannot be picked with another diagnosis', () => {
-    expect(validateAnswers(schema, dx('none', 'ckd'))).toEqual([
+    expect(validateAnswers(schema, dx('none', 'ckd')).map((e) => ({ ...e, message: localize(e.message, 'az') }))).toEqual([
       { field: 'dx.conditions', message: '"Böyrək xəstəliyim yoxdur" başqa variantla birlikdə seçilə bilməz' },
     ]);
     expect(validateAnswers(schema, dx('ckd', 'stones', 'hemodialysis'))).toEqual([]);

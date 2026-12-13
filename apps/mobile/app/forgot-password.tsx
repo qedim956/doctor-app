@@ -5,8 +5,10 @@ import { AppText, Button, Card, ErrorBanner, Screen, TextField } from '../src/co
 import { api } from '../src/lib/api';
 import { errorMessage } from '../src/lib/errors';
 import { fieldErrors } from '../src/lib/forms';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 export default function ForgotPasswordScreen() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +36,11 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen>
       <AppText variant="caption">
-        Emailini yaz. Bu email ilə hesab varsa, ora 6 rəqəmli kod göndərəcəyik.
+        {t('auth.forgotHint')}
       </AppText>
       <Card className="gap-4">
         <TextField
-          label="Email"
+          label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           error={emailError}
@@ -49,7 +51,7 @@ export default function ForgotPasswordScreen() {
           onSubmitEditing={() => void submit()}
         />
         {error && <ErrorBanner message={error} />}
-        <Button title="Kodu göndər" loading={busy} onPress={() => void submit()} />
+        <Button title={t('auth.sendCode')} loading={busy} onPress={() => void submit()} />
       </Card>
     </Screen>
   );

@@ -3,22 +3,23 @@ import type { FluidRecommendation } from '@clinic/domain';
 import type { FluidTarget } from '@clinic/api-client';
 import { Disclaimer, RuleInfo } from './RuleInfo';
 import { AppText, Card } from './ui';
+import { type MessageKey, intlTag, tr } from '../i18n/translate';
 
 /** Text when there is no number: never a guessed value (CLAUDE.md §7). */
-const NO_TARGET_TEXT: Record<string, string> = {
-  no_rule: 'Sizin üçün maye hədəfi müəyyən olunmayıb. Həkiminizin tövsiyəsinə əməl edin.',
-  requires_clinician_review: 'Sizin üçün gündəlik maye miqdarını həkiminiz təyin etməlidir.',
-  out_of_scope: 'Sizin vəziyyətiniz üçün tətbiq maye hədəfi hesablamır. Həkiminizə müraciət edin.',
-  conflicting_data: 'Məlumatlarınızda uyğunsuzluq var. Həkiminizə müraciət edin.',
-  blocked: 'Maye hədəfi hələ aktiv deyil.',
+const NO_TARGET_TEXT: Record<string, MessageKey> = {
+  no_rule: 'fluidTarget.noRule',
+  requires_clinician_review: 'fluidTarget.review',
+  out_of_scope: 'fluidTarget.outOfScope',
+  conflicting_data: 'fluidTarget.conflicting',
+  blocked: 'fluidTarget.blocked',
 };
 
-const litres = (ml: number) => `${(ml / 1000).toLocaleString('az-AZ', { maximumFractionDigits: 1 })} L`;
+const litres = (ml: number) => `${(ml / 1000).toLocaleString(intlTag(), { maximumFractionDigits: 1 })} ${tr('units.l')}`;
 
 function describe(r: FluidRecommendation): string {
-  const range = r.upperMl ? `${litres(r.ml)}–${litres(r.upperMl)}` : `${r.ml} ml`;
-  if (r.parameter === 'urine_volume') return `Məqsəd: gündə ən azı ${range} sidik`;
-  return r.kind === 'minimum' ? `Gündə ən azı ${range} maye` : `Gündə ən çox ${range} maye`;
+  const range = r.upperMl ? `${litres(r.ml)}–${litres(r.upperMl)}` : `${r.ml} ${tr('units.ml')}`;
+  if (r.parameter === 'urine_volume') return tr('fluidTarget.urineGoal', { range });
+  return tr(r.kind === 'minimum' ? 'fluidTarget.minPerDay' : 'fluidTarget.maxPerDay', { range });
 }
 
 /**
@@ -39,11 +40,11 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
       <AppText>
         {intakeTarget.kind === 'minimum'
           ? totalMl < intakeTarget.ml
-            ? `Hədəfə ${intakeTarget.ml - totalMl} ml qalıb`
-            : 'Bugünkü hədəfə çatdınız 👍'
+            ? tr('fluidTarget.toTarget', { ml: intakeTarget.ml - totalMl })
+            : tr('fluidTarget.reached')
           : totalMl <= intakeTarget.ml
-            ? `Həddə ${intakeTarget.ml - totalMl} ml qalıb`
-            : `Bugünkü həddi ${totalMl - intakeTarget.ml} ml keçmisiniz. Daha içməyin.`}
+            ? tr('fluidTarget.toLimit', { ml: intakeTarget.ml - totalMl })
+            : tr('fluidTarget.over', { ml: totalMl - intakeTarget.ml })}
       </AppText>
     </>
   );
@@ -52,9 +53,9 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
     const p = resolution.prescription;
     return (
       <Card className="gap-2">
-        <AppText variant="label">Həkiminizin təyinatı</AppText>
+        <AppText variant="label">{tr('fluidTarget.prescription')}</AppText>
         <AppText variant="heading">
-          {p.kind === 'minimum' ? 'Gündə ən azı' : 'Gündə ən çox'} {p.ml} ml
+          {tr(p.kind === 'minimum' ? 'fluidTarget.prescribedMin' : 'fluidTarget.prescribedMax', { ml: p.ml })}
         </AppText>
         {progress}
         <Disclaimer />
@@ -65,7 +66,7 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
   if (resolution.status === 'guideline') {
     return (
       <Card className="gap-2">
-        <AppText variant="label">Günlük maye</AppText>
+        <AppText variant="label">{tr('fluidTarget.daily')}</AppText>
         {resolution.recommendations.map((r) => (
           <View key={r.ruleId} className="gap-1">
             <View className="flex-row items-start gap-2">
@@ -73,7 +74,7 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
               <RuleInfo sources={[r.source]} />
             </View>
             {r.guidance && <AppText variant="caption">{r.guidance}</AppText>}
-            {target.ruleset.status === 'draft' && <AppText variant="caption">Qaralama, həkim təsdiqi gözlənilir</AppText>}
+            {target.ruleset.status === 'draft' && <AppText variant="caption">{tr('fluidTarget.draft')}</AppText>}
           </View>
         ))}
         {progress}
@@ -88,12 +89,12 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
       <Card className="gap-2">
         <View className="flex-row items-start gap-2">
           <AppText variant="label" className="flex-1">
-            Günlük maye: izləmə
+            {tr('fluidTarget.monitoring')}
           </AppText>
           <RuleInfo sources={[resolution.source]} />
         </View>
         <AppText>{resolution.note}</AppText>
-        <AppText variant="caption">Bu gün: {totalMl} ml</AppText>
+        <AppText variant="caption">{tr('fluidTarget.today', { ml: totalMl })}</AppText>
         <Disclaimer />
       </Card>
     );
@@ -103,11 +104,11 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
     const needsStage = resolution.missing.some((m) => m.input === 'ckd_stage');
     return (
       <Card>
-        <AppText variant="label">Günlük maye</AppText>
+        <AppText variant="label">{tr('fluidTarget.daily')}</AppText>
         <AppText>
           {needsStage
-            ? 'Anketdə böyrək xəstəliyinin mərhələsini qeyd edin.'
-            : 'Maye hədəfi üçün əvvəlcə anketdə diaqnozlarınızı qeyd edin.'}
+            ? tr('fluidTarget.needStage')
+            : tr('fluidTarget.needDiagnoses')}
         </AppText>
       </Card>
     );
@@ -115,8 +116,8 @@ export function FluidTargetCard({ target, totalMl }: { target: FluidTarget; tota
 
   return (
     <Card>
-      <AppText variant="label">Günlük maye</AppText>
-      <AppText>{NO_TARGET_TEXT[resolution.status] ?? NO_TARGET_TEXT.blocked}</AppText>
+      <AppText variant="label">{tr('fluidTarget.daily')}</AppText>
+      <AppText>{tr(NO_TARGET_TEXT[resolution.status] ?? 'fluidTarget.blocked')}</AppText>
     </Card>
   );
 }

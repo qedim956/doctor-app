@@ -9,6 +9,7 @@ import {
   ruleRuns,
   type RuleSource,
 } from './guidelines.js';
+import { msg } from '../text.js';
 
 // Daily nutrient targets per patient from the versioned clinical reference (CLAUDE.md §7, §8).
 // The numbers live in apps/api/content/rules/nutrition-guidelines.v*.json; this file only applies them.
@@ -77,15 +78,15 @@ const fmt = (min: number, max: number) => (min === max ? `${min}` : `${min}–${
 export function weightBasis(g: NutritionGuidelines, ctx: NutrientContext): WeightBasis | null {
   const source = describeRule(g.sources, g.weightBasis.governance);
   if (ctx.profiles.includes('hemodialysis')) {
-    return ctx.dryWeightKg ? { kg: ctx.dryWeightKg, kind: 'dry', label: 'quru (hədəf) çəki', source } : null;
+    return ctx.dryWeightKg ? { kg: ctx.dryWeightKg, kind: 'dry', label: msg('weight_dry'), source } : null;
   }
   if (!ctx.weightKg || !ctx.heightCm) return null;
   const h = ctx.heightCm / 100;
   const ideal = g.weightBasis.idealBmi;
   if (ctx.weightKg / (h * h) >= ideal) {
-    return { kg: round(ideal * h * h, 1), kind: 'ideal_bmi', label: `BMI ${ideal}-ə görə çəki`, source };
+    return { kg: round(ideal * h * h, 1), kind: 'ideal_bmi', label: msg('weight_ideal_bmi', { bmi: ideal }), source };
   }
-  return { kg: ctx.weightKg, kind: 'actual', label: 'faktiki çəki', source };
+  return { kg: ctx.weightKg, kind: 'actual', label: msg('weight_actual'), source };
 }
 
 const base = (nutrient: TargetNutrient, unit: NutrientTarget['unit']): NutrientTarget => ({
@@ -105,12 +106,12 @@ const base = (nutrient: TargetNutrient, unit: NutrientTarget['unit']): NutrientT
 type PopulationRule = { governance: Governance; profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[] };
 
 const REASON = {
-  stage: 'Böyrək xəstəliyinin mərhələsi qeyd olunmayıb.',
-  weight: 'Boy və ya çəki qeyd olunmayıb.',
-  dryWeight: 'Quru (hədəf) çəki qeyd olunmayıb.',
-  conflict: 'Xəstəliklər üçün fərqli tövsiyələr var; həkim təyin etməlidir.',
-  uncovered: 'İstinad bu mərhələ üçün dəyər vermir; həkim təyin edir.',
-  stoneType: 'Daşın tipi məlum deyil.',
+  stage: msg('missing_stage'),
+  weight: msg('missing_weight'),
+  dryWeight: msg('missing_dry_weight'),
+  conflict: msg('reason_conflict'),
+  uncovered: msg('reason_uncovered'),
+  stoneType: msg('missing_stone_type'),
 } as const;
 
 export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientContext): NutrientTargets {
@@ -135,7 +136,7 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
   const noWeight = has('hemodialysis') ? REASON.dryWeight : REASON.weight;
 
   /** Range per kg of the weight basis (protein, energy). */
-  const perKg = <R extends PopulationRule>(nutrient: TargetNutrient, unit: NutrientTarget['unit'], rules: R[], range: (r: R) => { min: number; max: number }, unitLabel: string) => {
+  const perKg = <R extends PopulationRule>(nutrient: TargetNutrient, unit: NutrientTarget['unit'], rules: R[], range: (r: R) => { min: number; max: number }, unitLabel: 'basis_kcal_per_kg' | 'basis_g_per_kg') => {
     const { matched, needsStage } = select(rules);
     const t = { ...base(nutrient, unit), ...meta(matched) };
     if (needsStage) return targets.push({ ...t, status: 'incomplete_data', reason: REASON.stage });
@@ -147,15 +148,15 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
     if (!weight) return targets.push({ ...t, status: 'incomplete_data', reason: noWeight });
     const r = matched[0]!;
     const { min, max } = range(r);
-    targets.push({ ...t, min: round(min * weight.kg), max: round(max * weight.kg), basis: `${fmt(min, max)} ${unitLabel} × ${weight.kg} kq (${weight.label})` });
+    targets.push({ ...t, min: round(min * weight.kg), max: round(max * weight.kg), basis: msg(unitLabel, { range: fmt(min, max), kg: weight.kg, weight: weight.label }) });
     return;
   };
 
   // Energy: a range; the exact value is chosen by the clinician (age, sex, activity, body composition, weight goal).
-  perKg('energy', 'kcal', g.energy, (r) => r.kcalPerKg, 'kkal/kq');
+  perKg('energy', 'kcal', g.energy, (r) => r.kcalPerKg, 'basis_kcal_per_kg');
 
   // Protein, with stored alternatives for the clinician.
-  perKg('protein', 'g', g.protein, (r) => r.perKg, 'q/kq');
+  perKg('protein', 'g', g.protein, (r) => r.perKg, 'basis_g_per_kg');
   const protein = targets.find((t) => t.nutrient === 'protein');
   if (protein?.status === 'ready' && weight) {
     const r = g.protein.find((x) => x.governance.id === protein.ruleIds[0]);
@@ -165,7 +166,7 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
         kind,
         min: round(alt.perKg.min * weight.kg),
         max: round(alt.perKg.max * weight.kg),
-        basis: `${fmt(alt.perKg.min, alt.perKg.max)} q/kq × ${weight.kg} kq`,
+        basis: msg('basis_g_per_kg_plain', { range: fmt(alt.perKg.min, alt.perKg.max), kg: weight.kg }),
         source: src(alt.governance),
       });
     }
@@ -184,10 +185,10 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
         status: 'info',
         min: weight ? round(r.perKg.min * weight.kg) : null,
         max: weight ? round(r.perKg.max * weight.kg) : null,
-        basis: weight ? `${fmt(r.perKg.min, r.perKg.max)} q/kq × ${weight.kg} kq` : null,
+        basis: weight ? msg('basis_g_per_kg_plain', { range: fmt(r.perKg.min, r.perKg.max), kg: weight.kg }) : null,
         reason: kidney
-          ? 'Böyrək xəstəliyi ilə birlikdə: zülal həddini həkiminiz təyin edir; bu tövsiyə avtomatik tətbiq olunmur.'
-          : 'Daşın tipinə və metabolik müayinəyə görə həkiminiz qərar verir; avtomatik tətbiq olunmur.',
+          ? msg('reason_stones_with_ckd')
+          : msg('reason_stone_type_decides'),
       });
     }
   }
@@ -213,13 +214,13 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
     const t = { ...base(n, 'mg'), ...meta([rule]) };
     const limit = ctx.prescriptions[n];
     const high = ctx.labs[n] === 'high';
-    if (limit !== null) targets.push({ ...t, status: 'prescribed', max: limit, basis: 'həkimin fərdi həddi', alert: high ? 'lab_high' : null });
+    if (limit !== null) targets.push({ ...t, status: 'prescribed', max: limit, basis: msg('basis_doctor_limit'), alert: high ? 'lab_high' : null });
     else {
       targets.push({
         ...t,
         status: 'monitoring',
         alert: high ? 'lab_high' : null,
-        reason: high ? 'Son analiziniz laboratoriyanın normasından yüksəkdir; həkiminizlə danışın.' : 'Sabit hədd yoxdur; qəbul izlənir.',
+        reason: high ? msg('reason_lab_high') : msg('reason_tracked'),
       });
     }
   }
@@ -247,7 +248,7 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
       ...base('carbohydrate', 'g'),
       ...meta([g.carbohydrate]),
       status: 'info',
-      reason: 'Hamı üçün sabit hədd yoxdur; karbohidrat izlənir və yeməklərə fərdi paylanır.',
+      reason: msg('reason_carbs'),
     });
   }
 

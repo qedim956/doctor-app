@@ -1,27 +1,30 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { API_PREFIX } from '@clinic/domain';
-import { loginSchema } from '@clinic/domain';
+import { cookies } from 'next/headers';
+import { API_PREFIX, localize, loginSchema } from '@clinic/domain';
+import { getI18n, LANG_COOKIE } from '@/i18n/server';
 import { type ActionError, toActionError } from '@/lib/action-result';
 import { actionApi, anonymousApi, writeSessionCookies } from '@/lib/server-api';
 
 export type LoginState = ActionError | null;
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const { t, locale } = await getI18n();
   const parsed = loginSchema.safeParse({
     email: formData.get('email'),
     password: formData.get('password'),
   });
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Məlumatları yoxlayın' };
+    const issue = parsed.error.issues[0];
+    return { ok: false, message: issue ? localize(issue.message, locale) : t('common.checkData') };
   }
 
   let session;
   try {
     session = await anonymousApi().auth.login(parsed.data);
   } catch (e) {
-    return toActionError(e);
+    return toActionError(e, t);
   }
 
   if (session.user.role !== 'doctor') {
@@ -31,10 +34,12 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: session.refreshToken }),
     }).catch(() => undefined);
-    return { ok: false, message: 'Panel yalnız həkimlər üçündür. Xəstələr mobil tətbiqdən istifadə edir.' };
+    return { ok: false, message: t('login.doctorsOnly') };
   }
 
   await writeSessionCookies(session);
+  // The account's language wins over the one picked on the login page (§17).
+  (await cookies()).set(LANG_COOKIE, session.user.language, { sameSite: 'lax', path: '/', maxAge: 365 * 24 * 60 * 60 });
   redirect('/');
 }
 

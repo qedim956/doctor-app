@@ -144,12 +144,8 @@ describe('AuthService.login', () => {
     const wrong = service.login({ email: 'aysel@mail.az', password: 'wrong' }, NOW);
     await expect(unknown).rejects.toThrow(UnauthorizedError);
     await expect(wrong).rejects.toThrow(UnauthorizedError);
-    await expect(service.login({ email: 'nobody@mail.az', password: 'x' }, NOW)).rejects.toThrow(
-      'Email və ya parol yanlışdır',
-    );
-    await expect(service.login({ email: 'aysel@mail.az', password: 'wrong' }, NOW)).rejects.toThrow(
-      'Email və ya parol yanlışdır',
-    );
+    await expect(service.login({ email: 'nobody@mail.az', password: 'x' }, NOW)).rejects.toThrow('@bad_credentials');
+    await expect(service.login({ email: 'aysel@mail.az', password: 'wrong' }, NOW)).rejects.toThrow('@bad_credentials');
   });
 
   it('doctor created by the CLI can log in', async () => {
@@ -205,6 +201,15 @@ describe('AuthService.refresh (rotation + reuse detection)', () => {
     await service.logout(s.refreshToken, at(2000));
     await service.logout('unknown', at(2000));
     await expect(service.refresh(s.refreshToken, at(3000))).rejects.toThrow(UnauthorizedError);
+  });
+});
+
+describe('AuthService.setLanguage (§17)', () => {
+  it('defaults to az, stores the choice and returns it on me()', async () => {
+    const { service, userId } = await activePatient();
+    expect(await service.me(userId)).toMatchObject({ language: 'az' });
+    expect(await service.setLanguage(userId, 'ru')).toMatchObject({ language: 'ru' });
+    expect(await service.me(userId)).toMatchObject({ language: 'ru' });
   });
 });
 

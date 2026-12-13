@@ -6,6 +6,7 @@ import {
   OwnPatient,
   Public,
   type RequestWithUser,
+  RequireCapability,
   Roles,
 } from '../../../common/auth/decorators.js';
 import {
@@ -16,6 +17,7 @@ import {
 import type { AuditService } from '../../audit/application/audit.service.js';
 import type { PatientsService } from '../../patients/application/patients.service.js';
 import type { AuthService } from '../application/auth.service.js';
+import type { CapabilitiesService } from '../application/capabilities.service.js';
 import { AuthGuard } from './auth.guard.js';
 
 const ME = '737a2711-a82e-4414-ae6c-abfcc1f95d44';
@@ -38,6 +40,7 @@ class TestController {
   @Roles('doctor') doctorOnly() {}
   @OwnPatient() patientData() {}
   @Roles('doctor', 'patient') @OwnPatient('id') patientById() {}
+  @Roles('doctor') @RequireCapability('admin') adminOnly() {}
 }
 
 function ctx(handler: keyof TestController, token?: string, params: Record<string, string> = {}) {
@@ -68,12 +71,18 @@ const fakeAudit = {
   },
 } satisfies Pick<AuditService, 'record'>;
 
+/** Only "d1" holds admin. */
+const fakeCapabilities = {
+  of: async (userId: string) => (userId === 'd1' ? (['admin'] as const).slice() : []),
+} satisfies Pick<CapabilitiesService, 'of'>;
+
 // The guard only calls the methods above, so the narrow fakes are enough.
 const guard = new AuthGuard(
   new Reflector(),
   fakeAuth as unknown as AuthService,
   fakePatients as unknown as PatientsService,
   fakeAudit as unknown as AuditService,
+  fakeCapabilities as unknown as CapabilitiesService,
 );
 
 beforeEach(() => {
@@ -141,5 +150,14 @@ describe('AuthGuard', () => {
 
   it('@OwnPatient fails closed when the param is missing', async () => {
     await expect(guard.canActivate(ctx('patientData', 't:doctor').context)).rejects.toThrow(ForbiddenError);
+  });
+
+  it('@RequireCapability: only holders pass; others get 403 and an audit entry', async () => {
+    await expect(guard.canActivate(ctx('adminOnly', 't:doctor').context)).resolves.toBe(true);
+    const other: AuthUser = { ...doctor, userId: 'd2' };
+    TOKENS['t:d2'] = other;
+    await expect(guard.canActivate(ctx('adminOnly', 't:d2').context)).rejects.toThrow(ForbiddenError);
+    expect(audited.at(-1)).toMatchObject({ actorUserId: 'd2', action: 'access.denied', outcome: 'denied' });
+    await expect(guard.canActivate(ctx('adminOnly', 't:patient').context)).rejects.toThrow(ForbiddenError);
   });
 });

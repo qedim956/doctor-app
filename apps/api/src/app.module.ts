@@ -7,6 +7,7 @@ import { LabsModule } from './modules/labs/labs.module.js';
 import { FluidsModule } from './modules/fluids/fluids.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { CareTeamModule } from './modules/care-team/care-team.module.js';
 import { ClinicalNotesModule } from './modules/clinical-notes/clinical-notes.module.js';
 import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
@@ -22,7 +23,7 @@ import { FoodLogsModule } from './modules/food-logs/food-logs.module.js';
 import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule, MealPlansModule, FoodLogsModule, MonitoringModule, WeightsModule, VitalsModule, OpenApiModule],
+  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule, MealPlansModule, FoodLogsModule, MonitoringModule, WeightsModule, VitalsModule, AdminModule, OpenApiModule],
   controllers: [AppController],
   providers: [AppService],
 })

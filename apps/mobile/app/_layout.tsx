@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button } from '../src/components/ui';
+import { I18nProvider, useI18n } from '../src/i18n/I18nProvider';
 import { AuthProvider, useAuth } from '../src/lib/auth/AuthProvider';
 import { loadOnboarding, useOnboarding } from '../src/onboarding/state';
 import { themeVars } from '../src/theme/theme';
@@ -15,6 +16,7 @@ import { useTheme } from '../src/theme/useTheme';
  * doctor → doctor area.
  */
 function RootNavigator() {
+  const { t } = useI18n();
   const { status, user, retry } = useAuth();
   const { colors } = useTheme();
   const onboarding = useOnboarding();
@@ -45,11 +47,11 @@ function RootNavigator() {
   if (status === 'offline') {
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-background p-6">
-        <AppText variant="heading">Serverə qoşulmaq olmadı</AppText>
+        <AppText variant="heading">{t('auth.serverDown')}</AppText>
         <AppText variant="caption" className="text-center">
-          İnterneti yoxlayıb yenidən cəhd et.
+          {t('auth.serverDownHint')}
         </AppText>
-        <Button title="Yenidən cəhd et" onPress={retry} />
+        <Button title={t('common.retry')} onPress={retry} />
       </View>
     );
   }
@@ -63,16 +65,17 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={isPatient}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="questionnaire" options={{ headerShown: true, title: 'Anket' }} />
-        <Stack.Screen name="doctors" options={{ headerShown: true, title: 'Həkimlər' }} />
-        <Stack.Screen name="dialysis" options={{ headerShown: true, title: 'Dializ' }} />
-        <Stack.Screen name="recipe/[id]" options={{ headerShown: true, title: 'Resept' }} />
-        <Stack.Screen name="labs" options={{ headerShown: true, title: 'Analizlər' }} />
-        <Stack.Screen name="diary-add" options={{ headerShown: true, title: 'Yediyimi əlavə et' }} />
+        <Stack.Screen name="questionnaire" options={{ headerShown: true, title: t('screens.questionnaire') }} />
+        <Stack.Screen name="doctors" options={{ headerShown: true, title: t('screens.doctors') }} />
+        <Stack.Screen name="dialysis" options={{ headerShown: true, title: t('screens.dialysis') }} />
+        <Stack.Screen name="recipe/[id]" options={{ headerShown: true, title: t('screens.recipe') }} />
+        <Stack.Screen name="labs" options={{ headerShown: true, title: t('screens.labs') }} />
+        <Stack.Screen name="diary-add" options={{ headerShown: true, title: t('screens.diaryAdd') }} />
+        <Stack.Screen name="shopping" options={{ headerShown: true, title: t('screens.shopping') }} />
       </Stack.Protected>
       <Stack.Protected guard={isDoctor}>
         <Stack.Screen name="clinician" />
-        <Stack.Screen name="patient/[id]" options={{ headerShown: true, title: 'Pasiyent' }} />
+        <Stack.Screen name="patient/[id]" options={{ headerShown: true, title: t('screens.patient') }} />
       </Stack.Protected>
       <Stack.Protected guard={mustChange}>
         <Stack.Screen name="change-password" />
@@ -83,11 +86,11 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="login" options={{ headerShown: true, title: 'Daxil ol' }} />
-        <Stack.Screen name="register-patient" options={{ headerShown: true, title: 'Pasiyent qeydiyyatı' }} />
-        <Stack.Screen name="register-doctor" options={{ headerShown: true, title: 'Həkim qeydiyyatı' }} />
-        <Stack.Screen name="forgot-password" options={{ headerShown: true, title: 'Parolu unutdum' }} />
-        <Stack.Screen name="reset-password" options={{ headerShown: true, title: 'Yeni parol' }} />
+        <Stack.Screen name="login" options={{ headerShown: true, title: t('auth.signIn') }} />
+        <Stack.Screen name="register-patient" options={{ headerShown: true, title: t('screens.patientRegister') }} />
+        <Stack.Screen name="register-doctor" options={{ headerShown: true, title: t('screens.doctorRegister') }} />
+        <Stack.Screen name="forgot-password" options={{ headerShown: true, title: t('auth.forgotPassword') }} />
+        <Stack.Screen name="reset-password" options={{ headerShown: true, title: t('screens.newPassword') }} />
       </Stack.Protected>
     </Stack>
   );
@@ -116,7 +119,9 @@ export default function RootLayout() {
       <View style={themeVars[scheme]} className="flex-1 bg-background">
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <AuthProvider>
-          <RootNavigator />
+          <I18nProvider>
+            <RootNavigator />
+          </I18nProvider>
         </AuthProvider>
       </View>
     </ThemeProvider>

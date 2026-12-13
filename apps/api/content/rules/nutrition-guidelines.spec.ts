@@ -12,9 +12,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v1) with the real file.
+// The single clinical reference (nutrition-guidelines v2) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v1.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v2.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -34,15 +34,15 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v1: file and registry', () => {
+describe('nutrition-guidelines v2: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
-    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-05' });
+    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-09' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
   });
 
   it('lists exactly these rules as awaiting nephrologist approval (they do not run for patients)', () => {
     const pending = allGovernance(g).filter((x) => x.approval === 'requires_approval').map((x) => x.id).sort();
-    expect(pending).toEqual(['calcium.ckd3_4', 'monitor.above_target_weight', 'phosphorus.source_by_category', 'potassium.high_food_threshold']);
+    expect(pending).toEqual(['calcium.ckd3_4', 'monitor.above_target_weight']);
   });
 
   it('old hard-coded rule files and values are gone', () => {
@@ -215,8 +215,8 @@ describe('fluid: the app never calculates a limit', () => {
 });
 
 describe('phosphorus source of foods (KDIGO 2017 4.1.8)', () => {
-  it('awaits approval: no source shown for patients', () => {
-    expect(phosphorusSourceOf(g, 'meat', false)).toBeNull();
+  it('approved 2026-12-09: shown for patients without the dev flag', () => {
+    expect(phosphorusSourceOf(g, 'meat', false)).toMatchObject({ source: 'animal' });
   });
 
   it('additive strongest, animal moderate, plant weakest; unmapped categories unknown', () => {

@@ -6,11 +6,14 @@ import { api } from '../../src/lib/api';
 import { errorMessage } from '../../src/lib/errors';
 import { AppText, Button, Card, ErrorBanner, NoticeBanner, Screen } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
+import { intlTag, tr } from '../../src/i18n/translate';
+import { useI18n } from '../../src/i18n/I18nProvider';
 
-const sexLabel = (sex: 'male' | 'female') => (sex === 'female' ? 'qadın' : 'kişi');
+const sexLabel = (sex: 'male' | 'female') => tr(sex === 'female' ? 'doctor.female' : 'doctor.male');
 
 /** Doctor home: approval status, new requests ("notifications"), my patients. */
 export default function DoctorHomeScreen() {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const [profile, setProfile] = useState<DoctorProfile | null | undefined>(undefined);
   const [requests, setRequests] = useState<IncomingLinkRequest[] | null>(null);
@@ -44,12 +47,12 @@ export default function DoctorHomeScreen() {
     Alert.alert(
       r.patient.fullName,
       decision === 'accept'
-        ? 'Qəbul etdikdən sonra bu pasiyentin məlumatlarını görəcəksiniz.'
-        : 'Müraciət rədd edilsin?',
+        ? t('doctor.acceptConfirm')
+        : t('doctor.declineConfirm'),
       [
-        { text: 'Xeyr', style: 'cancel' },
+        { text: t('common.no'), style: 'cancel' },
         {
-          text: decision === 'accept' ? 'Qəbul et' : 'Rədd et',
+          text: t(decision === 'accept' ? 'doctor.accept' : 'doctor.reject'),
           style: decision === 'accept' ? 'default' : 'destructive',
           onPress: () =>
             void (async () => {
@@ -81,35 +84,35 @@ export default function DoctorHomeScreen() {
       {error && <ErrorBanner message={error} />}
 
       {profile?.approvalStatus === 'pending' && (
-        <NoticeBanner message="Hesabınız administrator təsdiqini gözləyir. Təsdiqdən sonra pasiyentlər sizi həkimlər siyahısında görəcək." />
+        <NoticeBanner message={t('doctor.pendingApproval')} />
       )}
       {profile?.approvalStatus === 'rejected' && (
-        <ErrorBanner message="Hesabınız təsdiqlənmədi. Ətraflı məlumat üçün administratorla əlaqə saxlayın." />
+        <ErrorBanner message={t('doctor.rejectedAccount')} />
       )}
       {profile === null && (
         <Card className="gap-3">
-          <AppText>Profiliniz doldurulmayıb, ona görə pasiyentlər sizi görmür.</AppText>
-          <Button title="Profili doldur" onPress={() => router.navigate('/clinician/profile')} />
+          <AppText>{t('doctor.profileEmpty')}</AppText>
+          <Button title={t('doctor.fillProfile')} onPress={() => router.navigate('/clinician/profile')} />
         </Card>
       )}
 
       {requests && requests.length > 0 && (
         <>
-          <AppText variant="heading">Yeni müraciətlər ({requests.length})</AppText>
+          <AppText variant="heading">{t('doctor.newRequests', { n: requests.length })}</AppText>
           {requests.map((r) => (
             <Card key={r.id} className="gap-3">
               <View className="gap-0.5">
                 <AppText className="font-semibold">{r.patient.fullName}</AppText>
                 <AppText variant="caption">
-                  {r.patient.age} yaş, {sexLabel(r.patient.sex)} · {new Date(r.createdAt).toLocaleDateString('az-AZ')}
+                  {t('doctor.ageSex', { age: r.patient.age, sex: sexLabel(r.patient.sex) })} · {new Date(r.createdAt).toLocaleDateString(intlTag())}
                 </AppText>
               </View>
               <View className="flex-row gap-3">
                 <View className="flex-1">
-                  <Button title="Qəbul et" loading={busy === r.id} onPress={() => decide(r, 'accept')} />
+                  <Button title={t('doctor.accept')} loading={busy === r.id} onPress={() => decide(r, 'accept')} />
                 </View>
                 <View className="flex-1">
-                  <Button title="Rədd et" variant="secondary" disabled={busy === r.id} onPress={() => decide(r, 'decline')} />
+                  <Button title={t('doctor.reject')} variant="secondary" disabled={busy === r.id} onPress={() => decide(r, 'decline')} />
                 </View>
               </View>
             </Card>
@@ -117,9 +120,9 @@ export default function DoctorHomeScreen() {
         </>
       )}
 
-      <AppText variant="heading">Pasiyentlərim</AppText>
+      <AppText variant="heading">{t('doctor.myPatients')}</AppText>
       {patients?.length === 0 && (
-        <AppText variant="caption">Hələ pasiyentiniz yoxdur. Pasiyent sizi seçəndə müraciət burada görünəcək.</AppText>
+        <AppText variant="caption">{t('doctor.noPatients')}</AppText>
       )}
       {patients?.map((p) => (
         <Pressable
@@ -132,10 +135,10 @@ export default function DoctorHomeScreen() {
             <View>
               <AppText className="font-semibold">{p.fullName}</AppText>
               <AppText variant="caption">
-                {p.age} yaş, {sexLabel(p.sex)}
+                {t('doctor.ageSex', { age: p.age, sex: sexLabel(p.sex) })}
               </AppText>
             </View>
-            <AppText variant="caption">Bax ›</AppText>
+            <AppText variant="caption">{t('doctor.view')}</AppText>
           </Card>
         </Pressable>
       ))}

@@ -1,3 +1,4 @@
+import { msg } from './text.js';
 export function calcBmi(weightKg: number, heightCm: number): number {
   if (weightKg <= 0 || heightCm <= 0) {
     throw new RangeError("Weight and height must be positive");
@@ -22,7 +23,7 @@ export type BmiCategoryKey = (typeof BMI_CATEGORIES)[number]['key'];
 
 /** The WHO normal range, shown to the patient as the reference. */
 export const BMI_NORMAL_RANGE = { from: 18.5, to: 24.9 } as const;
-export const BMI_SOURCE = 'ÜST (WHO) böyüklər üçün BMI təsnifatı';
+export const BMI_SOURCE = msg('bmi_source');
 
 export function bmiCategory(bmi: number): (typeof BMI_CATEGORIES)[number] {
   let found: (typeof BMI_CATEGORIES)[number] = BMI_CATEGORIES[0];

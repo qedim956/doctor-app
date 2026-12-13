@@ -11,6 +11,7 @@ import {
   SOURCE_IDS,
   sourceSchema,
 } from './guidelines.js';
+import { msg } from '../text.js';
 
 // Monitoring and assessment rules (CLAUDE.md §7): 3-day food record, assessment reminders, SGA store,
 // PEW "talk to your dietitian" signals. The numbers are DATA (apps/api/content/rules/monitoring.v*.json),
@@ -24,7 +25,7 @@ export type ReminderKind = (typeof REMINDER_KINDS)[number];
 export const SGA_RATINGS = ['A', 'B', 'C'] as const;
 export type SgaRating = (typeof SGA_RATINGS)[number];
 
-const isoDate = z.iso.date({ error: 'Tarixi İİİİ-AA-GG formatında yazın' });
+const isoDate = z.iso.date({ error: msg('date_format') });
 
 /** A clinician's assessment record (insert only). SGA rating is entered, never calculated. */
 export const createAssessmentSchema = z
@@ -37,9 +38,9 @@ export const createAssessmentSchema = z
     note: z.string().trim().max(500).optional(),
   })
   .superRefine((v, ctx) => {
-    if (v.kind === 'sga' && !v.sgaRating) ctx.addIssue({ code: 'custom', path: ['sgaRating'], message: 'SGA nəticəsini seçin' });
-    if (v.kind !== 'sga' && v.sgaRating) ctx.addIssue({ code: 'custom', path: ['sgaRating'], message: 'SGA nəticəsi yalnız SGA üçündür' });
-    if (v.kind !== 'fluid_assessment' && v.stable !== undefined) ctx.addIssue({ code: 'custom', path: ['stable'], message: 'Yalnız maye qiymətləndirməsi üçün' });
+    if (v.kind === 'sga' && !v.sgaRating) ctx.addIssue({ code: 'custom', path: ['sgaRating'], message: msg('sga_required') });
+    if (v.kind !== 'sga' && v.sgaRating) ctx.addIssue({ code: 'custom', path: ['sgaRating'], message: msg('sga_only') });
+    if (v.kind !== 'fluid_assessment' && v.stable !== undefined) ctx.addIssue({ code: 'custom', path: ['stable'], message: msg('fluid_assessment_only') });
   });
 export type CreateAssessmentInput = z.input<typeof createAssessmentSchema>;
 export type ParsedAssessmentInput = z.output<typeof createAssessmentSchema>;

@@ -11,8 +11,10 @@ import { errorMessage } from '../src/lib/errors';
 import { fieldErrors } from '../src/lib/forms';
 import { readLastEmail, saveLastEmail } from '../src/lib/last-email';
 import { useTheme } from '../src/theme/useTheme';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 export default function LoginScreen() {
+  const { t } = useI18n();
   const { signIn, notice } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,8 +61,8 @@ export default function LoginScreen() {
         >
           <MaterialCommunityIcons name="stethoscope" size={44} color={colors['on-primary']} />
         </Animated.View>
-        <AppText variant="title">Xoş gəldin</AppText>
-        <AppText variant="caption">Email və parolunla daxil ol.</AppText>
+        <AppText variant="title">{t('auth.welcome')}</AppText>
+        <AppText variant="caption">{t('auth.loginHint')}</AppText>
       </View>
 
       {notice && <ErrorBanner message={notice} />}
@@ -68,7 +70,7 @@ export default function LoginScreen() {
       <Animated.View entering={FadeInDown.delay(200).duration(500)}>
       <Card className="gap-4">
         <TextField
-          label="Email"
+          label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           error={errors.email}
@@ -81,7 +83,7 @@ export default function LoginScreen() {
         />
         <TextField
           ref={passwordRef}
-          label="Parol"
+          label={t('auth.password')}
           value={password}
           onChangeText={setPassword}
           error={errors.password}
@@ -92,7 +94,7 @@ export default function LoginScreen() {
           onSubmitEditing={() => void submit()}
         />
         {error && <ErrorBanner message={error} />}
-        <Button title="Daxil ol" loading={busy} onPress={() => void submit()} />
+        <Button title={t('auth.signIn')} loading={busy} onPress={() => void submit()} />
       </Card>
       </Animated.View>
 
@@ -100,7 +102,7 @@ export default function LoginScreen() {
         Parolu unutmusan?
       </Link>
       <Link href="/welcome" className="text-center text-muted">
-        Hesabın yoxdur? Qeydiyyatdan keç
+        {t('auth.noAccount')}
       </Link>
     </Screen>
   );

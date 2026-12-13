@@ -6,15 +6,16 @@ import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue
 import type { IconName } from '../src/components/charts';
 import { AppText, ErrorBanner, Screen } from '../src/components/ui';
 import { useAuth } from '../src/lib/auth/AuthProvider';
-import { t } from '../src/i18n';
+import { t as tOnboarding } from '../src/i18n';
 import { resetOnboarding } from '../src/onboarding/state';
 import { useTheme } from '../src/theme/useTheme';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 const SLIDES = [
-  { title: 'Böyrəkləriniz üçün qidalanma', text: 'Həkiminizin təsdiqlədiyi həftəlik menyu, Azərbaycan mətbəxindən.' },
-  { title: 'Maye və analizlər bir yerdə', text: 'Gündəlik su hədəfi, xatırlatmalar və analiz tarixçəsi.' },
-  { title: 'Həkiminiz yanınızda', text: 'Həkiminiz qeydlərinizi görür və planınızı təsdiqləyir.' },
-];
+  { title: 'auth.slide1Title', text: 'auth.slide1Text' },
+  { title: 'auth.slide2Title', text: 'auth.slide2Text' },
+  { title: 'auth.slide3Title', text: 'auth.slide3Text' },
+] as const;
 
 const ORBIT: Array<{ icon: IconName; x: number; y: number; tone: 'info' | 'accent' | 'success' | 'danger' }> = [
   { icon: 'water', x: -92, y: -40, tone: 'info' },
@@ -54,13 +55,14 @@ function Hero() {
 
 /** First screen when signed out: animated intro, then patient or doctor. */
 export default function WelcomeScreen() {
+  const { t } = useI18n();
   const { notice } = useAuth();
   const { colors } = useTheme();
   const [slide, setSlide] = useState(0);
 
   useEffect(() => {
-    const t = setInterval(() => setSlide((s) => (s + 1) % SLIDES.length), 3500);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setSlide((s) => (s + 1) % SLIDES.length), 3500);
+    return () => clearInterval(timer);
   }, []);
   const s = SLIDES[slide] ?? SLIDES[0];
 
@@ -93,7 +95,7 @@ export default function WelcomeScreen() {
           className="min-h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary px-5 active:opacity-80"
         >
           <MaterialCommunityIcons name="account-heart-outline" size={22} color={colors['on-primary']} />
-          <AppText className="text-base font-semibold text-primary-foreground">Pasiyent kimi başla</AppText>
+          <AppText className="text-base font-semibold text-primary-foreground">{t('auth.startAsPatient')}</AppText>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -101,13 +103,13 @@ export default function WelcomeScreen() {
           className="min-h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-soft px-5 active:opacity-80"
         >
           <MaterialCommunityIcons name="stethoscope" size={22} color={colors.primary} />
-          <AppText className="text-base font-semibold text-primary">Həkiməm</AppText>
+          <AppText className="text-base font-semibold text-primary">{t('auth.iAmDoctor')}</AppText>
         </Pressable>
       </Animated.View>
 
       <Animated.View entering={FadeIn.delay(1300)}>
         <Link href="/login" className="text-center text-base font-semibold text-primary">
-          Artıq hesabım var, daxil ol
+          {t('auth.haveAccount')}
         </Link>
       </Animated.View>
 
@@ -117,7 +119,7 @@ export default function WelcomeScreen() {
           onPress={() => void resetOnboarding().then(() => router.replace('/onboarding'))}
           style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
         >
-          <AppText variant="caption">{t('debug.resetOnboarding')}</AppText>
+          <AppText variant="caption">{tOnboarding('debug.resetOnboarding')}</AppText>
         </Pressable>
       ) : null}
     </Screen>

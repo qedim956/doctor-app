@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { FoodCategory, FoodNutrient } from './foods.js';
 import type { NutrientTarget } from './rules/nutrients.js';
 import type { NutritionGuidelines } from './rules/guidelines.js';
+import { msg } from './text.js';
+import { choiceFor, type FoodChoice } from './rules/food-choice.js';
 
 // 7-day meal plans (CLAUDE.md §10, §11). The LLM proposes only references to verified
 // foods / approved recipes and amounts; every number shown is recalculated here from the
@@ -19,11 +21,15 @@ const ref = catalogRefSchema;
 /** Recipe in servings, food in grams, within the technical bounds. Shared by plans and the diary. */
 export function checkPortion(i: { ref: string; amount: number; unit: 'serving' | 'g' }, ctx: z.RefinementCtx) {
   const isRecipe = i.ref.startsWith('recipe:');
-  if (isRecipe !== (i.unit === 'serving')) ctx.addIssue({ code: 'custom', path: ['unit'], message: 'Resept porsiya ilə, qida qramla' });
+  if (isRecipe !== (i.unit === 'serving')) ctx.addIssue({ code: 'custom', path: ['unit'], message: msg('plan_unit') });
   const b = i.unit === 'serving' ? PORTION_BOUNDS.servings : PORTION_BOUNDS.grams;
-  if (i.amount < b.min || i.amount > b.max) ctx.addIssue({ code: 'custom', path: ['amount'], message: `Miqdar ${b.min}–${b.max} arasında olmalıdır` });
+  if (i.amount < b.min || i.amount > b.max) ctx.addIssue({ code: 'custom', path: ['amount'], message: msg('plan_amount_range', { min: b.min, max: b.max }) });
 }
 const itemSchema = z.strictObject({ ref, amount: z.number().positive(), unit: z.enum(['serving', 'g']) }).superRefine(checkPortion);
+
+/** Dish photo kinds the model picks from; the app maps each to a checked photo (decoration only). */
+export const MEAL_PHOTOS = ['soup', 'stew', 'grilled_meat', 'chicken', 'fish', 'dolma', 'porridge', 'eggs', 'salad', 'vegetables', 'fruit', 'dairy'] as const;
+export type MealPhoto = (typeof MEAL_PHOTOS)[number];
 
 /** Schema of the LLM output (CLAUDE.md §10). Version it with MEAL_PLAN_SCHEMA_VERSION. */
 export const aiMealPlanSchema = z.strictObject({
@@ -36,7 +42,10 @@ export const aiMealPlanSchema = z.strictObject({
           .array(
             z.strictObject({
               meal_type: z.enum(MEAL_TYPES),
+              dish_name: z.string().trim().min(1).max(80),
+              photo: z.enum(MEAL_PHOTOS),
               items: z.array(itemSchema).min(1).max(8),
+              steps: z.array(z.string().trim().min(1).max(200)).max(8),
               preparation_note: z.string().max(300),
             }),
           )
@@ -47,7 +56,7 @@ export const aiMealPlanSchema = z.strictObject({
     .length(7),
 });
 export type AiMealPlan = z.infer<typeof aiMealPlanSchema>;
-export const MEAL_PLAN_SCHEMA_VERSION = 1;
+export const MEAL_PLAN_SCHEMA_VERSION = 3;
 
 /** JSON Schema sent to the model as the structured-output format (kept in sync with the Zod schema above). */
 export const AI_MEAL_PLAN_JSON_SCHEMA = {
@@ -69,9 +78,12 @@ export const AI_MEAL_PLAN_JSON_SCHEMA = {
             items: {
               type: 'object',
               additionalProperties: false,
-              required: ['meal_type', 'items', 'preparation_note'],
+              required: ['meal_type', 'dish_name', 'photo', 'items', 'steps', 'preparation_note'],
               properties: {
                 meal_type: { type: 'string', enum: [...MEAL_TYPES] },
+                dish_name: { type: 'string' },
+                photo: { type: 'string', enum: [...MEAL_PHOTOS] },
+                steps: { type: 'array', items: { type: 'string' } },
                 preparation_note: { type: 'string' },
                 items: {
                   type: 'array',
@@ -113,7 +125,24 @@ export type CatalogEntry = {
   category: string;
   /** Per serving (recipe) or per 100 g (food); null = unknown. */
   values: PlanValues;
+  /** Food keys inside: the food itself, or the recipe's ingredients (for food-choice rules). */
+  foodKeys: string[];
+  /** Raw foods to buy per unit (per gram of a food, per serving of a recipe); absent = unknown. */
+  buy?: ShoppingLine[];
 };
+
+/** One line of a shopping list: a verified food and its raw weight. */
+export type ShoppingLine = { key: string; names: { az: string; ru: string; en: string }; grams: number };
+
+/** Sum the raw foods of the given items into one list, heaviest first (grams rounded up). */
+export function shoppingList(items: ReadonlyArray<{ buy?: readonly ShoppingLine[] }>): ShoppingLine[] {
+  const by = new Map<string, ShoppingLine>();
+  for (const it of items) for (const l of it.buy ?? []) {
+    const cur = by.get(l.key);
+    by.set(l.key, { key: l.key, names: l.names, grams: (cur?.grams ?? 0) + l.grams });
+  }
+  return [...by.values()].map((l) => ({ ...l, grams: Math.ceil(l.grams) })).sort((a, b) => b.grams - a.grams || a.key.localeCompare(b.key));
+}
 
 export type PlanFinding = {
   severity: 'fail' | 'review' | 'incomplete' | 'info';
@@ -127,7 +156,13 @@ export type PlanFinding = {
     | 'unknown_value'
     | 'target_not_checked'
     | 'allergies_free_text'
-    | 'salt_not_counted';
+    | 'salt_not_counted'
+    | 'food_excluded'
+    | 'food_avoid'
+    | 'unknown_dish'
+    | 'dish_meal_type'
+    | 'variety'
+    | 'bread_limit';
   day?: number;
   nutrient?: PlanNutrient;
   value?: number;
@@ -204,19 +239,19 @@ export function validateMealPlan(
   catalog: Map<string, CatalogEntry>,
   targets: NutrientTarget[],
   ruleset: MealValidationRuleset,
-  ctx: { allergiesText: string | null },
+  ctx: { allergiesText: string | null; foodChoice?: FoodChoice; extraFindings?: PlanFinding[] },
 ): { outcome: MealPlanOutcome; findings: PlanFinding[]; days: DayTotals[] } {
-  const findings: PlanFinding[] = [];
+  const findings: PlanFinding[] = [...(ctx.extraFindings ?? [])];
 
   // Structure: days 1..7 once each, required meals present.
   const dayNumbers = plan.days.map((d) => d.day).sort((a, b) => a - b);
   if (dayNumbers.join(',') !== '1,2,3,4,5,6,7') {
-    findings.push({ severity: 'fail', code: 'structure', message: 'Günlər 1-dən 7-yə qədər bir dəfə olmalıdır.' });
+    findings.push({ severity: 'fail', code: 'structure', message: msg('finding_days') });
   }
   for (const d of plan.days) {
     for (const meal of ruleset.requiredMeals) {
       if (!d.meals.some((m) => m.meal_type === meal)) {
-        findings.push({ severity: 'fail', code: 'structure', day: d.day, message: `${d.day}-ci gün: ${meal} yoxdur.` });
+        findings.push({ severity: 'fail', code: 'structure', day: d.day, message: msg('finding_meal_missing', { day: d.day, meal }) });
       }
     }
   }
@@ -230,7 +265,7 @@ export function validateMealPlan(
         seen.add(i.ref);
         const e = catalog.get(i.ref);
         if (!e) findings.push({ severity: 'fail', code: 'unknown_ref', ref: i.ref, message: `Bazada olmayan: ${i.ref}` });
-        else if (!e.usable) findings.push({ severity: 'fail', code: 'unusable_ref', ref: i.ref, message: `Təsdiqlənməmiş: ${i.ref}` });
+        else if (!e.usable) findings.push({ severity: 'fail', code: 'unusable_ref', ref: i.ref, message: msg('finding_unapproved', { ref: i.ref }) });
       }
     }
   }
@@ -243,7 +278,7 @@ export function validateMealPlan(
     const n = TARGET_TO_PLAN[target.nutrient];
     if (!n) continue; // carbohydrate: guidance only
     if (target.status === 'incomplete_data' || target.status === 'requires_clinician_review') {
-      findings.push({ severity: 'review', code: 'target_not_checked', nutrient: n, message: target.reason ?? 'Hədəf yoxlanmadı.' });
+      findings.push({ severity: 'review', code: 'target_not_checked', nutrient: n, message: target.reason ?? msg('finding_target_unchecked') });
       continue;
     }
     if (target.status !== 'ready' && target.status !== 'prescribed') continue;
@@ -251,27 +286,36 @@ export function validateMealPlan(
     for (const { day, totals } of days) {
       const v = totals[n];
       if (v === null) {
-        findings.push({ severity: 'incomplete', code: 'unknown_value', day, nutrient: n, message: `${day}-ci gün: ${n} dəyəri bəzi qidalarda məlum deyil.` });
+        findings.push({ severity: 'incomplete', code: 'unknown_value', day, nutrient: n, message: msg('finding_unknown_value', { day, nutrient: n }) });
         continue;
       }
       const limit = { min: target.min, max: target.max };
       if (target.min === null && target.max !== null) {
-        if (v > target.max) findings.push({ severity: 'fail', code: 'above_max', day, nutrient: n, value: v, limit, message: `${day}-ci gün: ${n} ${v} > ${target.max}` });
+        if (v > target.max) findings.push({ severity: 'fail', code: 'above_max', day, nutrient: n, value: v, limit, message: msg('finding_above_max', { day, nutrient: n, value: v, max: target.max }) });
       } else if (target.min !== null && target.max !== null) {
         const lo = target.min * (1 - t);
         const hi = target.max * (1 + t);
-        if (v < lo || v > hi) findings.push({ severity: 'fail', code: 'out_of_range', day, nutrient: n, value: v, limit, message: `${day}-ci gün: ${n} ${v}, icazə ${round1(lo)}–${round1(hi)}` });
+        if (v < lo || v > hi) findings.push({ severity: 'fail', code: 'out_of_range', day, nutrient: n, value: v, limit, message: msg('finding_out_of_range', { day, nutrient: n, value: v, lo: round1(lo), hi: round1(hi) }) });
       } else if (target.min !== null && v < target.min * (1 - t)) {
-        findings.push({ severity: 'fail', code: 'below_min', day, nutrient: n, value: v, limit, message: `${day}-ci gün: ${n} ${v} < ${target.min}` });
+        findings.push({ severity: 'fail', code: 'below_min', day, nutrient: n, value: v, limit, message: msg('finding_below_min', { day, nutrient: n, value: v, min: target.min }) });
       }
     }
   }
 
+  if (ctx.foodChoice) {
+    const refs = new Set(plan.days.flatMap((d) => d.meals.flatMap((m) => m.items.map((i) => i.ref))));
+    for (const ref of refs) {
+      const e = catalog.get(ref);
+      const c = e ? choiceFor(e, ctx.foodChoice) : null;
+      if (c?.action === 'exclude') findings.push({ severity: 'fail', code: 'food_excluded', ref, message: msg('finding_food_excluded', { ref, rules: c.ruleIds.join(', ') }) });
+      else if (c?.action === 'avoid') findings.push({ severity: 'review', code: 'food_avoid', ref, message: msg('finding_food_avoid', { ref, rules: c.ruleIds.join(', ') }) });
+    }
+  }
   if (ctx.allergiesText) {
-    findings.push({ severity: 'review', code: 'allergies_free_text', message: 'Allergiyalar sərbəst mətndir, avtomatik yoxlanmır; həkim yoxlamalıdır.' });
+    findings.push({ severity: 'review', code: 'allergies_free_text', message: msg('finding_allergies') });
   }
   if (targets.some((x) => x.nutrient === 'sodium')) {
-    findings.push({ severity: 'info', code: 'salt_not_counted', nutrient: 'sodium_mg', message: 'Reseptlərə əlavə edilən duz natriuma daxil deyil.' });
+    findings.push({ severity: 'info', code: 'salt_not_counted', nutrient: 'sodium_mg', message: msg('finding_salt') });
   }
 
   const has = (s: PlanFinding['severity']) => findings.some((f) => f.severity === s);

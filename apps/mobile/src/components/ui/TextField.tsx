@@ -3,6 +3,7 @@ import { type ComponentRef, type Ref, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../../theme/useTheme';
 import { AppText } from './AppText';
+import { tr } from '../../i18n/translate';
 
 export type TextFieldHandle = ComponentRef<typeof TextInput>;
 type Props = Omit<TextInputProps, 'ref'> & { label: string; error?: string; ref?: Ref<TextFieldHandle> };
@@ -26,7 +27,7 @@ export function TextField({ label, error, secureTextEntry, ref, ...rest }: Props
         {secureTextEntry && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Parolu göstər' : 'Parolu gizlət'}
+            accessibilityLabel={hidden ? tr('common.showPassword') : tr('common.hidePassword')}
             onPress={() => setHidden((h) => !h)}
             className="absolute right-3 p-1"
           >

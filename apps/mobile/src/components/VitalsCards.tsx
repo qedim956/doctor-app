@@ -16,24 +16,20 @@ import {
   type MeasureKind,
   measureReminderSlots,
   REMINDER_SLOTS,
+  slotLabel,
   type ReminderSlot,
   setMeasureReminderSlots,
 } from '../lib/measure-reminders';
 import { parseNumber } from '../lib/questionnaire';
 import { AppText, Button, Card, Chip, ErrorBanner, TextField } from './ui';
+import { tr, txt } from '../i18n/translate';
 
 // Blood pressure and glucose self-monitoring (CLAUDE.md §6, §12). Values only: no judgement,
 // no colours for "high" or "low" until an approved rule exists.
 
 const SHOWN = 7;
 
-const CONTEXT_LABEL: Record<GlucoseContext, string> = {
-  fasting: 'Ac qarına',
-  before_meal: 'Yeməkdən əvvəl',
-  after_meal: 'Yeməkdən sonra',
-  bedtime: 'Yatmazdan əvvəl',
-  random: 'Təsadüfi',
-};
+const contextLabel = (c: GlucoseContext) => tr(`vitals.${c}`);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const when = (iso: string) => {
@@ -71,14 +67,14 @@ function ReminderRow({ kind }: { kind: MeasureKind }) {
     const next = slots.includes(key) ? slots.filter((k) => k !== key) : [...slots, key];
     setSlots(next);
     const r = await setMeasureReminderSlots(kind, next).catch(() => 'unavailable' as const);
-    setNote(r === 'permission_denied' ? 'Bildirişlərə icazə verilməyib. Telefonun ayarlarından icazə verin.' : r === 'unavailable' ? 'Bu mühitdə bildirişlər işləmir.' : null);
+    setNote(r === 'permission_denied' ? tr('diary.permissionDenied') : r === 'unavailable' ? tr('diary.unavailable') : null);
   };
   return (
     <View className="gap-1">
-      <AppText variant="label">Hər gün xatırlat</AppText>
+      <AppText variant="label">{tr('vitals.remindDaily')}</AppText>
       <View className="flex-row flex-wrap gap-2">
         {REMINDER_SLOTS.map((s) => (
-          <Chip key={s.key} label={s.label} selected={slots.includes(s.key)} onPress={() => void toggle(s.key)} />
+          <Chip key={s.key} label={slotLabel(s)} selected={slots.includes(s.key)} onPress={() => void toggle(s.key)} />
         ))}
       </View>
       {note && <AppText variant="caption">{note}</AppText>}
@@ -101,7 +97,7 @@ export function BloodPressureCard({ patientId, editable }: { patientId: string; 
       pulse: pulse === null ? undefined : pulse,
       measuredAt: new Date().toISOString(),
     });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || tr('vitals.checkData'));
     setBusy(true);
     try {
       await api.vitals.addBloodPressure(patientId, parsed.data);
@@ -117,9 +113,9 @@ export function BloodPressureCard({ patientId, editable }: { patientId: string; 
   const latest = items?.[0];
   return (
     <Card className="gap-3">
-      <AppText variant="heading">Təzyiq</AppText>
+      <AppText variant="heading">{tr('vitals.bp')}</AppText>
       {error && <ErrorBanner message={error} />}
-      {items && !latest && <AppText variant="caption">Hələ ölçmə qeyd olunmayıb.</AppText>}
+      {items && !latest && <AppText variant="caption">{tr('vitals.noMeasurement')}</AppText>}
       {latest && (
         <View className="flex-row items-end gap-3">
           <AppText variant="value">
@@ -127,7 +123,7 @@ export function BloodPressureCard({ patientId, editable }: { patientId: string; 
           </AppText>
           <AppText variant="caption" className="pb-1">
             {when(latest.measuredAt)}
-            {latest.pulse !== null ? ` · nəbz ${latest.pulse}` : ''}
+            {latest.pulse !== null ? tr('vitals.pulseValue', { pulse: latest.pulse }) : ''}
           </AppText>
         </View>
       )}
@@ -148,17 +144,17 @@ export function BloodPressureCard({ patientId, editable }: { patientId: string; 
         <View className="gap-2">
           <View className="flex-row gap-2">
             <View className="flex-1">
-              <TextField label="Yuxarı" value={form.sys} onChangeText={(sys) => setForm({ ...form, sys })} keyboardType="number-pad" placeholder="120" />
+              <TextField label={tr('vitals.systolic')} value={form.sys} onChangeText={(sys) => setForm({ ...form, sys })} keyboardType="number-pad" placeholder="120" />
             </View>
             <View className="flex-1">
-              <TextField label="Aşağı" value={form.dia} onChangeText={(dia) => setForm({ ...form, dia })} keyboardType="number-pad" placeholder="80" />
+              <TextField label={tr('vitals.diastolic')} value={form.dia} onChangeText={(dia) => setForm({ ...form, dia })} keyboardType="number-pad" placeholder="80" />
             </View>
             <View className="flex-1">
-              <TextField label="Nəbz" value={form.pulse} onChangeText={(p) => setForm({ ...form, pulse: p })} keyboardType="number-pad" placeholder="—" />
+              <TextField label={tr('vitals.pulse')} value={form.pulse} onChangeText={(p) => setForm({ ...form, pulse: p })} keyboardType="number-pad" placeholder="—" />
             </View>
           </View>
-          <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
-          <AppText variant="caption">Ölçmə vaxtı olaraq indiki vaxt yazılır. Nəbz istəyə bağlıdır.</AppText>
+          <Button title={tr('vitals.save')} loading={busy} onPress={() => void save()} />
+          <AppText variant="caption">{tr('vitals.bpHint')}</AppText>
           <ReminderRow kind="bp" />
         </View>
       )}
@@ -179,7 +175,7 @@ export function GlucoseCard({ patientId, editable }: { patientId: string; editab
 
   const save = async () => {
     const parsed = createGlucoseSchema.safeParse({ value: parseNumber(value) ?? Number.NaN, unit: activeUnit, context, measuredAt: new Date().toISOString() });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || tr('vitals.checkData'));
     setBusy(true);
     try {
       await api.vitals.addGlucose(patientId, parsed.data);
@@ -195,16 +191,16 @@ export function GlucoseCard({ patientId, editable }: { patientId: string; editab
   const latest = items?.[0];
   return (
     <Card className="gap-3">
-      <AppText variant="heading">Qan şəkəri</AppText>
+      <AppText variant="heading">{tr('vitals.glucose')}</AppText>
       {error && <ErrorBanner message={error} />}
-      {items && !latest && <AppText variant="caption">Hələ ölçmə qeyd olunmayıb.</AppText>}
+      {items && !latest && <AppText variant="caption">{tr('vitals.noMeasurement')}</AppText>}
       {latest && (
         <View className="flex-row items-end gap-3">
           <AppText variant="value">
             {latest.value} <AppText variant="caption">{latest.unit}</AppText>
           </AppText>
           <AppText variant="caption" className="pb-1">
-            {CONTEXT_LABEL[latest.context]} · {when(latest.measuredAt)}
+            {contextLabel(latest.context)} · {when(latest.measuredAt)}
           </AppText>
         </View>
       )}
@@ -213,7 +209,7 @@ export function GlucoseCard({ patientId, editable }: { patientId: string; editab
           {items.slice(1, SHOWN).map((r) => (
             <View key={r.id} className="flex-row justify-between gap-2">
               <AppText variant="caption">
-                {when(r.measuredAt)} · {CONTEXT_LABEL[r.context]}
+                {when(r.measuredAt)} · {contextLabel(r.context)}
               </AppText>
               <AppText>
                 {r.value} {r.unit}
@@ -226,18 +222,18 @@ export function GlucoseCard({ patientId, editable }: { patientId: string; editab
         <View className="gap-2">
           <View className="flex-row flex-wrap gap-2">
             {GLUCOSE_CONTEXTS.map((c) => (
-              <Chip key={c} label={CONTEXT_LABEL[c]} selected={context === c} onPress={() => setContext(c)} />
+              <Chip key={c} label={contextLabel(c)} selected={context === c} onPress={() => setContext(c)} />
             ))}
           </View>
           <View className="flex-row items-end gap-2">
             <View className="flex-1">
-              <TextField label="Dəyər" value={value} onChangeText={setValue} keyboardType="decimal-pad" placeholder={activeUnit === 'mmol/L' ? '5,6' : '100'} />
+              <TextField label={tr('vitals.value')} value={value} onChangeText={setValue} keyboardType="decimal-pad" placeholder={activeUnit === 'mmol/L' ? '5,6' : '100'} />
             </View>
             {GLUCOSE_UNITS.map((u) => (
               <Chip key={u} label={u} selected={activeUnit === u} onPress={() => setUnit(u)} />
             ))}
           </View>
-          <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
+          <Button title={tr('vitals.save')} loading={busy} onPress={() => void save()} />
           <ReminderRow kind="glucose" />
         </View>
       )}

@@ -5,8 +5,10 @@ import { AppText, Button, Card, Chip, ErrorBanner, Screen, TextField } from '../
 import { useAuth } from '../src/lib/auth/AuthProvider';
 import { errorMessage } from '../src/lib/errors';
 import { fieldErrors } from '../src/lib/forms';
+import { useI18n } from '../src/i18n/I18nProvider';
 
 export default function RegisterPatientScreen() {
+  const { t } = useI18n();
   const { registerPatient } = useAuth();
   const [fullName, setFullName] = useState('');
   const [birthDate, setBirthDate] = useState('');
@@ -37,25 +39,25 @@ export default function RegisterPatientScreen() {
   return (
     <Screen>
       <Card className="gap-4">
-        <TextField label="Ad, soyad" value={fullName} onChangeText={setFullName} error={errors.fullName} autoComplete="name" />
+        <TextField label={t('auth.fullName')} value={fullName} onChangeText={setFullName} error={errors.fullName} autoComplete="name" />
         <TextField
-          label="Doğum tarixi"
+          label={t('auth.birthDate')}
           value={birthDate}
           onChangeText={setBirthDate}
-          error={errors.birthDate && 'Tarixi İİİİ-AA-GG formatında yazın, məs. 1980-05-31'}
+          error={errors.birthDate && t('auth.birthDateFormat')}
           placeholder="1980-05-31"
           autoCapitalize="none"
         />
         <View className="gap-1.5">
-          <AppText variant="label">Cins</AppText>
+          <AppText variant="label">{t('auth.sex')}</AppText>
           <View className="flex-row gap-2">
-            <Chip label="Qadın" selected={sex === 'female'} onPress={() => setSex('female')} />
-            <Chip label="Kişi" selected={sex === 'male'} onPress={() => setSex('male')} />
+            <Chip label={t('auth.female')} selected={sex === 'female'} onPress={() => setSex('female')} />
+            <Chip label={t('auth.male')} selected={sex === 'male'} onPress={() => setSex('male')} />
           </View>
-          {errors.sex && <AppText className="text-sm text-danger">Cinsi seçin</AppText>}
+          {errors.sex && <AppText className="text-sm text-danger">{t('auth.chooseSex')}</AppText>}
         </View>
         <TextField
-          label="Email"
+          label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           error={errors.email}
@@ -64,7 +66,7 @@ export default function RegisterPatientScreen() {
           keyboardType="email-address"
         />
         <TextField
-          label="Parol"
+          label={t('auth.password')}
           value={password}
           onChangeText={setPassword}
           error={errors.password}
@@ -73,10 +75,10 @@ export default function RegisterPatientScreen() {
           textContentType="newPassword"
         />
         {error && <ErrorBanner message={error} />}
-        <Button title="Qeydiyyatdan keç" loading={busy} onPress={() => void submit()} />
+        <Button title={t('auth.register')} loading={busy} onPress={() => void submit()} />
       </Card>
       <AppText variant="caption">
-        Qeydiyyatdan sonra həkim seçə bilərsiniz. Həkim yalnız sizin müraciətinizi qəbul etdikdən sonra məlumatlarınızı görür.
+        {t('auth.patientRegisterHint')}
       </AppText>
     </Screen>
   );

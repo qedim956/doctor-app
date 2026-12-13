@@ -4,6 +4,9 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { CareTeamModule } from '../care-team/care-team.module.js';
 import { PatientsModule } from '../patients/patients.module.js';
 import { AuthService } from './application/auth.service.js';
+import { CapabilitiesService } from './application/capabilities.service.js';
+import { CAPABILITY_REPOSITORY } from './domain/capabilities.js';
+import { DrizzleCapabilityRepository } from './infrastructure/drizzle-capability.repository.js';
 import { EMAIL_SENDER, PASSWORD_HASHER, SECRETS, TOKEN_SIGNER } from './application/ports.js';
 import {
   PASSWORD_RESET_CODE_REPOSITORY,
@@ -28,6 +31,8 @@ import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.js
   controllers: [AuthController, PatientAccountController],
   providers: [
     AuthService,
+    CapabilitiesService,
+    { provide: CAPABILITY_REPOSITORY, useClass: DrizzleCapabilityRepository },
     { provide: AUTH_CONFIG, useFactory: () => readAuthConfig(process.env) },
     { provide: USER_REPOSITORY, useClass: DrizzleUserRepository },
     { provide: REFRESH_TOKEN_REPOSITORY, useClass: DrizzleRefreshTokenRepository },
@@ -47,6 +52,6 @@ import { ScryptPasswordHasher } from './infrastructure/scrypt-password-hasher.js
     // Secure by default: every route in the app needs a token unless @Public().
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [AuthService],
+  exports: [AuthService, CapabilitiesService],
 })
 export class AuthModule {}

@@ -4,6 +4,8 @@ import {
   CKD_STAGES,
   type CkdStage,
   computeNutrientTargets,
+  type FoodChoice,
+  foodChoices,
   labSignal,
   type NutrientPrescriptionInput,
   type NutritionGuidelines,
@@ -92,6 +94,16 @@ export class NutrientTargetsService {
   /** Phosphorus source of a food category (null while the mapping awaits approval). */
   phosphorusSource(category: string) {
     return phosphorusSourceOf(this.guidelines, category, this.config.allowDraft);
+  }
+
+  /** Development flag: draft / requires_approval content may run (never in production). */
+  get allowDraft(): boolean {
+    return this.config.allowDraft;
+  }
+
+  /** Food-choice lists for a menu: approved rules only, unless the development flag (CLAUDE.md §7). */
+  foodChoice(profiles: readonly string[], potassiumHigh: boolean): FoodChoice {
+    return foodChoices(this.guidelines, { profiles, potassiumHigh, allowUnapproved: this.config.allowDraft });
   }
 
   async prescribe(patientId: string, input: NutrientPrescriptionInput, doctorUserId: string, now: Date) {

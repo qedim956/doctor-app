@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { msg } from '@clinic/domain';
 import type { LabType, UserRole } from '@clinic/domain';
 import { EGFR_APPROVED_FOR_PATIENTS } from '../domain/clinical-gates.js';
 import { calcAge, calcEgfrCkdEpi2021, LAB_FRESHNESS_MONTHS, type LabFreshness, PAGE_LIMIT_DEFAULT, type PageQuery, toPage } from '@clinic/domain';
@@ -52,7 +53,7 @@ export class LabsService {
   /** A doctor confirms a result. Idempotent: a verified result stays as it was. */
   async verify(patientId: string, labResultId: string, doctorUserId: string, now: Date) {
     const result = await this.repo.findById(labResultId);
-    if (!result || result.patientId !== patientId) throw new NotFoundError('Analiz tapılmadı');
+    if (!result || result.patientId !== patientId) throw new NotFoundError(msg('lab_not_found'));
     const verification = result.verify(doctorUserId, now);
     if (!verification) return result.toView(now, this.windows);
     await this.repo.saveVerification(verification);

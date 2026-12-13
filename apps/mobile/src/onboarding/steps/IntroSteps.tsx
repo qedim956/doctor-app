@@ -2,18 +2,22 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { t, type MessageKey } from '../../i18n';
+import { availableLanguages, t, type MessageKey } from '../../i18n';
+import { useI18n } from '../../i18n/I18nProvider';
 import { ob } from '../theme';
 import { FadeItem, MascotSlot, OnboardingScaffold, OText, PrimaryButton } from '../ui';
 import type { StepProps } from './types';
 
 export function WelcomeStep({ next, finish }: StepProps) {
+  const { locale, setLocale } = useI18n();
+  const nextLocale = availableLanguages[(availableLanguages.indexOf(locale) + 1) % availableLanguages.length] ?? 'az';
   const languagePill = (
     <View style={{ alignItems: 'flex-end' }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.languageAz')}
         accessibilityHint={t('common.languageHint')}
+        onPress={() => void setLocale(nextLocale)}
         style={styles.pill}
       >
         <MaterialCommunityIcons name="translate" size={16} color={ob.muted} />

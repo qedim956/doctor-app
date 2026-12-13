@@ -10,6 +10,7 @@ import {
   type ParsedFoodLogInput,
   PLAN_VALUE_KEYS,
   type PlanValues,
+  msg,
 } from '@clinic/domain';
 import { DomainError, NotFoundError } from '../../../common/errors.js';
 import { emptyPlanValues, FoodCatalogService } from '../../meal-plans/application/food-catalog.service.js';
@@ -72,10 +73,10 @@ export class FoodLogsService {
     await this.patients.get(patientId);
     const eatenAt = input.eatenAt ? new Date(input.eatenAt) : now;
     if (eatenAt.getTime() > now.getTime() + FUTURE_TOLERANCE_MS) {
-      throw new FoodLogError('Gələcək vaxt qeyd etmək olmaz.', 'eaten_in_future');
+      throw new FoodLogError(msg('eaten_in_future'), 'eaten_in_future');
     }
     const entry = (await this.catalog.build()).get(input.ref);
-    if (!entry?.usable) throw new FoodLogError('Bu qida yoxlanılmış bazada yoxdur.', 'food_not_available');
+    if (!entry?.usable) throw new FoodLogError(msg('food_not_available'), 'food_not_available');
     const log: FoodLogEntry = {
       id: randomUUID(),
       patientId,
@@ -98,7 +99,7 @@ export class FoodLogsService {
   /** Undo (insert-only): the entry stays in the history and stops counting. */
   async void(patientId: string, entryId: string, userId: string, now: Date) {
     const e = await this.repo.findById(entryId);
-    if (!e || e.patientId !== patientId) throw new NotFoundError('Qeyd tapılmadı');
+    if (!e || e.patientId !== patientId) throw new NotFoundError(msg('entry_not_found'));
     await this.repo.insertVoid({ entryId, voidedBy: userId, voidedAt: now });
   }
 

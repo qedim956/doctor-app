@@ -57,7 +57,7 @@ async function setup(allowDraft = true, asDraft = false) {
   return { nutrition, dialysis, diagnoses, urine, patientId: patient.id };
 }
 
-describe('NutritionService.fluidTarget with the real reference (nutrition-guidelines v1)', () => {
+describe('NutritionService.fluidTarget with the real reference (nutrition-guidelines v2)', () => {
   it('hemodialysis: the app calculates no limit → monitoring; urine is shown, not used for a number', async () => {
     const { nutrition, diagnoses, urine, patientId } = await setup();
     await diagnoses(['hemodialysis']);
@@ -66,7 +66,7 @@ describe('NutritionService.fluidTarget with the real reference (nutrition-guidel
     expect(r.resolution).toMatchObject({ status: 'monitoring', reason: 'prescription_only', source: { sourceId: 'UKKA_HD' } });
     expect(r.intakeTarget).toBeNull();
     expect(r.remindToDrink).toBe(false);
-    expect(r).toMatchObject({ ruleset: { key: 'nutrition-guidelines', version: 1, status: 'approved' }, engineVersion: 3 });
+    expect(r).toMatchObject({ ruleset: { key: 'nutrition-guidelines', version: 2, status: 'approved' }, engineVersion: 3 });
     expect(r.inputs.residualUrine).toEqual({ volumeMl: 300, measuredOn: '2026-11-30', fresh: true });
   });
 

@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import type { MonitoringOverview } from '@clinic/api-client';
 import { DIARY_REMINDER_HOUR, diaryReminderTimes } from '@clinic/domain';
 import { loadNotifications } from './notifications';
+import { tr } from '../i18n/translate';
 
 // Local "complete your food record" reminders, planned on the phone (no server, no push service).
 // Lock-screen text never shows diagnoses or numbers (CLAUDE.md §18).
@@ -51,7 +52,7 @@ export async function syncDiaryReminders(overview: MonitoringOverview, now = new
   if (Platform.OS === 'android') {
     try {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'Qida gündəliyi xatırlatmaları',
+        name: tr('reminders.diaryChannel'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
       channelId = CHANNEL;
@@ -65,7 +66,7 @@ export async function syncDiaryReminders(overview: MonitoringOverview, now = new
 
   for (const date of diaryReminderTimes(now, undefined, REMINDER_TIME.hour, REMINDER_TIME.minute)) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Qida gündəliyi 🍽️', body: 'Bu gün yediklərinizi gündəliyə qeyd etməyi unutmayın.', data: { type: TYPE } },
+      content: { title: tr('reminders.diaryTitle'), body: tr('reminders.diaryBody'), data: { type: TYPE } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId },
     });
   }

@@ -4,7 +4,7 @@ export const az = {
   'common.back': 'Geri',
   'common.progress': 'Addım {current} / {total}',
   'common.languageAz': 'AZ',
-  'common.languageHint': 'Dil seçimi. Hazırda yalnız Azərbaycan dili mövcuddur',
+  'common.languageHint': 'Dil seçimi',
   'common.privacy': 'Məlumatlarınız gizli və təhlükəsizdir',
   'common.mascot': 'Həkimim maskotu',
   'common.selected': 'seçilib',

@@ -1,3 +1,4 @@
+import type { Capability, Locale, MealPhoto, ShoppingLine } from "@clinic/domain";
 import type {
   Answers,
   AssessmentDue,
@@ -87,7 +88,14 @@ export type AuthUser = {
   mustChangePassword: boolean;
   createdAt: string;
   passwordChangedAt: string;
+  language: Locale;
 };
+
+/** `GET /auth/me`: the user plus capabilities, to show admin/review areas (the API checks each call). */
+export type Me = AuthUser & { capabilities: Capability[] };
+
+/** Admin list of active capability grants (CLAUDE.md §14). */
+export type CapabilityGrantView = { userId: string; email: string | null; capability: Capability; grantedAt: string };
 
 export type AuthTokens = { accessToken: string; refreshToken: string };
 
@@ -303,8 +311,14 @@ export type MealPlanItem = {
   amount: number;
   unit: "serving" | "g";
   values: PlanValues;
+  /** Raw foods to buy for this item; absent on older plans. */
+  buy?: ShoppingLine[];
 };
-export type MealPlanDay = { day: number; meals: Array<{ mealType: MealType; note: string; items: MealPlanItem[] }> };
+/** dish / photo / steps: absent on plans made before schema 2. */
+export type MealPlanDay = {
+  day: number;
+  meals: Array<{ mealType: MealType; note: string; dishId?: string; fluidMl?: number; dish?: string; photo?: MealPhoto; steps?: string[]; items: MealPlanItem[] }>;
+};
 export type MealPlanDetail = MealPlanSummary & { days: MealPlanDay[] | null; totals: DayTotals[] | null; targets: NutrientTarget[] };
 export type MealPlanDoctorDetail = MealPlanDetail & {
   findings: PlanFinding[] | null;

@@ -7,14 +7,15 @@ import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import { Disclaimer, RuleInfo } from './RuleInfo';
 import { AppText, Badge, Button, Card, Chip, ErrorBanner, NoticeBanner, TextField } from './ui';
+import { type MessageKey, tr, txt } from '../i18n/translate';
 
-const GROUP: Record<DiaryGroup['kind'], string> = { dialysis: 'Dializ günləri', non_dialysis: 'Dializsiz günlər', all: 'Orta gündəlik' };
-const KIND: Record<AssessmentKind, string> = {
-  sga: 'SGA',
-  fluid_assessment: 'Maye statusunun qiymətləndirilməsi',
-  nutrition_screening: 'Qidalanma skrininqi',
-};
-const r = (v: number | null, unit: string) => (v === null ? 'məlum deyil' : `${Math.round(v)} ${unit}`);
+const GROUP = { dialysis: 'monitoring.dialysisDays', non_dialysis: 'monitoring.nonDialysisDays', all: 'monitoring.averageDaily' } as const satisfies Record<DiaryGroup['kind'], MessageKey>;
+const KIND = {
+  sga: 'monitoring.sga',
+  fluid_assessment: 'monitoring.fluidAssessment',
+  nutrition_screening: 'monitoring.nutritionScreening',
+} as const satisfies Record<AssessmentKind, MessageKey>;
+const r = (v: number | null, unit: 'kcal' | 'g' | 'mg') => (v === null ? tr('monitoring.unknown') : `${Math.round(v)} ${tr(`units.${unit}`)}`);
 
 export function useMonitoring(patientId: string) {
   const [data, setData] = useState<MonitoringOverview | null>(null);
@@ -40,38 +41,38 @@ export function DiaryAssessmentCard({ data }: { data: MonitoringOverview }) {
   const d = data.diary;
   if (d.status !== 'complete' && d.status !== 'incomplete') return null;
   const todo = [
-    d.missing.days > 0 ? `daha ${d.missing.days} gün` : null,
-    d.missing.dialysisDay ? 'bir dializ günü' : null,
-    d.missing.nonDialysisDay ? 'bir dializsiz gün' : null,
+    d.missing.days > 0 ? tr('monitoring.moreDays', { n: d.missing.days }) : null,
+    d.missing.dialysisDay ? tr('monitoring.oneDialysisDay') : null,
+    d.missing.nonDialysisDay ? tr('monitoring.oneNonDialysisDay') : null,
   ].filter(Boolean);
   return (
     <Card className="gap-2">
       <View className="flex-row items-start gap-2">
         <AppText variant="heading" className="flex-1">
-          {d.requiredDays} günlük qida qeydi
+          {tr('monitoring.record', { n: d.requiredDays })}
         </AppText>
         <RuleInfo sources={[d.source]} />
       </View>
       <AppText variant="caption">
-        Son {d.lookbackDays} gündə {d.loggedDays} gün qeyd olunub.
-        {d.split ? ' Dializ və dializsiz günlər ayrıca göstərilir.' : ''}
+        {tr('monitoring.logged', { lookback: d.lookbackDays, logged: d.loggedDays })}
+        {d.split ? tr('monitoring.split') : ''}
       </AppText>
-      {d.status === 'incomplete' && <AppText>Tamamlamaq üçün qeyd edin: {todo.join(', ')}.</AppText>}
+      {d.status === 'incomplete' && <AppText>{tr('monitoring.todo', { items: todo.join(', ') })}</AppText>}
       {d.groups.map((g) => (
         <View key={g.kind} className="gap-0.5 rounded-lg bg-primary-soft p-2">
           <AppText className="font-semibold">
-            {GROUP[g.kind]} ({g.dates.length})
+            {tr(GROUP[g.kind])} ({g.dates.length})
           </AppText>
           <AppText variant="caption">
-            Enerji {r(g.average.energy_kcal, 'kkal')} · Zülal {r(g.average.protein_g, 'q')}
-            {g.perKg.proteinG !== null ? ` (${g.perKg.proteinG} q/kq)` : ''}
+            {tr('monitoring.energyProtein', { energy: r(g.average.energy_kcal, 'kcal'), protein: r(g.average.protein_g, 'g') })}
+            {g.perKg.proteinG !== null ? tr('monitoring.perKg', { value: g.perKg.proteinG }) : ''}
           </AppText>
           <AppText variant="caption">
-            Natrium {r(g.average.sodium_mg, 'mq')} · Kalium {r(g.average.potassium_mg, 'mq')} · Fosfor {r(g.average.phosphorus_mg, 'mq')}
+            {tr('monitoring.minerals', { sodium: r(g.average.sodium_mg, 'mg'), potassium: r(g.average.potassium_mg, 'mg'), phosphorus: r(g.average.phosphorus_mg, 'mg') })}
           </AppText>
         </View>
       ))}
-      {data.pew.status === 'evaluated' && data.pew.message && <NoticeBanner message={data.pew.message} />}
+      {data.pew.status === 'evaluated' && data.pew.message && <NoticeBanner message={txt(data.pew.message)} />}
       <Disclaimer />
     </Card>
   );
@@ -95,7 +96,7 @@ export function DoctorAssessmentsPanel({ patientId, data, onChanged }: { patient
       stable: kind === 'fluid_assessment' ? stable : undefined,
       note: note.trim() || undefined,
     });
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Məlumatı yoxlayın');
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || tr('vitals.checkData'));
     setBusy(true);
     setError(null);
     try {
@@ -113,27 +114,30 @@ export function DoctorAssessmentsPanel({ patientId, data, onChanged }: { patient
   const pew = data.pew;
   return (
     <Card className="gap-3">
-      <AppText variant="heading">Qiymətləndirmələr</AppText>
+      <AppText variant="heading">{tr('monitoring.assessments')}</AppText>
       {data.reminders.map((x) => (
         <View key={x.kind} className="flex-row items-start gap-2">
           <View className="flex-1">
-            <AppText>{KIND[x.kind]}</AppText>
+            <AppText>{tr(KIND[x.kind])}</AppText>
             <AppText variant="caption">
-              {x.lastOn ? `Son: ${x.lastOn} · növbəti: ${x.dueOn}` : 'Hələ qeyd olunmayıb'} · hər {x.intervalMonths} ayda
+              {x.lastOn ? tr('monitoring.lastNext', { last: x.lastOn, next: x.dueOn ?? '—' }) : tr('monitoring.notYet')}
+              {tr('monitoring.every', { n: x.intervalMonths })}
             </AppText>
           </View>
-          {x.overdue && <Badge label="Vaxtıdır" />}
+          {x.overdue && <Badge label={tr('monitoring.due')} />}
           <RuleInfo sources={[x.source]} />
         </View>
       ))}
       <AppText variant="caption">
-        Son SGA: {data.lastSga ? `${data.lastSga.rating} (${data.lastSga.assessedOn})${data.lastSga.note ? ` · ${data.lastSga.note}` : ''}` : 'yoxdur'}
+        {tr('monitoring.lastSga', {
+          value: data.lastSga ? `${data.lastSga.rating} (${data.lastSga.assessedOn})${data.lastSga.note ? ` · ${data.lastSga.note}` : ''}` : tr('monitoring.none'),
+        })}
       </AppText>
       {pew.status === 'evaluated' &&
         pew.signals.map((s) => (
           <View key={s.kind} className="flex-row items-start gap-2">
             <AppText variant="caption" className="flex-1">
-              Siqnal: {s.source.statement}
+              {tr('monitoring.signal', { text: s.source.statement })}
             </AppText>
             <RuleInfo sources={[s.source]} />
           </View>
@@ -141,10 +145,10 @@ export function DoctorAssessmentsPanel({ patientId, data, onChanged }: { patient
 
       <View className="flex-row flex-wrap gap-2">
         {(Object.keys(KIND) as AssessmentKind[]).map((k) => (
-          <Chip key={k} label={KIND[k]} selected={kind === k} onPress={() => setKind(k)} />
+          <Chip key={k} label={tr(KIND[k])} selected={kind === k} onPress={() => setKind(k)} />
         ))}
       </View>
-      <TextField label="Tarix (İİİİ-AA-GG)" value={date} onChangeText={setDate} autoCapitalize="none" />
+      <TextField label={tr('monitoring.date')} value={date} onChangeText={setDate} autoCapitalize="none" />
       {kind === 'sga' && (
         <View className="flex-row gap-2">
           {SGA_RATINGS.map((x) => (
@@ -152,10 +156,10 @@ export function DoctorAssessmentsPanel({ patientId, data, onChanged }: { patient
           ))}
         </View>
       )}
-      {kind === 'fluid_assessment' && <Chip label={stable ? 'Stabil: bəli' : 'Stabil: xeyr'} selected={stable} onPress={() => setStable((v) => !v)} />}
-      <TextField label="Qeyd (istəyə bağlı)" value={note} onChangeText={setNote} />
+      {kind === 'fluid_assessment' && <Chip label={tr(stable ? 'monitoring.stableYes' : 'monitoring.stableNo')} selected={stable} onPress={() => setStable((v) => !v)} />}
+      <TextField label={tr('monitoring.note')} value={note} onChangeText={setNote} />
       {error && <ErrorBanner message={error} />}
-      <Button title="Yadda saxla" loading={busy} onPress={() => void save()} />
+      <Button title={tr('monitoring.save')} loading={busy} onPress={() => void save()} />
     </Card>
   );
 }

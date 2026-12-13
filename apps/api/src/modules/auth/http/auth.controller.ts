@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   type ChangePasswordInput,
@@ -15,6 +15,8 @@ import {
   registerPatientSchema,
   type ResetPasswordInput,
   resetPasswordSchema,
+  type SetLanguageInput,
+  setLanguageSchema,
 } from '@clinic/domain';
 import {
   AllowPendingPasswordChange,
@@ -24,6 +26,7 @@ import {
 } from '../../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { AuthService } from '../application/auth.service.js';
+import { CapabilitiesService } from '../application/capabilities.service.js';
 
 const MINUTE = 60_000;
 
@@ -31,7 +34,10 @@ const MINUTE = 60_000;
 @Controller('auth')
 @UseGuards(ThrottlerGuard)
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly capabilities: CapabilitiesService,
+  ) {}
 
   @Post('login')
   @Public()
@@ -78,8 +84,15 @@ export class AuthController {
 
   @Get('me')
   @AllowPendingPasswordChange()
-  me(@CurrentUser() user: AuthUser) {
-    return this.auth.me(user.userId);
+  /** With the capabilities, so clients can show admin/review areas (the API still checks each call). */
+  async me(@CurrentUser() user: AuthUser) {
+    return { ...(await this.auth.me(user.userId)), capabilities: await this.capabilities.of(user.userId) };
+  }
+
+  @Patch('me/language')
+  @AllowPendingPasswordChange()
+  setLanguage(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(setLanguageSchema)) body: SetLanguageInput) {
+    return this.auth.setLanguage(user.userId, body.language);
   }
 
   @Post('change-password')

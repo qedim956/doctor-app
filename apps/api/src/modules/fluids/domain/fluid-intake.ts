@@ -4,13 +4,14 @@ import {
   FLUID_AMOUNT_MIN_ML,
   type FluidSource,
   FUTURE_TOLERANCE_MS,
+  msg,
 } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 
 /** consumedAt is later than now + FUTURE_TOLERANCE_MS (handoff §7, variant D). */
 export class FutureConsumedAtError extends DomainError {
   constructor() {
-    super('İçmə vaxtı gələcəkdə ola bilməz');
+    super(msg('intake_time_future'));
   }
 }
 
@@ -41,13 +42,13 @@ export class FluidIntake {
       input.amountMl > FLUID_AMOUNT_MAX_ML
     ) {
       throw new DomainError(
-        `Miqdar ${FLUID_AMOUNT_MIN_ML}–${FLUID_AMOUNT_MAX_ML} ml arasında tam ədəd olmalıdır`,
+        msg('fluid_amount_range', { min: FLUID_AMOUNT_MIN_ML, max: FLUID_AMOUNT_MAX_ML }),
       );
     }
 
     const consumedAt = input.consumedAt ?? now;
     if (Number.isNaN(consumedAt.getTime())) {
-      throw new DomainError('İçmə vaxtı düzgün deyil');
+      throw new DomainError(msg('intake_time_invalid'));
     }
     if (consumedAt.getTime() > now.getTime() + FUTURE_TOLERANCE_MS) {
       throw new FutureConsumedAtError();

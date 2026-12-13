@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LAB_TYPES } from '../labs.js';
 import { STOP_STATES } from '../safety.js';
+import { msg } from '../text.js';
 
 // Questionnaire definition = DATA, not code (CLAUDE.md §7, §12). Versioned, with clinical
 // approval metadata. The engine (engine.ts) interprets it; the content lives in JSON files.
@@ -172,7 +173,7 @@ export const answersSchema = z.record(key, answerSchema);
 
 /** Body of a save: answers for the version the client was given (409 if it changed since). */
 export const saveAnswersSchema = z.object({
-  versionId: z.uuid('Anket versiyası düzgün deyil'),
-  answers: answersSchema.refine((a) => Object.keys(a).length > 0, 'Heç bir cavab göndərilməyib'),
+  versionId: z.uuid(msg('version_invalid')),
+  answers: answersSchema.refine((a) => Object.keys(a).length > 0, msg('no_answers')),
 });
 export type SaveAnswersInput = z.infer<typeof saveAnswersSchema>;
