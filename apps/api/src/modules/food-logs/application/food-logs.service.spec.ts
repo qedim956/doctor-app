@@ -34,7 +34,7 @@ async function setup({ verify = true } = {}) {
   const patient = await patients.register({ fullName: 'Test', birthDate: new Date('1960-03-10'), sex: 'male' });
   const labs = new LabsService(new InMemoryLabResultRepository(), patients);
   const questionnaires = new QuestionnairesService(new InMemoryQuestionnaireVersionRepository(), new InMemoryQuestionnaireAnswerRepository(), { allowDraft: true }, patients, labs);
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v5.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v6.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   await questionnaires.save(
     patient.id,
@@ -88,7 +88,7 @@ describe('FoodLogsService (CLAUDE.md §12)', () => {
     await add({ ref: 'recipe:plov_lamb', amount: 1, unit: 'serving', mealType: 'lunch' });
     const day = await service.day(patientId, undefined, NOW);
     const protein = day.progress.find((p) => p.nutrient === 'protein');
-    expect(protein).toMatchObject({ min: 39, max: 42 });
+    expect(protein).toMatchObject({ min: 56, max: 56 }); // 0.8 g/kg (KDIGO 2024, owner decision 2026-12-13)
     expect(day.progress.find((p) => p.nutrient === 'sodium')).toMatchObject({ max: 2300, state: 'ok' });
   });
 

@@ -12,9 +12,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v2) with the real file.
+// The single clinical reference (nutrition-guidelines v3) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v2.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v3.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -34,15 +34,17 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v2: file and registry', () => {
+describe('nutrition-guidelines v3: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
-    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-09' });
+    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
   });
 
   it('lists exactly these rules as awaiting nephrologist approval (they do not run for patients)', () => {
     const pending = allGovernance(g).filter((x) => x.approval === 'requires_approval').map((x) => x.id).sort();
-    expect(pending).toEqual(['calcium.ckd3_4', 'monitor.above_target_weight']);
+    expect(pending).toEqual([]);
+    // Owner decisions 2026-12-13: nothing in the reference is left awaiting approval or reconfirmation.
+    expect(allGovernance(g).filter((x) => x.approval !== 'approved').map((x) => x.id)).toEqual([]);
   });
 
   it('old hard-coded rule files and values are gone', () => {
@@ -51,7 +53,8 @@ describe('nutrition-guidelines v2: file and registry', () => {
     }
     expect(raw).not.toContain('residual_urine_plus'); // urine + 500 ml allowance
     expect(raw).not.toContain('kcalPerKgByActivity'); // 25/30/35 by activity
-    expect(g.sodium.every((r) => r.maxMg === 2300)).toBe(true); // was 2000
+    // < 2300 mg (KDOQI 2020); < 2000 mg only for diabetes + CKD (KDIGO 2022, owner decision 2026-12-13).
+    expect(g.sodium.map((r) => [r.governance.id, r.maxMg])).toEqual([['sodium.ckd3_5', 2300], ['sodium.ckd3_5_diabetes', 2000], ['sodium.dialysis', 2300], ['sodium.dialysis_diabetes', 2000], ['sodium.transplant', 2300]]);
   });
 
   it('the engines hold no clinical numbers (comments aside)', () => {
@@ -79,12 +82,13 @@ describe('energy and protein ranges per stage (70 kg)', () => {
     expect(t({ profiles: ['hemodialysis'] }, 'protein')).toMatchObject({ status: 'incomplete_data', min: null });
   });
 
-  it('CKD G3a without diabetes: 0.55–0.60 → 39–42 g; ISRNM and keto-analogue ranges stored, not default', () => {
+  it('CKD G3a without diabetes: 0.8 → 56 g (KDIGO 2024); 0.55–0.60 and keto-analogue ranges only by prescription', () => {
     const p = t({ profiles: ['ckd'], ckdStage: 'g3a' }, 'protein');
-    expect(p).toMatchObject({ status: 'ready', min: 39, max: 42 });
-    expect(p?.sources[0]).toMatchObject({ sourceId: 'KDOQI2020', evidenceGrade: '1A' });
+    expect(p).toMatchObject({ status: 'ready', min: 56, max: 56 });
+    expect(p?.sources[0]).toMatchObject({ sourceId: 'KDIGO2024', evidenceGrade: '2C' });
     expect(p?.alternatives).toEqual([
       expect.objectContaining({ kind: 'alternative', min: 42, max: 56 }),
+      expect.objectContaining({ kind: 'prescription_only', min: 39, max: 42 }),
       expect.objectContaining({ kind: 'prescription_only', min: 20, max: 30 }),
     ]);
   });
@@ -111,14 +115,17 @@ describe('energy and protein ranges per stage (70 kg)', () => {
     expect(t({ profiles: ['ckd'] }, 'sodium')).toMatchObject({ status: 'incomplete_data' });
   });
 
-  it('transplant + CKD G3 (different protein rules) → requires clinician review, never averaged', () => {
-    expect(t({ profiles: ['ckd', 'transplant'], ckdStage: 'g3b' }, 'protein')).toMatchObject({ status: 'requires_clinician_review', min: null });
+  it('two modules with different protein values → requires clinician review, never averaged', () => {
+    // transplant 0.8 vs diabetic CKD 0.6–0.8
+    expect(t({ profiles: ['ckd', 'diabetes', 'dkd', 'transplant'], ckdStage: 'g3b' }, 'protein')).toMatchObject({ status: 'requires_clinician_review', min: null });
+    // transplant 0.8 and non-diabetic CKD 0.8 agree
+    expect(t({ profiles: ['ckd', 'transplant'], ckdStage: 'g3b' }, 'protein')).toMatchObject({ status: 'ready', min: 56, max: 56 });
   });
 
-  it('overweight: weight at BMI 25 (reconfirm), 175 cm → 76.6 kg', () => {
+  it('overweight: weight at BMI 25 (approved 2026-12-13), 175 cm → 76.6 kg', () => {
     const r = targets({ profiles: ['transplant'], weightKg: 95 });
     expect(r.weight).toMatchObject({ kg: 76.6, kind: 'ideal_bmi' });
-    expect(r.weight?.source.approval).toBe('reconfirm');
+    expect(r.weight?.source.approval).toBe('approved');
   });
 });
 
@@ -126,6 +133,10 @@ describe('sodium: fixed maximum < 2300 mg', () => {
   it('CKD G3–G5, dialysis, transplant; dialysis links sodium to fluid control', () => {
     expect(t({ profiles: ['ckd'], ckdStage: 'g5' }, 'sodium')).toMatchObject({ status: 'ready', max: 2300, min: null });
     expect(t({ profiles: ['transplant'] }, 'sodium')).toMatchObject({ max: 2300 });
+    // diabetes + hemodialysis: < 2000 mg (owner decision 2026-12-14); without diabetes 2300
+    expect(t({ profiles: ['hemodialysis', 'diabetes', 'dkd'], dryWeightKg: 70 }, 'sodium')).toMatchObject({ status: 'ready', max: 2000, ruleIds: ['sodium.dialysis_diabetes'] });
+    // diabetes + CKD (not on dialysis): < 2000 mg (KDIGO 2022, owner decision 2026-12-13)
+    expect(t({ profiles: ['ckd', 'diabetes', 'dkd'], ckdStage: 'g3a' }, 'sodium')).toMatchObject({ status: 'ready', max: 2000, ruleIds: ['sodium.ckd3_5_diabetes'] });
     const hd = t({ profiles: ['hemodialysis', 'ckd'], dryWeightKg: 70 }, 'sodium');
     expect(hd).toMatchObject({ max: 2300 });
     expect(hd?.reason).toContain('çəki artımı');
@@ -151,9 +162,9 @@ describe('potassium and phosphorus: monitoring unless a clinician sets a limit',
 });
 
 describe('calcium', () => {
-  it('CKD 3–4 (800–1000 mg) awaits approval: not applied for patients', () => {
-    expect(t({ profiles: ['ckd'], ckdStage: 'g3b' }, 'calcium')).toBeUndefined();
-    expect(t({ profiles: ['ckd'], ckdStage: 'g3b', allowUnapproved: true }, 'calcium')).toMatchObject({ min: 800, max: 1000 });
+  it('CKD 3–4: 800–1000 mg (approved 2026-12-13); not in CKD G5', () => {
+    expect(t({ profiles: ['ckd'], ckdStage: 'g3b' }, 'calcium')).toMatchObject({ status: 'ready', min: 800, max: 1000 });
+    expect(t({ profiles: ['ckd'], ckdStage: 'g5' }, 'calcium')).toBeUndefined();
   });
 
   it('calcium stones: 1000–1200 mg; other stone types none; unknown type → missing data', () => {
@@ -163,7 +174,8 @@ describe('calcium', () => {
   });
 
   it('not applied automatically in advanced CKD or dialysis', () => {
-    expect(t({ profiles: ['stones', 'ckd'], ckdStage: 'g4', stoneType: 'calcium_oxalate' }, 'calcium')).toBeUndefined();
+    // Advanced CKD: the stone rule stops, the CKD 3–4 rule decides.
+    expect(t({ profiles: ['stones', 'ckd'], ckdStage: 'g4', stoneType: 'calcium_oxalate' }, 'calcium')).toMatchObject({ ruleIds: ['calcium.ckd3_4'], min: 800 });
     expect(t({ profiles: ['stones', 'hemodialysis'], stoneType: 'calcium_oxalate' }, 'calcium')).toBeUndefined();
   });
 });
@@ -210,7 +222,7 @@ describe('fluid: the app never calculates a limit', () => {
   it('monitor thresholds come from the reference', () => {
     expect(g.fluid.idwg.alertPercentOfTargetWeight).toBe(4);
     expect(g.fluid.ufRate.alertAboveMlPerHourPerKg).toBe(10);
-    expect(g.fluid.aboveTargetWeight).toMatchObject({ alertAboveKg: 2, consecutiveSessions: null });
+    expect(g.fluid.aboveTargetWeight).toMatchObject({ alertAboveKg: 2, consecutiveSessions: 2 });
   });
 });
 
@@ -224,5 +236,13 @@ describe('phosphorus source of foods (KDIGO 2017 4.1.8)', () => {
     expect(phosphorusSourceOf(g, 'meat', true)).toMatchObject({ source: 'animal', warning: 'moderate' });
     expect(phosphorusSourceOf(g, 'legumes', true)).toMatchObject({ source: 'plant', warning: 'weak' });
     expect(phosphorusSourceOf(g, 'sweets', true)).toBeNull();
+  });
+});
+
+describe('low albumin (owner decision 2026-12-13, variant A)', () => {
+  it('protein moves to the top of the approved range; a single value stays', () => {
+    expect(t({ profiles: ['hemodialysis'], dryWeightKg: 70, albuminLow: true }, 'protein')).toMatchObject({ status: 'ready', min: 84, max: 84, ruleIds: ['protein.dialysis', 'protein.albumin_low'] });
+    expect(t({ profiles: ['hemodialysis'], dryWeightKg: 70 }, 'protein')).toMatchObject({ min: 70, max: 84 });
+    expect(t({ profiles: ['ckd'], ckdStage: 'g3a', albuminLow: true }, 'protein')).toMatchObject({ min: 56, max: 56, ruleIds: ['protein.ckd3_5_nd_no_diabetes'] });
   });
 });

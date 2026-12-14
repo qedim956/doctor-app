@@ -14,7 +14,7 @@ import {
 
 // Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v2.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v3.json', import.meta.url), 'utf8')));
 const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({
@@ -51,7 +51,7 @@ const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2300 });
 const run = (p: AiMealPlan, targets: NutrientTarget[], allergiesText: string | null = null) =>
   validateMealPlan(p, catalog, targets, ruleset, { allergiesText });
 
-describe('meal validation (nutrition-guidelines v2)', () => {
+describe('meal validation (nutrition-guidelines v3)', () => {
   it('±10 % for energy only, hard max limits, doctor approval always', () => {
     expect(ruleset).toMatchObject({ tolerancePercent: 10, toleranceAppliesTo: ['energy'], doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
   });
@@ -131,12 +131,26 @@ describe('meal validation (nutrition-guidelines v2)', () => {
     expect(planGenerationBlock({ status: 'ready', targets: [target({ nutrient: 'potassium', unit: 'mg', status: 'monitoring' })] })).toBeNull();
   });
 
-  it('food choice (approved 2026-12-09): excluded → failed, avoided → requires review', () => {
+  it('food choice (approved 2026-12-09, 2026-12-13): excluded → failed, avoided → requires review', () => {
     const hd = { profiles: ['hemodialysis', 'diabetes'], potassiumHigh: false, allowUnapproved: false };
     const choice = foodChoices(guidelines, hd);
     expect(choice.exclude.get('cheese_feta')).toEqual(['food_choice.hemodialysis.phosphorus', 'food_choice.kidney.salty_foods']);
-    // Dr. Leyla 2026-12-09: refined carbohydrate, potato, dill are excluded; whole grains preferred for diabetes + HD.
-    for (const k of ['bread_white', 'rice_white_cooked', 'pasta_dry', 'potato_raw', 'wheat_flour_white', 'dill_fresh']) expect(choice.exclude.has(k)).toBe(true);
+    // Dr. Leyla 2026-12-09: refined carbohydrate and potato are excluded; whole grains preferred for diabetes + HD.
+    for (const k of ['bread_white', 'rice_white_cooked', 'pasta_dry', 'potato_raw', 'wheat_flour_white']) expect(choice.exclude.has(k)).toBe(true);
+    // 2026-12-13 (variant C): dill only "avoid", excluded while potassium is high; nuts, legumes, banana always excluded.
+    expect(choice.avoid.has('dill_fresh')).toBe(true);
+    expect(foodChoices(guidelines, { ...hd, potassiumHigh: true }).exclude.has('dill_fresh')).toBe(true);
+    for (const k of ['banana_raw', 'raisins', 'lentils_raw', 'spinach_raw', 'walnuts']) expect(choice.exclude.has(k)).toBe(true);
+    // A fresh HbA1c below 6.5 % turns the diabetes list into "avoid" (2026-12-13); missing HbA1c never does.
+    const relieved = foodChoices(guidelines, { ...hd, profiles: ['diabetes'], hba1cPercent: 6.2 });
+    expect(relieved.exclude.has('rice_white_cooked')).toBe(false);
+    expect(relieved.avoid.has('rice_white_cooked')).toBe(true);
+    expect(foodChoices(guidelines, { ...hd, profiles: ['diabetes'], hba1cPercent: 6.5 }).exclude.has('rice_white_cooked')).toBe(true);
+    // Prediabetes: the same list as "avoid".
+    expect(foodChoices(guidelines, { ...hd, profiles: ['prediabetes'] }).avoid.has('potato_raw')).toBe(true);
+    // Calcium oxalate stones: spinach and nuts "avoid"; other stone types not.
+    expect(foodChoices(guidelines, { ...hd, profiles: ['stones'], stoneType: 'calcium_oxalate' }).avoid.has('spinach_raw')).toBe(true);
+    expect(foodChoices(guidelines, { ...hd, profiles: ['stones'], stoneType: 'uric_acid' }).avoid.has('spinach_raw')).toBe(false);
     expect(choice.avoid.has('bread_whole_wheat')).toBe(false);
     expect(choice.avoid.has('tomato_raw')).toBe(true);
     // High potassium: the "avoid" potassium foods become excluded.
@@ -158,5 +172,27 @@ describe('meal validation (nutrition-guidelines v2)', () => {
     const white = new Map(catalog);
     white.set('food:bread', { ...catalog.get('food:bread')!, foodKeys: ['tomato_raw'] });
     expect(validateMealPlan(plan(), white, [], ruleset, { allergiesText: null, foodChoice: choice }).outcome).toBe('requires_review');
+  });
+});
+
+describe('owner decisions 2026-12-14', () => {
+  it('a single-value protein target is checked with ±5 %; a range is never widened', () => {
+    // 48 g protein a day
+    expect(run(plan(), [target({ nutrient: 'protein', unit: 'g', min: 50, max: 50 })]).findings.some((f) => f.code === 'out_of_range')).toBe(false);
+    expect(run(plan(), [target({ nutrient: 'protein', unit: 'g', min: 52, max: 52 })]).findings.some((f) => f.code === 'out_of_range')).toBe(true);
+    expect(run(plan(), [target({ nutrient: 'protein', unit: 'g', min: 50, max: 60 })]).findings.some((f) => f.code === 'out_of_range')).toBe(true);
+  });
+
+  it('diabetes: a main meal ≤ 35 %, a snack ≤ 15 % of the day carbohydrate', () => {
+    const cat = new Map<string, CatalogEntry>([entry('food:grain', v({ carbohydrate_g: 100 }))]);
+    const meal = (meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack', grams: number) =>
+      ({ meal_type, dish_name: 'X', photo: 'stew' as const, steps: [], items: [{ ref: 'food:grain', amount: grams, unit: 'g' as const }], preparation_note: '' });
+    const codes = (grams: [number, number, number, number], profiles: string[]) =>
+      validateMealPlan(plan(() => [meal('breakfast', grams[0]), meal('lunch', grams[1]), meal('dinner', grams[2]), meal('snack', grams[3])]), cat, [], ruleset, { allergiesText: null, profiles })
+        .findings.filter((f) => f.code === 'carb_share').length;
+    expect(codes([30, 30, 30, 10], ['diabetes'])).toBe(0); // 30 / 30 / 30 / 10 %
+    expect(codes([20, 50, 20, 10], ['diabetes'])).toBe(7); // lunch 50 % every day
+    expect(codes([30, 30, 20, 20], ['diabetes'])).toBe(7); // snack 20 %
+    expect(codes([20, 50, 20, 10], ['ckd'])).toBe(0); // diabetes only
   });
 });

@@ -39,7 +39,7 @@ async function setup() {
   const patient = await patients.register({ fullName: 'Test', birthDate: new Date('1960-03-10'), sex: 'male' });
   const labs = new LabsService(new InMemoryLabResultRepository(), patients);
   const questionnaires = new QuestionnairesService(new InMemoryQuestionnaireVersionRepository(), new InMemoryQuestionnaireAnswerRepository(), { allowDraft: true }, patients, labs);
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v5.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v6.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   await questionnaires.save(
     patient.id,
@@ -96,12 +96,12 @@ describe('MonitoringService', () => {
     expect(o).toMatchObject({ lastSga: { rating: 'B', assessedOn: '2026-12-01', note: 'yüngül' } });
   });
 
-  it('albumin below the laboratory range gives the dietitian message; pending criteria do not run', async () => {
+  it('albumin below the laboratory range: no message (rejected by the clinical owner 2026-12-13)', async () => {
     const s = await setup();
     await s.labs.add(s.patientId, { type: 'albumin', value: 33, unit: 'g/L', takenAt: new Date('2026-12-01T08:00:00.000Z'), referenceLow: 35, referenceHigh: 52 }, { userId: USER, role: 'patient' }, NOW);
     const o = await s.service.overview(s.patientId, NOW, 'patient');
-    expect(o.pew).toMatchObject({ status: 'evaluated', message: 'Qidalanmanızı dietoloqunuzla müzakirə edin.' });
+    expect(o.pew).toMatchObject({ status: 'evaluated', message: null });
     if (o.pew.status !== 'evaluated') throw new Error('x');
-    expect(o.pew.signals.map((x) => x.kind)).toEqual(['albumin_below_lab_range']);
+    expect(o.pew.signals).toEqual([]);
   });
 });
