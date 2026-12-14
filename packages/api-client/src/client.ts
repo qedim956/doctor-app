@@ -12,6 +12,8 @@ import type {
   CreateUrineOutputInput,
   FluidPrescriptionInput,
   NutrientPrescriptionInput,
+  IndividualTargetInput,
+  TransplantPhaseInput,
   MealPlanReviewInput,
   CreateFoodLogInput,
   DoctorProfileInput,
@@ -338,6 +340,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<NutrientTargets>(`/patients/${patientId}/nutrition/nutrient-prescription`, post(input)),
       clearNutrient: (patientId: string, nutrient: "potassium" | "phosphorus") =>
         request<NutrientTargets>(`/patients/${patientId}/nutrition/nutrient-prescription/${nutrient}`, { method: "DELETE" }),
+      /** Doctor only: individual protein / energy target per kg. */
+      setIndividualTarget: (patientId: string, input: IndividualTargetInput) =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/individual-target`, post(input)),
+      clearIndividualTarget: (patientId: string, nutrient: "protein" | "energy") =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/individual-target/${nutrient}`, { method: "DELETE" }),
+      /** Doctor only: kidney transplant phase. */
+      setTransplantPhase: (patientId: string, input: TransplantPhaseInput) =>
+        request<NutrientTargets>(`/patients/${patientId}/nutrition/transplant-phase`, post(input)),
       clearPrescription: (patientId: string) =>
         request<FluidTarget>(`/patients/${patientId}/nutrition/fluid-prescription`, { method: "DELETE" }),
     },
