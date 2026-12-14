@@ -15,7 +15,7 @@ import {
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./intake.v6.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./intake.v7.json', import.meta.url)), 'utf8'),
 );
 const { schema, warnings } = defineQuestionnaire(raw);
 
@@ -30,7 +30,7 @@ function visibleKeys(answers: Answers, known: Answers) {
 
 const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
 
-describe('intake v6 (draft) definition', () => {
+describe('intake v7 (draft) definition', () => {
   it('is approved by the clinical owner after the item-by-item review (2026-12-03; prediabetes 2026-12-13/14)', () => {
     expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
   });
@@ -68,7 +68,7 @@ function subsets(values: string[]): string[][] {
   return out;
 }
 
-describe('intake v6: every combination of diabetes × diagnoses', () => {
+describe('intake v7: every combination of diabetes × diagnoses', () => {
   const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
   const combos = subsets(diagnosisValues);
 
@@ -94,7 +94,7 @@ describe('intake v6: every combination of diabetes × diagnoses', () => {
   }
 });
 
-describe('intake v6: profile matrix', () => {
+describe('intake v7: profile matrix', () => {
   const step1 = (diabetes: boolean): Answers => ({
     'core.height': v(170),
     'core.weight': v(70),
@@ -157,7 +157,7 @@ describe('intake v6: profile matrix', () => {
     expect(p.profiles).toEqual(['transplant']);
     expect(p.stops).toEqual([]);
     const keys = visibleKeys(answers, adult('female'));
-    for (const k of ['tx.date', 'tx.immunosuppressants', 'tx.rejection', 'lab.creatinine', 'lab.hemoglobin', 'lab.wbc', 'lab.platelets', 'lab.neutrophils', 'lab.lymphocytes']) {
+    for (const k of ['tx.date', 'tx.dialysis_now', 'tx.immuno_drugs', 'tx.rejection', 'lab.creatinine', 'lab.hemoglobin', 'lab.wbc', 'lab.platelets', 'lab.neutrophils', 'lab.lymphocytes']) {
       expect(keys).toContain(k);
     }
   });
@@ -227,10 +227,33 @@ describe('intake v6: profile matrix', () => {
   });
 });
 
-describe('intake v6: prediabetes (owner decision 2026-12-13)', () => {
+describe('intake v7: prediabetes (owner decision 2026-12-13)', () => {
   it('asked only without diabetes; opens the prediabetes profile, never a pathway on its own', () => {
     const field = schema.fields.find((f) => f.key === 'core.prediabetes');
     expect(field).toMatchObject({ kind: 'yes_no', when: { field: 'core.has_diabetes', equals: false } });
     expect(schema.profiles.find((p) => p.key === 'prediabetes')).toMatchObject({ when: { field: 'core.prediabetes', equals: true } });
+  });
+});
+
+describe('intake v7: transplant protocol (owner decisions 2026-12-14)', () => {
+  const tx = (more: Answers): Answers => ({ ...adult('male'), 'core.has_diabetes': v(false), ...dx('transplant'), ...more });
+
+  it('dialysis after transplant opens the hemodialysis profile; NODAT opens diabetes', () => {
+    expect(progress(schema, tx({ 'tx.dialysis_now': v(true) })).profiles).toEqual(expect.arrayContaining(['transplant', 'hemodialysis']));
+    expect(progress(schema, tx({ 'tx.dialysis_now': v(false), 'tx.nodat': v(true) })).profiles).toEqual(expect.arrayContaining(['transplant', 'diabetes']));
+    expect(progress(schema, tx({ 'tx.dialysis_now': v(false) })).profiles).not.toContain('diabetes');
+  });
+
+  it('edema + dyspnea or edema + less urine stops the plan for the doctor; edema alone does not', () => {
+    const stops = (a: Answers) => progress(schema, tx(a)).stops.map((s) => s.key);
+    expect(stops({ 'tx.edema': v(true), 'tx.dyspnea': v(true) })).toContain('tx_edema_dyspnea');
+    expect(stops({ 'tx.edema': v(true), 'tx.urine_decreased': v(true) })).toContain('tx_edema_low_urine');
+    expect(stops({ 'tx.edema': v(true), 'tx.dyspnea': v(false), 'tx.urine_decreased': v(false) })).toEqual([]);
+  });
+
+  it('dyspnea is asked only with edema; NODAT only without diabetes', () => {
+    expect(visibleKeys(tx({}), {})).not.toContain('tx.dyspnea');
+    expect(visibleKeys(tx({ 'tx.edema': v(true) }), {})).toContain('tx.dyspnea');
+    expect(visibleKeys(tx({ 'core.has_diabetes': v(true) }), {})).not.toContain('tx.nodat');
   });
 });

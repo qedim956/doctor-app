@@ -1,0 +1,2683 @@
+{
+  "key": "nutrition-guidelines",
+  "version": 6,
+  "status": "approved",
+  "approvedBy": "Dr. Leyla Elmarlı Babayeva",
+  "approvedAt": "2026-12-14",
+  "note": "Single clinical reference for nutrition and fluid (replaces nutrients.v1, fluid.v2, meal-validation.v1). The reference set (KDOQI 2020, KDIGO 2017, UKKA HD 2019, ISRNM 2021) was reported approved by the clinical owner on 2026-12-05. Rules marked 'reconfirm' were approved earlier and are retained per the governance review (2026-12-05); 'requires_approval' rules do not run for patients until the nephrologist approves them. Metabolically stable adults only. v2 (2026-12-09): food-choice lists by pathway approved by Dr. Leyla Elmarlı Babayeva (review page, item by item); the numeric high-potassium food threshold was dropped in favour of named lists; phosphorus source by category approved. v3 (2026-12-13): Dr. Leyla Elmarlı Babayevanın 13.12 qərarları (ChatGPT rəyi daxil): XBX 3–5 zülal standartı 0.8 q/kq (KDIGO 2024), diabet + XBX natrium < 2000 mq (KDIGO 2022), HD kalium siyahısı C, oksalat daşı, HbA1c < 6.5 % yumşalma, prediabet, reconfirm bəndləri təsdiq. 2026-12-14: diabet + hemodializ natrium < 2000 mq; albumin aşağı → zülal aralığın yuxarı həddi; zülal tək dəyərli hədəf üçün ±5 % yoxlama; diabetdə karbohidrat bölgüsü (əsas yemək ≤ 35 %, ara yemək ≤ 15 %). v4 (2026-12-14): böyrək daşı qaydaları EAU Urolithiasis 2025-ə görə yenidən quruldu, Dr. Leyla Elmarlı Babayeva qayda-qayda təsdiqlədi (mərhələ 1: 24 saatlıq sidik nəticəsi tələb etməyən qaydalar). v5 (2026-12-14): 24 saatlıq sidik paneli və həkimin təsdiqlədiyi daş pozuntuları (mərhələ 2; eyni təsdiq). v6 (2026-12-14): transplant protocol, decisions of Dr. Leyla Elmarlı Babayeva item by item: doctor-set phase (early / stable / dysfunction / unknown), no automatic menu in early (without the doctor's individual protein and energy), dysfunction or unknown; protein.transplant (0.8 g/kg) removed because KDOQI 2020 has no transplant protein target (owner: follow KDOQI) — the doctor sets it individually; HbA1c no longer relieves the diabetes food list (owner 2026-12-14, supersedes 2026-12-13); grapefruit, pomelo and Seville orange excluded in transplant; pomegranate with tacrolimus/cyclosporine only with the doctor's approval (limited evidence); food-safety guidance. Version policy: KDIGO KTR 2009 stays the main transplant-recipient guideline until a new KDIGO KTR guideline is published; then every transplant rule is re-audited.",
+  "sources": {
+    "KDOQI2020": {
+      "title": "KDOQI Clinical Practice Guideline for Nutrition in CKD: 2020 Update",
+      "citation": "Am J Kidney Dis. 2020;76(3 Suppl 1):S1–S107",
+      "year": 2020,
+      "version": "2020 Update"
+    },
+    "KDOQI2020_ASSESS": {
+      "title": "KDOQI Clinical Practice Guideline for Nutrition in CKD: 2020 Update — Nutrition assessment",
+      "citation": "Am J Kidney Dis. 2020;76(3 Suppl 1):S1–S107",
+      "year": 2020,
+      "version": "2020 Update"
+    },
+    "KDIGO2017": {
+      "title": "KDIGO 2017 CKD-MBD Guideline Update",
+      "citation": "KDIGO 2017 Clinical Practice Guideline Update for CKD-MBD",
+      "year": 2017,
+      "version": "2017 Update"
+    },
+    "UKKA_HD": {
+      "title": "UK Kidney Association (Renal Association) Haemodialysis Guideline",
+      "citation": "UK Renal Association Clinical Practice Guideline: Haemodialysis, 2019, sections 4.1–4.2",
+      "year": 2019,
+      "version": "2019"
+    },
+    "ISRNM": {
+      "title": "ISRNM Commentary on the KDOQI 2020 Nutrition Guideline",
+      "citation": "J Ren Nutr. 2021;31(2):116–120",
+      "year": 2021,
+      "version": "2021"
+    },
+    "ISRNM_PEW": {
+      "title": "ISRNM nomenclature and diagnostic criteria for protein-energy wasting",
+      "citation": "Fouque D, et al. Kidney Int. 2008;73(4):391–398",
+      "year": 2008,
+      "version": "2008"
+    },
+    "EAU_UROLITHIASIS": {
+      "title": "EAU Guidelines on Urolithiasis",
+      "citation": "European Association of Urology, Guidelines on Urolithiasis, 2026 edition",
+      "year": 2026,
+      "version": "2026"
+    },
+    "ADA_SOC": {
+      "title": "ADA Standards of Care in Diabetes",
+      "citation": "American Diabetes Association, Standards of Care in Diabetes — 2026, Nutrition therapy",
+      "year": 2026,
+      "version": "2026"
+    },
+    "KSN_HD": {
+      "title": "Korean Society of Nephrology hemodialysis guideline",
+      "citation": "Cited by the clinical owner (2026-12-02)",
+      "year": 2021,
+      "version": "2021"
+    },
+    "CLINICAL_OWNER": {
+      "title": "Clinical owner decision",
+      "citation": "Dr. Leyla Elmarlı Babayeva, nephrologist (clinical owner)",
+      "year": 2026,
+      "version": "2026-12"
+    },
+    "SOFTWARE": {
+      "title": "Software validation rule",
+      "citation": "Platform validation logic (not a clinical recommendation)",
+      "year": 2026,
+      "version": "2026-12"
+    },
+    "KDIGO2024": {
+      "title": "KDIGO 2024 CKD Guideline",
+      "citation": "KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease, Recommendation 3.3.1.1",
+      "year": 2024,
+      "version": "2024"
+    },
+    "KDIGO2022_DM": {
+      "title": "KDIGO 2022 Diabetes in CKD Guideline",
+      "citation": "KDIGO 2022 Clinical Practice Guideline for Diabetes Management in Chronic Kidney Disease, Recommendation 3.2.1 (sodium)",
+      "year": 2022,
+      "version": "2022"
+    },
+    "EAU_UROLITHIASIS_2025": {
+      "title": "EAU Guidelines on Urolithiasis",
+      "citation": "European Association of Urology, Guidelines on Urolithiasis, 2025 edition (limited update March 2025), chapter 4: Metabolic evaluation and recurrence prevention",
+      "year": 2025,
+      "version": "2025"
+    },
+    "KDIGO_KTR_2009": {
+      "title": "KDIGO Clinical Practice Guideline for the Care of Kidney Transplant Recipients",
+      "citation": "Am J Transplant. 2009;9 Suppl 3:S1–S155",
+      "year": 2009,
+      "version": "2009"
+    },
+    "KTR_NUTRITION_REVIEW_2023": {
+      "title": "Nutrition in the Management of Kidney Transplant Recipients (review)",
+      "citation": "Cited by the clinical owner 2026-12-14; full reference not verified in the app",
+      "year": 2023,
+      "version": "2023"
+    }
+  },
+  "weightBasis": {
+    "governance": {
+      "id": "weight_basis",
+      "category": "physician_threshold",
+      "source": "CLINICAL_OWNER",
+      "section": "Weight basis for g/kg and kcal/kg (owner decision 2026-12-03); KDOQI 2020 refers to ideal body weight, dialysis to the clinician-set target (dry) weight",
+      "evidenceGrade": null,
+      "note": "Hemodializdə həkimin təyin etdiyi quru (hədəf) çəki; digərlərində faktiki çəki, BMI ≥ 25 olduqda BMI 25-ə uyğun çəki. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+      "populations": [
+        "all supported adult profiles"
+      ],
+      "exclusions": [
+        "pediatric",
+        "pregnancy"
+      ],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "hemodialysis": "dry_weight",
+    "others": "actual_capped_at_ideal_bmi",
+    "idealBmi": 25
+  },
+  "energy": [
+    {
+      "governance": {
+        "id": "energy.ckd_1_5d_transplant",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Energy intake: CKD 1–5D and post-transplant",
+        "evidenceGrade": null,
+        "note": "25–35 kkal/kq/gün. Dəqiq dəyəri yaş, cins, aktivlik, bədən tərkibi və çəki hədəfinə görə klinisist seçir.",
+        "populations": [
+          "CKD G1–G5",
+          "hemodialysis",
+          "kidney transplant"
+        ],
+        "exclusions": [
+          "metabolically unstable patients"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "ckd",
+        "dkd",
+        "hemodialysis",
+        "transplant"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "kcalPerKg": {
+        "min": 25,
+        "max": 35
+      }
+    }
+  ],
+  "protein": [
+    {
+      "governance": {
+        "id": "protein.ckd3_5_nd_no_diabetes",
+        "category": "guideline",
+        "source": "KDIGO2024",
+        "section": "Recommendation 3.3.1.1: protein intake 0.8 g/kg/day in adults with CKD G3–G5",
+        "evidenceGrade": "2C",
+        "note": "Standart: 0.8 q/kq/gün (KDIGO 2024). 0.55–0.60 q/kq yalnız həkim fərdi təyin edəndə (KDOQI 2020). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "CKD G3a–G5 not on dialysis, without diabetes"
+        ],
+        "exclusions": [
+          "dialysis",
+          "diabetes (separate rule)",
+          "metabolically unstable patients"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "ckd"
+      ],
+      "ckdStages": [
+        "g3a",
+        "g3b",
+        "g4",
+        "g5"
+      ],
+      "excludeProfiles": [
+        "hemodialysis",
+        "diabetes"
+      ],
+      "excludeCkdStages": [],
+      "perKg": {
+        "min": 0.8,
+        "max": 0.8
+      },
+      "alternativeRange": {
+        "governance": {
+          "id": "protein.ckd3_5_nd.isrnm_alternative",
+          "category": "guideline",
+          "source": "ISRNM",
+          "section": "Commentary on KDOQI 2020: simplified protein range for CKD not on dialysis",
+          "evidenceGrade": null,
+          "note": "Sadələşdirilmiş alternativ: 0.6–0.8 q/kq/gün. Default deyil; klinisist seçə bilər.",
+          "populations": [
+            "CKD not on dialysis"
+          ],
+          "exclusions": [
+            "dialysis"
+          ],
+          "approver": "nephrologist",
+          "approval": "approved"
+        },
+        "perKg": {
+          "min": 0.6,
+          "max": 0.8
+        }
+      },
+      "prescriptionOnlyRange": [
+        {
+          "governance": {
+            "id": "protein.ckd3_5_nd.low_protein",
+            "category": "conditional",
+            "source": "KDOQI2020",
+            "section": "Protein amount: CKD 3–5 not on dialysis, without diabetes",
+            "evidenceGrade": "1A",
+            "note": "0.55–0.60 q/kq/gün: yalnız həkim fərdi təyin edəndə, nəzarət altında. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+            "populations": [
+              "CKD G3a–G5 not on dialysis, without diabetes, under clinician supervision"
+            ],
+            "exclusions": [
+              "no clinician prescription"
+            ],
+            "approver": "nephrologist",
+            "approval": "approved"
+          },
+          "perKg": {
+            "min": 0.55,
+            "max": 0.6
+          }
+        },
+        {
+          "governance": {
+            "id": "protein.ckd3_5_nd.vlpd_keto",
+            "category": "conditional",
+            "source": "KDOQI2020",
+            "section": "Protein amount: very low protein diet with keto-acid analogues",
+            "evidenceGrade": "1A",
+            "note": "0.28–0.43 q/kq/gün + keto-turşu analoqları; yalnız həkim təyin edibsə.",
+            "populations": [
+              "CKD G3a–G5 not on dialysis, without diabetes, under clinician supervision"
+            ],
+            "exclusions": [
+              "no clinician prescription of keto-acid analogues"
+            ],
+            "approver": "nephrologist",
+            "approval": "approved"
+          },
+          "perKg": {
+            "min": 0.28,
+            "max": 0.43
+          }
+        }
+      ]
+    },
+    {
+      "governance": {
+        "id": "protein.ckd3_5_nd_diabetes",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Protein amount: CKD 3–5 not on dialysis, with diabetes",
+        "evidenceGrade": "OPINION",
+        "note": "0.6–0.8 q/kq/gün (diabetli, dializsiz CKD 3–5).",
+        "populations": [
+          "CKD G3a–G5 not on dialysis, with diabetes"
+        ],
+        "exclusions": [
+          "dialysis",
+          "metabolically unstable patients"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "dkd"
+      ],
+      "ckdStages": [
+        "g3a",
+        "g3b",
+        "g4",
+        "g5"
+      ],
+      "excludeProfiles": [
+        "hemodialysis"
+      ],
+      "excludeCkdStages": [],
+      "perKg": {
+        "min": 0.6,
+        "max": 0.8
+      },
+      "alternativeRange": null,
+      "prescriptionOnlyRange": null
+    },
+    {
+      "governance": {
+        "id": "protein.dialysis",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Protein amount: maintenance hemodialysis and peritoneal dialysis",
+        "evidenceGrade": null,
+        "note": "1.0–1.2 q/kq/gün (metabolik stabil dializ xəstələri).",
+        "populations": [
+          "maintenance hemodialysis",
+          "peritoneal dialysis (out of scope in the app)"
+        ],
+        "exclusions": [
+          "metabolically unstable patients"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": {
+        "min": 1.0,
+        "max": 1.2
+      },
+      "alternativeRange": null,
+      "prescriptionOnlyRange": null
+    }
+  ],
+  "proteinAlbuminLow": {
+    "governance": {
+      "id": "protein.albumin_low",
+      "category": "physician_threshold",
+      "source": "CLINICAL_OWNER",
+      "section": "Albumin below the laboratory range (owner decision 2026-12-13, variant A)",
+      "evidenceGrade": null,
+      "note": "Təzə albumin laboratoriyanın aşağı həddindən aşağıdırsa, zülal hədəfi təsdiqlənmiş aralığın yuxarı həddinə çəkilir (hemodializ 1.2 q/kq, diabetik XBX 0.8 q/kq). Tək dəyərli hədəf (0.8) dəyişmir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+      "populations": [
+        "patients with a protein range target"
+      ],
+      "exclusions": [
+        "single-value protein targets"
+      ],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "use": "range_max"
+  },
+  "animalProtein": [
+    {
+      "governance": {
+        "id": "animal_protein.stones.uric_acid",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.7 (high animal protein intake as acid load); 4.2.2; Table 4.5",
+        "evidenceGrade": null,
+        "note": "Sidik turşusu daşında heyvan zülalı 0.8–1.0 q/kq/gün; menyuda 1.0 q/kq-dan çox olmamalıdır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "uric acid stone formers"
+        ],
+        "exclusions": [
+          "CKD / dialysis / transplant: the kidney protein rule and the doctor decide"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": {
+        "min": 0.8,
+        "max": 1.0
+      },
+      "stoneTypes": [
+        "uric_acid"
+      ],
+      "enforceMax": true
+    },
+    {
+      "governance": {
+        "id": "animal_protein.stones.hyperuricosuria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.4.4 Recommendation (avoid excessive animal protein in hyperuricosuria)",
+        "evidenceGrade": "Strong (LE 1b)",
+        "note": "Həkimin təsdiqlədiyi hiperurikozuriyada heyvan zülalı menyuda 1.0 q/kq-dan çox olmamalıdır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate (and mixed struvite) stone formers with confirmed hyperuricosuria"
+        ],
+        "exclusions": [
+          "CKD / dialysis / transplant: the kidney protein rule and the doctor decide"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": {
+        "min": 0.8,
+        "max": 1.0
+      },
+      "stoneTypes": [
+        "calcium_oxalate",
+        "struvite"
+      ],
+      "enforceMax": true,
+      "requireFindings": [
+        "hyperuricosuria"
+      ]
+    },
+    {
+      "governance": {
+        "id": "animal_protein.stones",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: animal protein; Table 4.5",
+        "evidenceGrade": null,
+        "note": "Heyvan zülalı 0.8–1.0 q/kq/gün, artığı daş riskini artırır; məlumat kimi göstərilir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney stone formers, by stone type and metabolic evaluation"
+        ],
+        "exclusions": [
+          "CKD / dialysis / transplant: the kidney protein rule and the doctor decide"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "perKg": {
+        "min": 0.8,
+        "max": 1.0
+      },
+      "stoneTypes": null,
+      "enforceMax": false
+    }
+  ],
+  "sodium": [
+    {
+      "governance": {
+        "id": "sodium.ckd3_5",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Sodium intake: CKD 3–5",
+        "evidenceGrade": null,
+        "note": "< 2300 mq/gün (< 100 mmol, ≈ < 5.8 q duz). Sabit maksimum hədd.",
+        "populations": [
+          "CKD G3a–G5 not on dialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "ckd"
+      ],
+      "ckdStages": [
+        "g3a",
+        "g3b",
+        "g4",
+        "g5"
+      ],
+      "excludeProfiles": [
+        "hemodialysis",
+        "transplant",
+        "dkd"
+      ],
+      "excludeCkdStages": [],
+      "maxMg": 2300,
+      "fluidLink": null
+    },
+    {
+      "governance": {
+        "id": "sodium.ckd3_5_diabetes",
+        "category": "guideline",
+        "source": "KDIGO2022_DM",
+        "section": "Recommendation 3.2.1: sodium < 2 g/day in diabetes and CKD",
+        "evidenceGrade": "2C",
+        "note": "Diabet + XBX (dializsiz): < 2000 mq/gün natrium (≈ < 5 q duz). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "diabetes with CKD G3a–G5 not on dialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "dkd"
+      ],
+      "ckdStages": [
+        "g3a",
+        "g3b",
+        "g4",
+        "g5"
+      ],
+      "excludeProfiles": [
+        "hemodialysis",
+        "transplant"
+      ],
+      "excludeCkdStages": [],
+      "maxMg": 2000,
+      "fluidLink": null
+    },
+    {
+      "governance": {
+        "id": "sodium.dialysis",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Sodium intake: CKD 5D; sodium restriction supports fluid control",
+        "evidenceGrade": null,
+        "note": "< 2300 mq/gün (< 100 mmol, ≈ < 5.8 q duz). Natrium məhdudiyyəti maye nəzarətinə kömək edir.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [
+        "diabetes"
+      ],
+      "excludeCkdStages": [],
+      "maxMg": 2300,
+      "fluidLink": "Duzu azaltmaq susuzluğu və dializarası çəki artımını azaltmağa kömək edir."
+    },
+    {
+      "governance": {
+        "id": "sodium.dialysis_diabetes",
+        "category": "guideline",
+        "source": "KDIGO2022_DM",
+        "section": "Recommendation 3.2.1: sodium < 2 g/day in diabetes and CKD (applied to hemodialysis by the clinical owner)",
+        "evidenceGrade": "2C",
+        "note": "Diabet + hemodializ: < 2000 mq/gün natrium (≈ < 5 q duz). Natrium məhdudiyyəti maye nəzarətinə kömək edir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "diabetes with maintenance hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "maxMg": 2000,
+      "fluidLink": "Duzu azaltmaq susuzluğu və dializarası çəki artımını azaltmağa kömək edir.",
+      "requireProfiles": [
+        "diabetes"
+      ]
+    },
+    {
+      "governance": {
+        "id": "sodium.transplant",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "Sodium intake: post-transplant",
+        "evidenceGrade": null,
+        "note": "< 2300 mq/gün (< 100 mmol, ≈ < 5.8 q duz). Klinik sahib KDOQI 2020 6.5.1 (1C) göstərib, 2026-12-14; bölmə nömrəsi tətbiqdə yoxlanmayıb.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "maxMg": 2300,
+      "fluidLink": null
+    },
+    {
+      "governance": {
+        "id": "sodium.stones",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: sodium; Table 4.5",
+        "evidenceGrade": "unrated",
+        "note": "Daşda duz (NaCl) gündə 4–5 q-dan çox olmamalıdır; hədd 5 q NaCl ≈ 1970 mq natrium. XBX/dializ qaydası ilə fərqli dəyər olarsa həkim qərar verir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate, calcium phosphate, uric acid and struvite stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "maxMg": 1970,
+      "fluidLink": null,
+      "stoneTypes": [
+        "calcium_oxalate",
+        "calcium_phosphate",
+        "uric_acid",
+        "struvite"
+      ]
+    },
+    {
+      "governance": {
+        "id": "sodium.stones.cystine",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.9.2 Cystine stones: specific treatment",
+        "evidenceGrade": "unrated («usually advised»)",
+        "note": "Sistin daşında natrium gündə 2 q-dan (5 q NaCl) çox olmamalıdır; natrium məhdudiyyəti sidikdə sistini azaldır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "cystine stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [],
+      "excludeCkdStages": [],
+      "maxMg": 2000,
+      "fluidLink": null,
+      "stoneTypes": [
+        "cystine"
+      ]
+    }
+  ],
+  "potassium": {
+    "governance": {
+      "id": "potassium.individual",
+      "category": "physician_threshold",
+      "source": "KDOQI2020",
+      "section": "Potassium: individualised intake to keep serum potassium in the normal range",
+      "evidenceGrade": null,
+      "note": "Sabit hədd yoxdur. Qəbul izlənir; hədd yalnız həkim/dietoloq təyin edəndə tətbiq olunur. Normal aralıq istifadəçinin laboratoriyasından götürülür.",
+      "populations": [
+        "CKD",
+        "hemodialysis",
+        "kidney transplant",
+        "glomerular disease"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": [
+      "ckd",
+      "dkd",
+      "hemodialysis",
+      "transplant",
+      "glomerular"
+    ],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "mode": "monitor"
+  },
+  "phosphorus": {
+    "governance": {
+      "id": "phosphorus.individual",
+      "category": "physician_threshold",
+      "source": "KDOQI2020",
+      "section": "Phosphorus: individualised intake to keep serum phosphate in the normal range (with KDIGO 2017)",
+      "evidenceGrade": null,
+      "note": "Sabit hədd yoxdur. Qəbul izlənir; hədd yalnız klinisist təyin edəndə. Fosforu azaltmaq üçün zülal azaldılmır (dializdə zülal 1.0–1.2 q/kq).",
+      "populations": [
+        "CKD",
+        "hemodialysis",
+        "kidney transplant",
+        "glomerular disease"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": [
+      "ckd",
+      "dkd",
+      "hemodialysis",
+      "transplant",
+      "glomerular"
+    ],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "mode": "monitor",
+    "warningBySource": {
+      "additive": "strong",
+      "animal": "moderate",
+      "plant": "weak"
+    },
+    "sourceByCategory": {
+      "governance": {
+        "id": "phosphorus.source_by_category",
+        "category": "software_validation",
+        "source": "KDIGO2017",
+        "section": "4.1.8 Phosphate source (animal, vegetable, additives)",
+        "evidenceGrade": null,
+        "note": "Qida kateqoriyasına görə fosforun mənbəyi: heyvan, bitki (fitat, aşağı sorulma), əlavə (ən yüksək sorulma). Uyğunlaşdırma Claude tərəfindən təklif olunub.",
+        "populations": [
+          "food database"
+        ],
+        "exclusions": [
+          "categories not listed: source unknown",
+          "processed foods with phosphate additives need per-food curation"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "map": {
+        "meat": "animal",
+        "fish": "animal",
+        "eggs": "animal",
+        "dairy": "animal",
+        "grains": "plant",
+        "vegetables": "plant",
+        "herbs": "plant",
+        "legumes": "plant",
+        "fruits": "plant",
+        "dried_fruits": "plant",
+        "nuts": "plant"
+      }
+    }
+  },
+  "calcium": [
+    {
+      "governance": {
+        "id": "calcium.ckd3_4",
+        "category": "guideline",
+        "source": "KDOQI2020",
+        "section": "6.2 Calcium: total elemental calcium in CKD 3–4 (diet + supplements + calcium-based binders)",
+        "evidenceGrade": null,
+        "note": "CKD 3–4: gündə 800–1000 mq ümumi elementar kalsium (qida + əlavələr + kalsium əsaslı binderlər). Dəqiq şərtlər 6.2 bölməsindən yoxlanmalıdır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "CKD G3a–G4 not on dialysis"
+        ],
+        "exclusions": [
+          "dialysis",
+          "transplant",
+          "CKD G5"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "ckd",
+        "dkd"
+      ],
+      "ckdStages": [
+        "g3a",
+        "g3b",
+        "g4"
+      ],
+      "excludeProfiles": [
+        "hemodialysis",
+        "transplant"
+      ],
+      "excludeCkdStages": [],
+      "stoneTypes": null,
+      "mg": {
+        "min": 800,
+        "max": 1000
+      }
+    },
+    {
+      "governance": {
+        "id": "calcium.stones",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: calcium intake; Table 4.5",
+        "evidenceGrade": "unrated",
+        "note": "Daşda kalsium məhdudlaşdırılmır: gündə 1000–1200 mq (bütün daş növləri). Kalsium əlavəsi (tablet) yalnız enterik hiperoksaluriyada. G4–G5 və dializdə tətbiq olunmur; XBX 3–4 ilə fərqli dəyərdə həkim qərar verir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney stone formers (all stone types)"
+        ],
+        "exclusions": [
+          "advanced CKD (G4–G5)",
+          "dialysis"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "ckdStages": null,
+      "excludeProfiles": [
+        "hemodialysis"
+      ],
+      "excludeCkdStages": [
+        "g4",
+        "g5"
+      ],
+      "stoneTypes": null,
+      "mg": {
+        "min": 1000,
+        "max": 1200
+      }
+    }
+  ],
+  "fiber": {
+    "governance": {
+      "id": "fiber.ckd",
+      "category": "guideline",
+      "source": "KDOQI2020",
+      "section": "Dietary fiber",
+      "evidenceGrade": null,
+      "note": "25–38 q/gün (məlumat üçün; məhdudiyyət deyil).",
+      "populations": [
+        "CKD",
+        "hemodialysis",
+        "kidney transplant"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": [
+      "ckd",
+      "dkd",
+      "hemodialysis",
+      "transplant"
+    ],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": [],
+    "g": {
+      "min": 25,
+      "max": 38
+    }
+  },
+  "carbohydrate": {
+    "governance": {
+      "id": "carbohydrate.diabetes",
+      "category": "conditional",
+      "source": "ADA_SOC",
+      "section": "Nutrition therapy: carbohydrate",
+      "evidenceGrade": null,
+      "note": "Hamı üçün sabit karbohidrat hədəfi yoxdur; qəbul izlənir və yeməklərə fərdi paylanır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+      "populations": [
+        "type 1 and type 2 diabetes"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "profiles": [
+      "diabetes"
+    ],
+    "ckdStages": null,
+    "excludeProfiles": [],
+    "excludeCkdStages": []
+  },
+  "fluid": {
+    "neutralProfiles": [
+      "diabetes"
+    ],
+    "prescriptionOnly": {
+      "governance": {
+        "id": "fluid.hemodialysis.prescription_only",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 Fluid management: no numeric daily fluid amount",
+        "evidenceGrade": null,
+        "note": "Guideline gündəlik maye miqdarı üçün rəqəm vermir. Həddi yalnız həkim / dializ komandası təyin edir; təyin olunmayıbsa, qəbul izlənir.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "sodiumLink": "Maye həddinizi dializ komandanız təyin edir. Duzu azaltmaq (< 2300 mq natrium, diabetdə < 2000 mq) susuzluğu və çəki artımını azaltmağa kömək edir."
+    },
+    "rules": [
+      {
+        "governance": {
+          "id": "fluid.stones.urine_volume",
+          "category": "conditional",
+          "source": "EAU_UROLITHIASIS_2025",
+          "section": "4.2.4 Recommendation (fluid); Table 4.5",
+          "evidenceGrade": "Strong (LE 1a)",
+          "note": "Bol maye, əsasən su: 24 saatlıq sidik həcmi 2.5 L-dən çox (içmək 2.5–3.0 L/gün). XBX, transplant, ödem və ürək çatışmazlığında avtomatik tətbiq olunmur, həkim qərar verir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+          "populations": [
+            "kidney stone formers"
+          ],
+          "exclusions": [
+            "anuria / dialysis",
+            "CKD / transplant / volume overload (edema, heart failure): the doctor decides"
+          ],
+          "approver": "nephrologist",
+          "approval": "approved"
+        },
+        "profiles": [
+          "stones"
+        ],
+        "ckdStages": null,
+        "excludeProfiles": [
+          "hemodialysis"
+        ],
+        "excludeCkdStages": [],
+        "parameter": "urine_volume",
+        "kind": "minimum",
+        "ml": 2500,
+        "upperMl": null,
+        "reviewIfAnswers": [
+          {
+            "field": "gn.edema",
+            "equals": true
+          }
+        ],
+        "guidance": "Gündə 2.5–3.0 litr maye, əsasən su; sidik həcmi gündə 2.5 litrdən çox olsun. Fərdi miqdarı həkiminiz təyin edir.",
+        "reviewIfProfiles": [
+          "ckd",
+          "dkd",
+          "transplant"
+        ]
+      },
+      {
+        "governance": {
+          "id": "fluid.stones.cystine",
+          "category": "conditional",
+          "source": "EAU_UROLITHIASIS_2025",
+          "section": "4.9.3 Recommendation (urine dilution); 4.9.2",
+          "evidenceGrade": "Strong (LE 3)",
+          "note": "Sistin daşında 24 saatlıq sidik həcmi 3 L-dən çox; maye gün ərzində bərabər paylanır. XBX, transplant, ödem və ürək çatışmazlığında həkim qərar verir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+          "populations": [
+            "cystine stone formers"
+          ],
+          "exclusions": [
+            "anuria / dialysis",
+            "CKD / transplant / volume overload (edema, heart failure): the doctor decides"
+          ],
+          "approver": "nephrologist",
+          "approval": "approved"
+        },
+        "profiles": [
+          "stones"
+        ],
+        "ckdStages": null,
+        "excludeProfiles": [
+          "hemodialysis"
+        ],
+        "excludeCkdStages": [],
+        "parameter": "urine_volume",
+        "kind": "minimum",
+        "ml": 3000,
+        "upperMl": null,
+        "reviewIfAnswers": [
+          {
+            "field": "gn.edema",
+            "equals": true
+          }
+        ],
+        "guidance": "Sistin daşında sidik həcmi gündə 3 litrdən çox olsun; mayeni gün ərzində bərabər paylayın. Fərdi miqdarı həkiminiz təyin edir.",
+        "reviewIfProfiles": [
+          "ckd",
+          "dkd",
+          "transplant"
+        ],
+        "stoneTypes": [
+          "cystine"
+        ]
+      }
+    ],
+    "residualUrineFreshness": {
+      "governance": {
+        "id": "freshness.residual_urine",
+        "category": "physician_threshold",
+        "source": "CLINICAL_OWNER",
+        "section": "Data freshness: 24-h residual urine (owner decision 2026-12-02)",
+        "evidenceGrade": null,
+        "note": "24 saatlıq sidik ölçməsi 3 aydan köhnədirsə, cari sayılmır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "months": 3
+    },
+    "idwg": {
+      "governance": {
+        "id": "monitor.idwg_percent",
+        "category": "physician_threshold",
+        "source": "KSN_HD",
+        "section": "Interdialytic weight gain",
+        "evidenceGrade": null,
+        "note": "Dializarası çəki artımı hədəf (quru) çəkinin 4 %-nə çatdıqda qiymətləndirmə üçün xəbərdarlıq; diaqnoz və ya müalicə deyil. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "alertPercentOfTargetWeight": 4
+    },
+    "ufRate": {
+      "governance": {
+        "id": "monitor.uf_rate",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 rationale: ultrafiltration rate",
+        "evidenceGrade": "ungraded (guideline rationale, not a graded recommendation)",
+        "note": "Təxmini UF sürəti = çəki artımı (ml) / seans müddəti (saat) / hədəf çəki (kq). 10 ml/saat/kq-dan yuxarı: yumşaq xəbərdarlıq.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "alertAboveMlPerHourPerKg": 10
+    },
+    "aboveTargetWeight": {
+      "governance": {
+        "id": "monitor.above_target_weight",
+        "category": "physician_threshold",
+        "source": "UKKA_HD",
+        "section": "4.1–4.2 rationale: weight persistently above target weight",
+        "evidenceGrade": "ungraded (guideline rationale, not a graded recommendation)",
+        "note": "Hədəf çəkidən 2 kq-dan çox 2 ardıcıl seans yuxarı olduqda yumşaq xəbərdarlıq (\"davamlı\" = 2 ardıcıl seans, klinik sahibin qərarı). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "alertAboveKg": 2,
+      "consecutiveSessions": 2
+    }
+  },
+  "foodChoice": [
+    {
+      "governance": {
+        "id": "food_choice.diabetes.carbohydrate_quality",
+        "category": "conditional",
+        "source": "ADA_SOC",
+        "section": "Nutrition therapy: carbohydrate quality (minimize added sugars and refined grains; prefer high-fibre, minimally processed carbohydrate)",
+        "evidenceGrade": null,
+        "note": "Diabetdə şəkər, şirniyyat, ağ çörək, düyü, makaron, ağ undan xəmir xörəkləri və kartof menyuya salınmır. HbA1c siyahını dəyişmir (metabolik nəzarət göstəricisidir, icazə mexanizmi deyil). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09; HbA1c ilə yumşalma 2026-12-14 ləğv edildi.",
+        "populations": [
+          "type 1 and type 2 diabetes",
+          "diabetic kidney disease"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "diabetes",
+        "dkd"
+      ],
+      "match": "any",
+      "when": "always",
+      "exclude": [
+        "sugar",
+        "honey",
+        "raisins",
+        "apricot_dried",
+        "bread_white",
+        "wheat_flour_white",
+        "rice_white_raw",
+        "rice_white_cooked",
+        "pasta_dry",
+        "potato_raw"
+      ],
+      "avoid": [],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.prediabetes.carbohydrate_quality",
+        "category": "conditional",
+        "source": "ADA_SOC",
+        "section": "Nutrition therapy: carbohydrate quality (minimize added sugars and refined grains; prefer high-fibre, minimally processed carbohydrate)",
+        "evidenceGrade": null,
+        "note": "Prediabetdə şəkər, şirniyyat, ağ çörək, düyü, makaron, ağ undan xəmir xörəkləri və kartof «az olsun». Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09 (siyahı), 2026-12-13 (anketdə prediabet).",
+        "populations": [
+          "prediabetes"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "prediabetes"
+      ],
+      "match": "any",
+      "when": "always",
+      "exclude": [],
+      "avoid": [
+        "sugar",
+        "honey",
+        "raisins",
+        "apricot_dried",
+        "bread_white",
+        "wheat_flour_white",
+        "rice_white_raw",
+        "rice_white_cooked",
+        "pasta_dry",
+        "potato_raw"
+      ],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.hemodialysis.potassium",
+        "category": "conditional",
+        "source": "KDOQI2020",
+        "section": "Potassium: adjust dietary potassium to keep serum potassium in the normal range (opinion)",
+        "evidenceGrade": null,
+        "note": "Hemodializdə banan, quru meyvə, paxlalı, ispanaq və qoz-fındıq (şabalıd daxil) həmişə menyuya salınmır. Qalan kaliumlu qidalar (kartof, pomidor, çuğundur, balqabaq, ərik, yemiş, nar, əncir, göyərtilər, şüyüd daxil) «az olsun»; son kalium analizi yüksək olanda onlar da salınmır (food_choice.hemodialysis.potassium_high). Kartof üçün suyu dəyişərək qaynatma hələ istifadə olunmur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09; 2026-12-13 (variant C: şüyüd şərti siyahıya keçdi).",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [
+          "peritoneal dialysis (out of scope)"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "match": "any",
+      "when": "always",
+      "exclude": [
+        "banana_raw",
+        "apricot_dried",
+        "raisins",
+        "kidney_beans_raw",
+        "chickpeas_raw",
+        "lentils_raw",
+        "lentils_red_raw",
+        "spinach_raw",
+        "almonds",
+        "hazelnuts",
+        "chestnuts_raw"
+      ],
+      "avoid": [
+        "potato_raw",
+        "tomato_raw",
+        "beet_raw",
+        "pumpkin_raw",
+        "apricot_raw",
+        "melon_raw",
+        "pomegranate_raw",
+        "fig_raw",
+        "coriander_fresh",
+        "parsley_fresh",
+        "dill_fresh"
+      ],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.hemodialysis.potassium_high",
+        "category": "conditional",
+        "source": "KDOQI2020",
+        "section": "Potassium: stricter food choice while the latest serum potassium is above the laboratory range",
+        "evidenceGrade": null,
+        "note": "Son kalium analizi laboratoriya normasından yüksək olanda hemodializdə «az olsun» siyahısındakı kaliumlu qidalar da menyuya salınmır (ciddi nəzarət). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [
+          "peritoneal dialysis (out of scope)"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "match": "any",
+      "when": "potassium_high",
+      "exclude": [
+        "potato_raw",
+        "tomato_raw",
+        "beet_raw",
+        "pumpkin_raw",
+        "apricot_raw",
+        "melon_raw",
+        "pomegranate_raw",
+        "fig_raw",
+        "coriander_fresh",
+        "parsley_fresh",
+        "dill_fresh"
+      ],
+      "avoid": [],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.hemodialysis.phosphorus",
+        "category": "conditional",
+        "source": "KDIGO2017",
+        "section": "4.1.8 Phosphate: limit intake, consider the source (additives > animal > plant); protein is not reduced",
+        "evidenceGrade": null,
+        "note": "Hemodializdə fosforu çox olan pendir və qoz-fındıq menyuya salınmır, süd məhsulları və tam taxıl az salınır. Zülal azaldılmır (1.0–1.2 q/kq). Diabet + hemodializdə tam taxıl üstündür, kiçik porsiya ilə (food_choice.diabetes_hemodialysis.whole_grains). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09.",
+        "populations": [
+          "hemodialysis"
+        ],
+        "exclusions": [
+          "peritoneal dialysis (out of scope)"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "hemodialysis"
+      ],
+      "match": "any",
+      "when": "always",
+      "exclude": [
+        "cheese_feta",
+        "almonds",
+        "walnuts",
+        "hazelnuts"
+      ],
+      "avoid": [
+        "cottage_cheese",
+        "milk_whole",
+        "bread_whole_wheat",
+        "oats_dry",
+        "bulgur_dry",
+        "buckwheat_dry",
+        "fish_carp_raw"
+      ],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.kidney.salty_foods",
+        "category": "conditional",
+        "source": "KDOQI2020",
+        "section": "Sodium: < 2300 mg/day; brined cheese and other very salty foods",
+        "evidenceGrade": null,
+        "note": "Böyrək xəstəliyində duzlu pendir (feta, brınza) menyuya salınmır. Siyahını Claude təklif edib. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09.",
+        "populations": [
+          "CKD",
+          "diabetic kidney disease",
+          "hemodialysis",
+          "kidney transplant",
+          "glomerular disease"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "ckd",
+        "dkd",
+        "hemodialysis",
+        "transplant",
+        "glomerular"
+      ],
+      "match": "any",
+      "when": "always",
+      "exclude": [
+        "cheese_feta"
+      ],
+      "avoid": [],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.diabetes_hemodialysis.whole_grains",
+        "category": "conditional",
+        "source": "KDIGO2017",
+        "section": "4.1.8 Phosphate source: plant phosphate (phytate) is poorly absorbed; with ADA carbohydrate quality",
+        "evidenceGrade": null,
+        "note": "Diabet + hemodializdə taxıl seçimi: tam taxıl (qarabaşaq, bulqur, yulaf, tam buğda çörəyi) üstündür, kiçik porsiya ilə; hemodializin «az olsun» siyahısından çıxır. Ağ düyü və ağ çörək diabet səbəbindən olmaz qalır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-09.",
+        "populations": [
+          "diabetes with maintenance hemodialysis"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "diabetes",
+        "hemodialysis"
+      ],
+      "match": "all",
+      "when": "always",
+      "exclude": [],
+      "avoid": [],
+      "prefer": [
+        "bread_whole_wheat",
+        "buckwheat_dry",
+        "bulgur_dry",
+        "oats_dry"
+      ],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.stones.calcium_oxalate",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: oxalate",
+        "evidenceGrade": "unrated",
+        "note": "Kalsium oksalat daşında oksalatı çox olan ispanaq, çuğundur və qoz-fındıq «az olsun» (siyahı EAU-da yoxdur, klinik sahib təsdiqləyib; çuğundur 2026-12-14). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13/14.",
+        "populations": [
+          "calcium oxalate stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "match": "any",
+      "when": "always",
+      "stoneTypes": [
+        "calcium_oxalate"
+      ],
+      "exclude": [],
+      "avoid": [
+        "spinach_raw",
+        "almonds",
+        "walnuts",
+        "hazelnuts",
+        "beet_raw"
+      ],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.stones.uric_acid",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: urate (purine ≤ 500 mg/day); 4.7.3",
+        "evidenceGrade": "unrated",
+        "note": "Sidik turşusu daşında purinli qida məhdudlaşdırılır; bazada purin dəyəri olmadığından qırmızı ət «az olsun» (siyahı EAU-da yoxdur, klinik sahib təsdiqləyib). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "uric acid stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "match": "any",
+      "when": "always",
+      "stoneTypes": [
+        "uric_acid"
+      ],
+      "exclude": [],
+      "avoid": [
+        "beef_lean_raw",
+        "beef_ground_raw",
+        "lamb_leg_raw",
+        "lamb_ground_raw"
+      ],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.stones.hyperoxaluria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.4.4 Recommendation (oxalate restriction if hyperoxaluria); 4.6.4",
+        "evidenceGrade": "Weak (LE 2b)",
+        "note": "Həkimin təsdiqlədiyi hiperoksaluriya və ya enterik hiperoksaluriyada oksalatı çox qidalar (ispanaq, çuğundur, badam, qoz, fındıq) menyuya salınmır (siyahı EAU-da yoxdur, klinik sahib təsdiqləyib). Struvitdə də yalnız təsdiqlənmiş pozuntuda. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate (and mixed struvite) stone formers with confirmed hyperoxaluria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "match": "any",
+      "when": "always",
+      "stoneTypes": [
+        "calcium_oxalate",
+        "struvite"
+      ],
+      "requireFindings": [
+        "hyperoxaluria",
+        "enteric_hyperoxaluria"
+      ],
+      "excludeProfiles": [],
+      "exclude": [
+        "spinach_raw",
+        "beet_raw",
+        "almonds",
+        "walnuts",
+        "hazelnuts"
+      ],
+      "avoid": [],
+      "prefer": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.stones.hyperuricosuria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: urate; 4.4.3",
+        "evidenceGrade": "unrated",
+        "note": "Həkimin təsdiqlədiyi hiperurikozuriyada purinli qida azaldılır: qırmızı ət «az olsun» (siyahı EAU-da yoxdur, klinik sahib təsdiqləyib). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate (and mixed struvite) stone formers with confirmed hyperuricosuria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "match": "any",
+      "when": "always",
+      "stoneTypes": [
+        "calcium_oxalate",
+        "struvite"
+      ],
+      "requireFindings": [
+        "hyperuricosuria"
+      ],
+      "excludeProfiles": [],
+      "exclude": [],
+      "avoid": [
+        "beef_lean_raw",
+        "beef_ground_raw",
+        "lamb_leg_raw",
+        "lamb_ground_raw"
+      ],
+      "prefer": []
+    },
+    {
+      "governance": {
+        "id": "food_choice.stones.hypocitraturia",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.1 Fluid intake (citrus juices)",
+        "evidenceGrade": "unrated",
+        "note": "Həkimin təsdiqlədiyi hiposidraturiyada limon və portağal üstün tutulur; böyrək xəstəliyi və dializdə yox (kalium). Kalsium fosfatda tətbiq olunmur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate stone formers with confirmed hypocitraturia"
+        ],
+        "exclusions": [
+          "CKD, dialysis, transplant (potassium)"
+        ],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "stones"
+      ],
+      "match": "any",
+      "when": "always",
+      "stoneTypes": [
+        "calcium_oxalate"
+      ],
+      "requireFindings": [
+        "hypocitraturia"
+      ],
+      "excludeProfiles": [
+        "ckd",
+        "dkd",
+        "hemodialysis",
+        "transplant"
+      ],
+      "exclude": [],
+      "avoid": [],
+      "prefer": [
+        "lemon_raw",
+        "orange_raw"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.all.food_drug_interactions.grapefruit",
+        "category": "conditional",
+        "source": "CLINICAL_OWNER",
+        "section": "Food–drug interactions: calcineurin / mTOR inhibitors",
+        "evidenceGrade": null,
+        "note": "Transplantda qreypfrut, pomelo və Sevilya portağalı menyuya salınmır (bazada hələ yoxdur; əlavə olunsa bloklanır). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "match": "any",
+      "when": "always",
+      "exclude": [
+        "grapefruit",
+        "pomelo",
+        "seville_orange"
+      ],
+      "avoid": [],
+      "prefer": [],
+      "excludeProfiles": []
+    },
+    {
+      "governance": {
+        "id": "tx.all.food_drug_interactions.pomegranate",
+        "category": "conditional",
+        "source": "CLINICAL_OWNER",
+        "section": "Food–drug interactions: tacrolimus / cyclosporine",
+        "evidenceGrade": "limited",
+        "note": "Takrolimus və ya siklosporin qəbulunda nar və nar şirəsi avtomatik menyuya düşmür, yalnız həkim təsdiqi ilə; mütləq əks-göstəriş deyil. Sübut məhdud və qeyri-müəyyəndir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients on tacrolimus or cyclosporine"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "match": "any",
+      "when": "always",
+      "requireAnswers": [
+        {
+          "field": "tx.immuno_drugs",
+          "anyOf": [
+            "tacrolimus",
+            "cyclosporine"
+          ]
+        }
+      ],
+      "exclude": [],
+      "review": [
+        "pomegranate_raw"
+      ],
+      "avoid": [],
+      "prefer": [],
+      "excludeProfiles": []
+    }
+  ],
+  "mealValidation": {
+    "governance": {
+      "id": "meal_validation.energy_tolerance",
+      "category": "software_validation",
+      "source": "CLINICAL_OWNER",
+      "section": "Menu validation (owner decision 2026-12-03; governance review 2026-12-05)",
+      "evidenceGrade": null,
+      "note": "±10 % yalnız enerji hədəfi üçün proqram toleransı. Kalium, fosfor, natrium, maye və digər təhlükəsizlik məhdudiyyətlərinə tətbiq olunmur; maksimum həddlər heç vaxt keçilmir; hər menyunu həkim təsdiqləyir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+      "populations": [
+        "AI-assisted meal plans"
+      ],
+      "exclusions": [
+        "potassium",
+        "phosphorus",
+        "sodium",
+        "fluid",
+        "protein and other safety constraints"
+      ],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "tolerancePercent": 10,
+    "toleranceAppliesTo": [
+      "energy"
+    ],
+    "maxLimitsAreHard": true,
+    "requiredMeals": [
+      "breakfast",
+      "lunch",
+      "dinner"
+    ],
+    "doctorApproval": "always",
+    "animalProteinCategories": [
+      "meat",
+      "fish",
+      "eggs",
+      "dairy"
+    ],
+    "pointTolerance": {
+      "governance": {
+        "id": "meal_validation.protein_point_tolerance",
+        "category": "physician_threshold",
+        "source": "CLINICAL_OWNER",
+        "section": "Menu validation: single-value protein target (owner decision 2026-12-14, variant A)",
+        "evidenceGrade": null,
+        "note": "Tək dəyərli zülal hədəfi (məs. 0.8 q/kq → 56 q) üçün menyu yoxlamasında ±5 % (53.2–58.8 q). Hədəfin özü dəyişmir; aralıq hədəflərə (məs. hemodializ 1.0–1.2) tətbiq olunmur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "AI-assisted meal plans"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "protein": 5
+    },
+    "carbohydrateShare": {
+      "governance": {
+        "id": "meal_validation.carbohydrate_share",
+        "category": "physician_threshold",
+        "source": "CLINICAL_OWNER",
+        "section": "Menu validation: carbohydrate spread in diabetes (owner decision 2026-12-14)",
+        "evidenceGrade": null,
+        "note": "Diabetdə bir əsas yemək günün karbohidratının ən çox 35 %-i, bir ara yemək ən çox 15 %-i ola bilər. Gündəlik karbohidrat hədəfi olmadığı üçün faiz menyunun həmin günkü cəmindən hesablanır. Texniki həddir, hədəf deyil. İnsulin rejiminə uyğunlaşdırma və həkimin fərdi dəyişməsi hələ yoxdur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "diabetes",
+          "diabetic kidney disease"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "diabetes",
+        "dkd"
+      ],
+      "mainMealMaxPercent": 35,
+      "snackMaxPercent": 15
+    }
+  },
+  "externalRules": [
+    {
+      "governance": {
+        "id": "freshness.labs",
+        "category": "physician_threshold",
+        "source": "CLINICAL_OWNER",
+        "section": "Data freshness: laboratory results (K3, owner decision 2026-12-01)",
+        "evidenceGrade": null,
+        "note": "Hər analiz növü üçün ən azı 3 ay (klinik sahibin qərarı: minimum 3 ay). Ayrı parametr üçün daha uzun müddət yalnız nefroloqun qərarı ilə. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-13.",
+        "populations": [
+          "all patients with laboratory results"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "location": "packages/domain/src/lab-dates.ts (LAB_FRESHNESS_MONTHS)",
+      "value": "3 months per lab type (minimum)"
+    }
+  ],
+  "stoneGuidance": [
+    {
+      "governance": {
+        "id": "stones.general.water",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "Table 4.5; 4.2.1",
+        "evidenceGrade": "unrated",
+        "note": "Su üstün içkidir; şirin qazlı içki və spirt azaldılır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "patient",
+      "text": "Ən yaxşı içki sudur. Şəkərli qazlı içkiləri və spirtli içkiləri azaldın."
+    },
+    {
+      "governance": {
+        "id": "stones.general.plants",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: fruit, vegetables and fibre; Table 4.5",
+        "evidenceGrade": "unrated",
+        "note": "Meyvə-tərəvəz təşviq olunur; vitamin əlavələri həddən artıq olmasın. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "patient",
+      "text": "Balanslı qidalanın, meyvə və tərəvəz çox olsun. Vitamin əlavələrini həddən artıq qəbul etməyin."
+    },
+    {
+      "governance": {
+        "id": "stones.general.lifestyle",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.3 Lifestyle; Table 4.5",
+        "evidenceGrade": "unrated",
+        "note": "Normal BMI və kifayət qədər fiziki aktivlik. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "patient",
+      "text": "Çəkinizi normada saxlayın və müntəzəm hərəkət edin."
+    },
+    {
+      "governance": {
+        "id": "stones.general.workup",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.1.2–4.1.3 Urine sampling and timing",
+        "evidenceGrade": "unrated (very limited evidence)",
+        "note": "2 dəfə 24 saatlıq sidik: daşdan ≥ 20 gün sonra; profilaktikadan 8–12 həftə sonra təkrar; normallaşandan sonra ildə 1 dəfə. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "doctor",
+      "text": "Metabolik müayinə: 2 dəfə 24 saatlıq sidik (daşdan ən azı 20 gün sonra, adi qidalanmada); profilaktika başlayandan 8–12 həftə sonra təkrar; normallaşandan sonra ildə 1 dəfə."
+    },
+    {
+      "governance": {
+        "id": "stones.caox.vitamin_c",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: vitamin C",
+        "evidenceGrade": "unrated",
+        "note": "Kalsium oksalat daşında C vitamininin həddən artıq qəbulundan çəkinmək. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_oxalate"
+      ],
+      "audience": "patient",
+      "text": "C vitamini əlavələrini həddən artıq qəbul etməyin."
+    },
+    {
+      "governance": {
+        "id": "stones.caox.hypercalciuria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.4.4 Recommendations",
+        "evidenceGrade": "Strong (drug); diet unrated",
+        "note": "Hiperkalsiuriyada tiazid və/və ya qələvi sitrat; kalsium azaldılmır, natrium və heyvan zülalı məhduddur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate stone formers with hypercalciuria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_oxalate"
+      ],
+      "audience": "doctor",
+      "text": "Hiperkalsiuriyada müalicə dərmandır (tiazid və/və ya qələvi sitrat, Strong). Qida ilə kalsium azaldılmır (1000–1200 mq); natrium və heyvan zülalı məhduddur.",
+      "requireFindings": [
+        "hypercalciuria"
+      ]
+    },
+    {
+      "governance": {
+        "id": "stones.cap.cause_first",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.5; 4.5.3; Table 4.2",
+        "evidenceGrade": "unrated",
+        "note": "Kalsium fosfatda əvvəl hiperparatireoz, RTA və infeksiya istisna olunur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium phosphate stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_phosphate"
+      ],
+      "audience": "doctor",
+      "text": "Əvvəl səbəb: qanda kalsium yüksəkdirsə PTH; RTA şübhəsi — 24 saatlıq sidikdə pH > 6.2 (infeksiya yoxdursa); infeksiyada struvit tədbirləri."
+    },
+    {
+      "governance": {
+        "id": "stones.cap.no_alkalinising",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.5; Figure 4.7 note 3",
+        "evidenceGrade": "unrated",
+        "note": "Kalsium fosfatda sidiyi qələviləşdirən tövsiyələr avtomatik tətbiq olunmur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium phosphate stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_phosphate"
+      ],
+      "audience": "doctor",
+      "text": "Sidiyi qələviləşdirən tövsiyələr (sitrus, sidik turşusu / sistin pH hədəfləri) avtomatik tətbiq olunmur: karbonat apatit pH > 6.8-də, bruşit 6.5–6.8-də kristallaşır."
+    },
+    {
+      "governance": {
+        "id": "stones.cap.hypercalciuria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.5.4 Recommendation",
+        "evidenceGrade": "Strong (LE 1a)",
+        "note": "Hiperkalsiuriya > 8 mmol/24 saat: tiazid; kalsium azaldılmır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium phosphate stone formers with hypercalciuria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_phosphate"
+      ],
+      "audience": "doctor",
+      "text": "Hiperkalsiuriya > 8 mmol/24 saat olduqda tiazid (Strong). Qida ilə kalsium azaldılmır.",
+      "requireFindings": [
+        "hypercalciuria"
+      ]
+    },
+    {
+      "governance": {
+        "id": "stones.ua.purine",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet: urate; 4.7.3",
+        "evidenceGrade": "unrated",
+        "note": "Sidik turşusu daşında purinli qida məhdudlaşdırılır (≤ 500 mq/gün). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "uric acid stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "uric_acid"
+      ],
+      "audience": "patient",
+      "text": "Purinli qidaları azaldın: qırmızı ət (mal, qoyun) az olsun."
+    },
+    {
+      "governance": {
+        "id": "stones.ua.plants",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.2 Diet",
+        "evidenceGrade": "unrated",
+        "note": "Vegetarian qidanın qələvi tərkibi sidik pH-ını artırır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "uric acid stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "uric_acid"
+      ],
+      "audience": "patient",
+      "text": "Tərəvəzli yeməklər üstün olsun: sidiyin turşuluğunu azaldır."
+    },
+    {
+      "governance": {
+        "id": "stones.ua.ph_target",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "Figure 4.7; 4.7.4",
+        "evidenceGrade": "Strong (drug, LE 3)",
+        "note": "Profilaktika üçün sidik pH 6.2–6.8 (xemolitoliz 6.5–7.2), qələvi sitratla; daha yüksək pH kalsium fosfat riski. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "uric acid stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "uric_acid"
+      ],
+      "audience": "doctor",
+      "text": "Sidik pH hədəfi profilaktikada 6.2–6.8 (həll etmək üçün 6.5–7.2), qələvi sitratla (Strong). Daha yüksək pH kalsium fosfat daşına səbəb ola bilər."
+    },
+    {
+      "governance": {
+        "id": "stones.ua.hyperuricosuria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.7.4; 4.7.2",
+        "evidenceGrade": "Strong (LE 1b)",
+        "note": "Hiperurikozuriyada (> 4 qadın / > 5 kişi mmol/gün) allopurinol. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "uric acid stone formers with hyperuricosuria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "uric_acid"
+      ],
+      "audience": "doctor",
+      "text": "Hiperurikozuriyada (> 4 mmol/gün qadın, > 5 mmol/gün kişi) allopurinol (Strong).",
+      "requireFindings": [
+        "hyperuricosuria"
+      ]
+    },
+    {
+      "governance": {
+        "id": "stones.cys.methionine",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.9.2",
+        "evidenceGrade": "unrated",
+        "note": "Az metioninli pəhriz avtomatik tətbiq olunmur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "cystine stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "cystine"
+      ],
+      "audience": "doctor",
+      "text": "Az metioninli (zülal) pəhriz avtomatik tətbiq olunmur: xəstələr çətin əməl edir; natrium məhdudiyyəti daha effektivdir."
+    },
+    {
+      "governance": {
+        "id": "stones.cys.ph",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.9.3; 4.9.2.1",
+        "evidenceGrade": "Strong (LE 3)",
+        "note": "Kalium sitratla sidik pH > 7.5; evdə pH ölçmə; sistin > 3 mmol/gün olduqda tiopronin. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "cystine stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "cystine"
+      ],
+      "audience": "doctor",
+      "text": "Sidik pH > 7.5 kalium sitratla (Strong); evdə pH ölçülməsi tövsiyə olunur. Sistin > 3 mmol/gün və ya digər tədbirlər kifayət etmədikdə tiopronin (Strong). XBX/hemodializdə kalium riski — həkim qərarı."
+    },
+    {
+      "governance": {
+        "id": "stones.str.infection_first",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.8.3 and recommendations",
+        "evidenceGrade": "Strong",
+        "note": "Struvitdə pəhriz infeksiya müalicəsini əvəz etmir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "struvite stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "struvite"
+      ],
+      "audience": "patient",
+      "text": "Pəhriz infeksiyanın müalicəsini əvəz etmir; həkiminizin təyin etdiyi müalicəyə əməl edin."
+    },
+    {
+      "governance": {
+        "id": "stones.str.no_caox_rules",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.8.1",
+        "evidenceGrade": "unrated",
+        "note": "Struvitdə oksalat/purin qaydaları yalnız 24 saatlıq sidikdə pozuntu təsdiqlənəndə. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "struvite stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "struvite"
+      ],
+      "audience": "doctor",
+      "text": "Daş tam çıxarıldıqdan və infeksiya sağaldıqdan sonra 24 saatlıq sidikdə metabolik pozuntu axtarılır; oksalat və purin qaydaları yalnız təsdiqlənmiş pozuntuda."
+    },
+    {
+      "governance": {
+        "id": "stones.str.acidification",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.8 Recommendations",
+        "evidenceGrade": "Weak",
+        "note": "Sidiyin turşulaşdırılması yalnız dərmanla (ammonium xlorid, metionin). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "struvite stone formers"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "struvite"
+      ],
+      "audience": "doctor",
+      "text": "Sidiyin turşulaşdırılması yalnız dərmanla: ammonium xlorid və ya metionin (Weak)."
+    },
+    {
+      "governance": {
+        "id": "stones.caox.sodium_urine",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.4.4 Recommendation",
+        "evidenceGrade": "Strong (LE 1b)",
+        "note": "Sidikdə natrium yüksəkdirsə duz məhdudiyyəti; ümumi hədd 4–5 q NaCl, həkim daha aşağı yaza bilər. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "stone formers with high urine sodium"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "doctor",
+      "text": "Sidikdə natrium yüksəkdir: duz məhdudiyyəti (Strong). Ümumi hədd gündə 4–5 q duz; lazım olsa fərdi həddi siz təyin edirsiniz.",
+      "requireFindings": [
+        "high_urine_sodium"
+      ],
+      "requiresReview": false
+    },
+    {
+      "governance": {
+        "id": "stones.caox.sodium_urine.patient",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.4.4 Recommendation",
+        "evidenceGrade": "Strong (LE 1b)",
+        "note": "Sidikdə natrium yüksəkdirsə duz məhdudiyyəti. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "stone formers with high urine sodium"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "patient",
+      "text": "Sidiyinizdə natrium yüksəkdir: duzu azaldın (gündə 4–5 q duzdan çox olmasın).",
+      "requireFindings": [
+        "high_urine_sodium"
+      ],
+      "requiresReview": false
+    },
+    {
+      "governance": {
+        "id": "stones.caox.hypocitraturia",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.4.4 Recommendation; 4.2.1",
+        "evidenceGrade": "Strong (drug); diet unrated",
+        "note": "Hiposidraturiyada qələvi sitrat və ya natrium bikarbonat (dərman); sitrus şirələri sitratı artıra bilər. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate stone formers with hypocitraturia"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_oxalate"
+      ],
+      "audience": "doctor",
+      "text": "Hiposidraturiyada qələvi sitrat və ya natrium bikarbonat (Strong). Limon/portağal menyuda üstündür (böyrək xəstəliyində yox).",
+      "requireFindings": [
+        "hypocitraturia"
+      ],
+      "requiresReview": false
+    },
+    {
+      "governance": {
+        "id": "stones.caox.hypocitraturia.patient",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.2.1 Fluid intake",
+        "evidenceGrade": "unrated",
+        "note": "Sitrus (limon, portağal) sidikdə sitratı artıra bilər. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "calcium oxalate stone formers with hypocitraturia"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": [
+        "calcium_oxalate"
+      ],
+      "audience": "patient",
+      "text": "Limon və portağal faydalıdır: sidikdə sitratı artıra bilər.",
+      "requireFindings": [
+        "hypocitraturia"
+      ],
+      "requiresReview": false
+    },
+    {
+      "governance": {
+        "id": "stones.caox.enteric",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.6.4; 4.4.4",
+        "evidenceGrade": "Diet Weak (LE 3); calcium with meals Strong (LE 2b)",
+        "note": "Enterik hiperoksaluriya: az yağ, az oksalat; kalsium əlavəsi yeməklə (həkim yazır); ishal itkisini əvəz edən maye. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "enteric hyperoxaluria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "doctor",
+      "text": "Enterik hiperoksaluriya: kalsium əlavəsi yeməklə birlikdə (Strong), qələvi sitrat (Weak); az yağlı və az oksalatlı qida (Weak); ishal itkisini əvəz edən maye. Kalsium əlavəsini tətbiq yazmır.",
+      "requireFindings": [
+        "enteric_hyperoxaluria"
+      ],
+      "requiresReview": false
+    },
+    {
+      "governance": {
+        "id": "stones.caox.enteric.patient",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.6.4",
+        "evidenceGrade": "Weak (LE 3)",
+        "note": "Enterik hiperoksaluriyada az yağlı və az oksalatlı qida. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "enteric hyperoxaluria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "patient",
+      "text": "Yağlı qidaları azaldın; oksalatı çox qidalar (ispanaq, çuğundur, qoz-fındıq) menyuya salınmır. Kalsium əlavəsini yalnız həkiminiz yazarsa yeməklə birlikdə qəbul edin.",
+      "requireFindings": [
+        "enteric_hyperoxaluria"
+      ],
+      "requiresReview": false
+    },
+    {
+      "governance": {
+        "id": "stones.caox.primary_hyperoxaluria",
+        "category": "conditional",
+        "source": "EAU_UROLITHIASIS_2025",
+        "section": "4.6.3",
+        "evidenceGrade": "Drugs Strong; fluid unrated",
+        "note": "Birincili hiperoksaluriya: ixtisaslaşmış mərkəz; maye 3.5–4.0 L/gün; fərdi menyu qurulmur, həkim qiymətləndirir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "primary hyperoxaluria"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "stoneTypes": null,
+      "audience": "patient",
+      "text": "Birincili hiperoksaluriyada fərdi menyu qurulmur: həkiminiz qiymətləndirəcək və ixtisaslaşmış mərkəzə yönləndirəcək.",
+      "requireFindings": [
+        "primary_hyperoxaluria"
+      ],
+      "requiresReview": true
+    }
+  ],
+  "urinePanel": {
+    "governance": {
+      "id": "stones.data.urine_24h",
+      "category": "conditional",
+      "source": "EAU_UROLITHIASIS_2025",
+      "section": "Table 4.2 (adults); 4.4.2",
+      "evidenceGrade": "reference values",
+      "note": "24 saatlıq sidik: proqram EAU Cədvəl 4.2 hədlərinə görə pozuntu TƏKLİF edir, həkim təsdiqləyir; yalnız təsdiqlənmiş pozuntu qaydaları işə salır. Kalsium > 5.0 mmol/gün; oksalat > 0.5; sidik turşusu > 4.0 (qadın) / > 5.0 (kişi); sitrat < 1.9 (qadın) / < 1.7 (kişi); maqnezium < 3.0. Yüksək sidik natriumu üçün EAU rəqəm vermir — yalnız həkim qeyd edir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+      "populations": [
+        "kidney stone formers"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "findingsGovernance": {
+      "id": "stones.data.conditions",
+      "category": "conditional",
+      "source": "EAU_UROLITHIASIS_2025",
+      "section": "4.5, 4.6 (HPT, primary and enteric hyperoxaluria, RTA), 4.8 (infection)",
+      "evidenceGrade": "—",
+      "note": "Həkim xüsusi vəziyyətləri qeyd edir: enterik və birincili hiperoksaluriya, hiperparatireoz, RTA, sidik yolu infeksiyası; xəstə öz-özünə diaqnoz qoymur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+      "populations": [
+        "kidney stone formers"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "thresholds": [
+      {
+        "finding": "hypercalciuria",
+        "parameter": "calciumMmol",
+        "direction": "above",
+        "value": 5.0
+      },
+      {
+        "finding": "hyperoxaluria",
+        "parameter": "oxalateMmol",
+        "direction": "above",
+        "value": 0.5
+      },
+      {
+        "finding": "hyperuricosuria",
+        "parameter": "uricAcidMmol",
+        "direction": "above",
+        "value": {
+          "female": 4.0,
+          "male": 5.0
+        }
+      },
+      {
+        "finding": "hypocitraturia",
+        "parameter": "citrateMmol",
+        "direction": "below",
+        "value": {
+          "female": 1.9,
+          "male": 1.7
+        }
+      },
+      {
+        "finding": "hypomagnesiuria",
+        "parameter": "magnesiumMmol",
+        "direction": "below",
+        "value": 3.0
+      }
+    ]
+  },
+  "guidance": [
+    {
+      "governance": {
+        "id": "tx.all.food_safety",
+        "category": "conditional",
+        "source": "CLINICAL_OWNER",
+        "section": "Food safety in immunosuppression",
+        "evidenceGrade": null,
+        "note": "Qida mənşəli infeksiyanın profilaktikası. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "patient",
+      "text": "Çiy və ya az bişmiş ət, balıq və yumurta yeməyin. Pasterizə olunmamış süd və ondan hazırlanan məhsulları içməyin. Meyvə və tərəvəzi yaxşı yuyun; yuyulmamış meyvə-tərəvəz yeməyin."
+    },
+    {
+      "governance": {
+        "id": "tx.all.food_drug_interactions.patient",
+        "category": "conditional",
+        "source": "CLINICAL_OWNER",
+        "section": "Food–drug interactions",
+        "evidenceGrade": null,
+        "note": "Xəstəyə qida–dərman mətni. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "patient",
+      "text": "Qreypfrut, pomelo və Sevilya portağalı (və onların şirəsi) immunosupressiv dərmanların qanda səviyyəsini dəyişə bilər; yeməyin. Takrolimus və ya siklosporin qəbul edirsinizsə, nar və nar şirəsini yalnız həkiminizin icazəsi ilə qəbul edin."
+    },
+    {
+      "governance": {
+        "id": "tx.all.bp",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "16.1.1–16.1.2",
+        "evidenceGrade": "2C",
+        "note": "Təzyiq < 130/80 mm Hg (≥ 18 yaş), hər vizitdə ölçmə. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Transplant: təzyiq hədəfi < 130/80 mm Hg (2C); hər vizitdə ölçün (1C)."
+    },
+    {
+      "governance": {
+        "id": "tx.all.hba1c",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "15.2.2",
+        "evidenceGrade": "not graded",
+        "note": "HbA1c ilkin orientir 7.0–7.5 %, həkim fərdiləşdirir; təkrarlanan hipoqlikemiyada daha aşağı hədəf yoxdur; ≤ 6.0 % avtomatik hədəf deyil; HbA1c qidaları avtomatik qadağan/icazəli etmir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Transplant + diabet/NODAT: HbA1c üçün ilkin orientir 7.0–7.5 %, hədəfi siz fərdiləşdirirsiniz. Təkrarlanan hipoqlikemiyada daha aşağı hədəf qoyulmur; ≤ 6.0 % avtomatik hədəf deyil."
+    },
+    {
+      "governance": {
+        "id": "tx.stable.lifestyle",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "26",
+        "evidenceGrade": "1C",
+        "note": "Sağlam həyat tərzi. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "patient",
+      "text": "Hərəkət edin, düzgün qidalanın, həkiminiz deyirsə çəkinizi azaldın.",
+      "transplantPhases": [
+        "stable"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.stable.obesity",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "16.4.1–16.4.2",
+        "evidenceGrade": "not graded",
+        "note": "Hər vizitdə BMI; piylənmədə arıqlama proqramı (kalori çatışmazlığı avtomatik tətbiq olunmur). Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Hər vizitdə boy, çəki, BMI. Piylənmədə arıqlama proqramı təklif edin (kalori çatışmazlığını tətbiq avtomatik qoymur).",
+      "transplantPhases": [
+        "stable"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.stable.lipids",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "16.2.1–16.2.2.1",
+        "evidenceGrade": "not graded",
+        "note": "Lipid profili transplantdan 2–3 ay sonra, müalicə dəyişəndən 2–3 ay sonra, sonra ildə bir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Lipid profili: transplantdan 2–3 ay sonra, müalicə dəyişəndən 2–3 ay sonra, sonra ildə bir. Açlıq triqliseridi ≥ 500 mq/dl (≥ 5.65 mmol/l): həyat tərzi + dərman."
+    },
+    {
+      "governance": {
+        "id": "tx.early.ca_p",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "21.1",
+        "evidenceGrade": "1B",
+        "note": "Erkən dövrdə Ca və P ən azı həftəlik. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Erkən dövr: qanda kalsium və fosforu stabilləşənə qədər ən azı həftədə bir ölçün.",
+      "transplantPhases": [
+        "early"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.early.low_phosphate",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "Chapter 21 rationale",
+        "evidenceGrade": "not graded",
+        "note": "Davamlı P < 1.0 mmol/L: fosfat əlavəsi düşünülsün; qida ilə avtomatik artırılmır. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Fosfor davamlı < 1.0 mmol/L: fosfat əlavəsini düşünün (mümkün minimum doza). Tətbiq fosforu qida ilə avtomatik artırmır və transplantda fosfor məhdudiyyəti qoymur."
+    },
+    {
+      "governance": {
+        "id": "tx.early.glucose",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "15.1.1–15.1.2",
+        "evidenceGrade": "1C",
+        "note": "NODAT skrininqi. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Diabeti olmayan xəstədə NODAT skrininqi (açlıq qlükozası / OQTT / HbA1c): ilk 4 həftə həftəlik, 1 il ərzində 3 ayda bir, sonra ildə bir; CNI, mTOR inhibitoru və ya steroid başlananda/dozası xeyli artanda da."
+    },
+    {
+      "governance": {
+        "id": "tx.early.urine",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "8.1–8.2",
+        "evidenceGrade": "2C",
+        "note": "Sidik həcmi və zülal monitorinqi. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Sidik həcmi: transplantat stabil olana qədər hər gün. Sidikdə zülal: ilk ayda 1 dəfə, ilk il 3 ayda bir, sonra ildə bir.",
+      "transplantPhases": [
+        "early"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.dys.mbd",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "21.2.1",
+        "evidenceGrade": "not graded",
+        "note": "Mineral-sümük göstəriciləri CKD-T mərhələsinə görə. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "CKD 1–3T: Ca və P 6–12 ayda bir, PTH bir dəfə; 4T: Ca və P 3–6 ayda bir, PTH 6–12 ayda bir; 5T: Ca və P 1–3 ayda bir, PTH 3–6 ayda bir; 3–5T: qələvi fosfataza ildə bir.",
+      "transplantPhases": [
+        "stable",
+        "dysfunction"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.dys.primary_hyperoxaluria",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "10.5.4",
+        "evidenceGrade": "2C",
+        "note": "Birincili hiperoksaluriya: fərdi menyu yoxdur, həkim. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Birincili hiperoksaluriya: yüksək kalsium və az oksalatlı qida (2C), bol maye (2C) — fərdi menyu yalnız sizin qərarınızla (daş modulundakı qayda)."
+    },
+    {
+      "governance": {
+        "id": "tx.phase.dysfunction",
+        "category": "guideline",
+        "source": "KDIGO_KTR_2009",
+        "section": "9.1, 9.2, 9.5; 21 (CKD 1–5T)",
+        "evidenceGrade": "1C",
+        "note": "Disfunksiyanı həkim qeyd edir; kreatinin % və ya eGFR mərhələsi avtomatik disfunksiya demək deyil. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Disfunksiya qeyd edəndə səbəbi və klinik qiymətləndirməni yazın (dehidratasiya, obstruksiya, infeksiya, dərman toksikliyi, rəddolma, təkrarlayan xəstəlik). Davamlı səbəbsiz kreatinin artımında biopsiya (9.1, 1C); yeni proteinuriyada biopsiya təklif olunur (9.5, 2C). Disfunksiyada avtomatik menyu yoxdur.",
+      "transplantPhases": [
+        "dysfunction"
+      ]
+    },
+    {
+      "governance": {
+        "id": "tx.q.edema",
+        "category": "conditional",
+        "source": "CLINICAL_OWNER",
+        "section": "Edema handling",
+        "evidenceGrade": null,
+        "note": "Ödem: avtomatik maye limiti və diuretik tövsiyəsi yoxdur; əvvəlki hədəflər avtomatik dəyişmir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "kidney transplant recipients"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "profiles": [
+        "transplant"
+      ],
+      "audience": "doctor",
+      "text": "Ödem: tətbiq maye limiti və diuretik tövsiyəsi yaratmır, əvvəlki hədəfləri dəyişmir. Maye hədəfini eGFR, diurez, elektrolitlər, təzyiq və həcm statusuna görə siz təyin edin."
+    }
+  ],
+  "transplant": {
+    "governance": {
+      "id": "tx.phase.who_sets",
+      "category": "conditional",
+      "source": "CLINICAL_OWNER",
+      "section": "Transplant phase",
+      "evidenceGrade": null,
+      "note": "Mərhələni həkim qeyd edir (erkən / stabil / disfunksiya / məlum deyil); ilk 3 ay standart erkən dövrdür (yalnız xatırlatma və iş axını); 3 ay bitəndə həkimdən təsdiq istənir, avtomatik keçid yoxdur; mərhələ yoxdursa və ya məlum deyilsə fərdi menyu yoxdur. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+      "populations": [
+        "kidney transplant recipients"
+      ],
+      "exclusions": [],
+      "approver": "nephrologist",
+      "approval": "approved"
+    },
+    "earlyReconfirmMonths": 3,
+    "earlyReference": {
+      "governance": {
+        "id": "tx.gap.early_numbers",
+        "category": "conditional",
+        "source": "KTR_NUTRITION_REVIEW_2023",
+        "section": "Early post-transplant protein and energy (literature orientation)",
+        "evidenceGrade": null,
+        "note": "Erkən dövrdə zülal 1.2–1.4 q/kq və enerji 35 kkal/kq yalnız ədəbiyyat orientiridir, məcburi hədəf deyil; hədəfi həkim/dietoloq fərdi təyin edir. Təsdiq: Dr. Leyla Elmarlı Babayeva, 2026-12-14.",
+        "populations": [
+          "early post-transplant period"
+        ],
+        "exclusions": [],
+        "approver": "nephrologist",
+        "approval": "approved"
+      },
+      "proteinPerKg": {
+        "min": 1.2,
+        "max": 1.4
+      },
+      "energyKcalPerKg": {
+        "min": 35,
+        "max": 35
+      }
+    }
+  }
+}
