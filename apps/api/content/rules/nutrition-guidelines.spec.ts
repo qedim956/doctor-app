@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import {
   allGovernance,
+  stoneGuidance,
   computeNutrientTargets,
   type FluidPrescription,
   intakeTarget,
@@ -12,9 +13,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v3) with the real file.
+// The single clinical reference (nutrition-guidelines v4) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v3.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v4.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -34,7 +35,7 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v3: file and registry', () => {
+describe('nutrition-guidelines v4: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
     expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
@@ -54,7 +55,7 @@ describe('nutrition-guidelines v3: file and registry', () => {
     expect(raw).not.toContain('residual_urine_plus'); // urine + 500 ml allowance
     expect(raw).not.toContain('kcalPerKgByActivity'); // 25/30/35 by activity
     // < 2300 mg (KDOQI 2020); < 2000 mg only for diabetes + CKD (KDIGO 2022, owner decision 2026-12-13).
-    expect(g.sodium.map((r) => [r.governance.id, r.maxMg])).toEqual([['sodium.ckd3_5', 2300], ['sodium.ckd3_5_diabetes', 2000], ['sodium.dialysis', 2300], ['sodium.dialysis_diabetes', 2000], ['sodium.transplant', 2300]]);
+    expect(g.sodium.map((r) => [r.governance.id, r.maxMg])).toEqual([['sodium.ckd3_5', 2300], ['sodium.ckd3_5_diabetes', 2000], ['sodium.dialysis', 2300], ['sodium.dialysis_diabetes', 2000], ['sodium.transplant', 2300], ['sodium.stones', 1970], ['sodium.stones.cystine', 2000]]);
   });
 
   it('the engines hold no clinical numbers (comments aside)', () => {
@@ -167,10 +168,14 @@ describe('calcium', () => {
     expect(t({ profiles: ['ckd'], ckdStage: 'g5' }, 'calcium')).toBeUndefined();
   });
 
-  it('calcium stones: 1000–1200 mg; other stone types none; unknown type → missing data', () => {
-    expect(t({ profiles: ['stones'], stoneType: 'calcium_oxalate' }, 'calcium')).toMatchObject({ status: 'ready', min: 1000, max: 1200 });
-    expect(t({ profiles: ['stones'], stoneType: 'uric_acid' }, 'calcium')).toBeUndefined();
-    expect(t({ profiles: ['stones'] }, 'calcium')).toMatchObject({ status: 'incomplete_data' });
+  it('stones (every type, EAU 2025 4.2.2): calcium 1000–1200 mg, never restricted', () => {
+    for (const stoneType of ['calcium_oxalate', 'calcium_phosphate', 'uric_acid', 'cystine', 'struvite', null]) {
+      expect(t({ profiles: ['stones'], stoneType }, 'calcium')).toMatchObject({ status: 'ready', min: 1000, max: 1200, ruleIds: ['calcium.stones'] });
+    }
+  });
+
+  it('stones + CKD 3: two different values → the doctor decides', () => {
+    expect(t({ profiles: ['stones', 'ckd'], ckdStage: 'g3a', stoneType: 'calcium_oxalate' }, 'calcium')).toMatchObject({ status: 'requires_clinician_review' });
   });
 
   it('not applied automatically in advanced CKD or dialysis', () => {
@@ -183,6 +188,29 @@ describe('calcium', () => {
 describe('conditional and informational rules', () => {
   it('stones animal protein is guidance only (info), never enforced', () => {
     expect(t({ profiles: ['stones'], stoneType: 'calcium_oxalate' }, 'animal_protein')).toMatchObject({ status: 'info', min: 56, max: 70 });
+    expect(t({ profiles: ['stones'] }, 'animal_protein')).toMatchObject({ status: 'info', ruleIds: ['animal_protein.stones'] });
+  });
+
+  it('uric acid stones: animal protein maximum 1.0 g/kg is checked in menus; with a kidney profile only info', () => {
+    expect(t({ profiles: ['stones'], stoneType: 'uric_acid' }, 'animal_protein')).toMatchObject({ status: 'ready', min: null, max: 70, ruleIds: ['animal_protein.stones.uric_acid'] });
+    expect(t({ profiles: ['stones', 'ckd'], ckdStage: 'g2', stoneType: 'uric_acid' }, 'animal_protein')).toMatchObject({ status: 'info' });
+  });
+
+  it('stone sodium: NaCl 5 g (1970 mg), cystine 2 g; unknown type → missing data; with CKD → doctor', () => {
+    expect(t({ profiles: ['stones'], stoneType: 'calcium_oxalate' }, 'sodium')).toMatchObject({ status: 'ready', max: 1970 });
+    expect(t({ profiles: ['stones'], stoneType: 'cystine' }, 'sodium')).toMatchObject({ status: 'ready', max: 2000 });
+    expect(t({ profiles: ['stones'] }, 'sodium')).toMatchObject({ status: 'incomplete_data' });
+    expect(t({ profiles: ['stones', 'ckd'], ckdStage: 'g3a', stoneType: 'uric_acid' }, 'sodium')).toMatchObject({ status: 'requires_clinician_review' });
+  });
+
+  it('stone guidance by type; doctor reminders marked; nothing without the stones profile', () => {
+    const ids = (stoneType: string | null) => stoneGuidance(g, { profiles: ['stones'], stoneType, allowUnapproved: false }).map((x) => x.ruleId);
+    expect(ids('struvite')).toContain('stones.str.infection_first');
+    expect(ids('calcium_phosphate')).toContain('stones.cap.no_alkalinising');
+    expect(ids('calcium_phosphate')).not.toContain('stones.ua.ph_target');
+    expect(ids(null)).toEqual(['stones.general.water', 'stones.general.plants', 'stones.general.lifestyle', 'stones.general.workup']);
+    expect(stoneGuidance(g, { profiles: ['ckd'], stoneType: 'cystine', allowUnapproved: false })).toEqual([]);
+    expect(stoneGuidance(g, { profiles: ['stones'], stoneType: 'cystine', allowUnapproved: false }).find((x) => x.ruleId === 'stones.cys.ph')).toMatchObject({ audience: 'doctor' });
   });
 
   it('fiber 25–38 g is information', () => {
@@ -213,8 +241,11 @@ describe('fluid: the app never calculates a limit', () => {
     expect(intakeTarget(r)).toEqual({ kind: 'maximum', ml: 1000 });
   });
 
-  it('stones: urine target 2.0–2.5 L; never with dialysis; edema → doctor', () => {
-    expect(resolve(['stones'])).toMatchObject({ status: 'guideline', recommendations: [{ parameter: 'urine_volume', ml: 2000, upperMl: 2500 }] });
+  it('stones: urine > 2.5 L (cystine > 3 L); never with dialysis; edema or CKD/transplant → doctor', () => {
+    expect(resolve(['stones'])).toMatchObject({ status: 'guideline', recommendations: [{ parameter: 'urine_volume', ml: 2500, upperMl: null }] });
+    expect(resolve(['stones'], { 'stones.type': 'cystine' })).toMatchObject({ status: 'guideline', recommendations: [{ ml: 3000, ruleId: 'fluid.stones.cystine' }] });
+    expect(resolve(['stones', 'ckd'])).toMatchObject({ status: 'requires_clinician_review', reason: 'answer_review' });
+    expect(resolve(['stones', 'transplant'])).toMatchObject({ status: 'requires_clinician_review' });
     expect(resolve(['stones', 'hemodialysis'])).toMatchObject({ status: 'monitoring' });
     expect(resolve(['stones', 'glomerular'], { 'gn.edema': true })).toMatchObject({ status: 'requires_clinician_review', reason: 'answer_review' });
   });
