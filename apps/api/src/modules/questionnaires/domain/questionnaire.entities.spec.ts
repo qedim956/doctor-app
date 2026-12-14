@@ -5,7 +5,7 @@ import { QuestionnaireVersion } from './questionnaire-version.js';
 
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 const intake: unknown = JSON.parse(
-  readFileSync(new URL('../../../../content/questionnaires/intake.v5.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../content/questionnaires/intake.v6.json', import.meta.url), 'utf8'),
 );
 
 describe('QuestionnaireVersion.create', () => {
@@ -13,10 +13,10 @@ describe('QuestionnaireVersion.create', () => {
     const { version, warnings } = QuestionnaireVersion.create(intake, NOW);
     expect(version.toSnapshot()).toMatchObject({
       key: 'intake',
-      version: 5,
+      version: 6,
       status: 'approved',
       approvedBy: 'Dr. Leyla Elmarlı Babayeva',
-      approvedAt: new Date('2026-12-03'),
+      approvedAt: new Date('2026-12-14'),
       createdAt: NOW,
     });
     expect(warnings.length).toBeGreaterThan(0);

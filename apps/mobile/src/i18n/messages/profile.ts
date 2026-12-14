@@ -17,6 +17,7 @@ export const diagnosis = defineMessages(
     stones: 'Böyrək daşı',
     transplant: 'Böyrək transplantasiyası',
     glomerular: 'Qlomerulonefrit',
+    prediabetes: 'Prediabet',
   },
   {
     ru: {
@@ -27,6 +28,7 @@ export const diagnosis = defineMessages(
       stones: 'Мочекаменная болезнь',
       transplant: 'Трансплантация почки',
       glomerular: 'Гломерулонефрит',
+      prediabetes: 'Предиабет',
     },
     en: {
       ckd: 'Chronic kidney disease',
@@ -36,6 +38,7 @@ export const diagnosis = defineMessages(
       stones: 'Kidney stones',
       transplant: 'Kidney transplant',
       glomerular: 'Glomerulonephritis',
+      prediabetes: 'Prediabetes',
     },
   },
 );

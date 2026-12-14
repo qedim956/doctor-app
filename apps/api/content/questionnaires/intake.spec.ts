@@ -15,7 +15,7 @@ import {
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./intake.v5.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./intake.v6.json', import.meta.url)), 'utf8'),
 );
 const { schema, warnings } = defineQuestionnaire(raw);
 
@@ -30,9 +30,9 @@ function visibleKeys(answers: Answers, known: Answers) {
 
 const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
 
-describe('intake v5 (draft) definition', () => {
-  it('is approved by the clinical owner after the item-by-item review (2026-12-03)', () => {
-    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-03' });
+describe('intake v6 (draft) definition', () => {
+  it('is approved by the clinical owner after the item-by-item review (2026-12-03; prediabetes 2026-12-13/14)', () => {
+    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
   });
 
   it('warns for every asked field: no rules engine yet, so used_by_rules is empty (§6.1.1)', () => {
@@ -68,7 +68,7 @@ function subsets(values: string[]): string[][] {
   return out;
 }
 
-describe('intake v5: every combination of diabetes × diagnoses', () => {
+describe('intake v6: every combination of diabetes × diagnoses', () => {
   const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
   const combos = subsets(diagnosisValues);
 
@@ -94,7 +94,7 @@ describe('intake v5: every combination of diabetes × diagnoses', () => {
   }
 });
 
-describe('intake v5: profile matrix', () => {
+describe('intake v6: profile matrix', () => {
   const step1 = (diabetes: boolean): Answers => ({
     'core.height': v(170),
     'core.weight': v(70),
@@ -224,5 +224,13 @@ describe('intake v5: profile matrix', () => {
     expect(progress(schema, { ...answers, 'core.pregnant': v(true) }, adult('female')).stops[0]?.key).toBe('pregnancy');
     expect(progress(schema, { ...answers, 'core.lactating': v(true) }, adult('female')).stops[0]?.key).toBe('lactation');
     expect(progress(schema, answers, { 'core.sex': v('male'), 'core.age': v(15) }).stops[0]?.key).toBe('child');
+  });
+});
+
+describe('intake v6: prediabetes (owner decision 2026-12-13)', () => {
+  it('asked only without diabetes; opens the prediabetes profile, never a pathway on its own', () => {
+    const field = schema.fields.find((f) => f.key === 'core.prediabetes');
+    expect(field).toMatchObject({ kind: 'yes_no', when: { field: 'core.has_diabetes', equals: false } });
+    expect(schema.profiles.find((p) => p.key === 'prediabetes')).toMatchObject({ when: { field: 'core.prediabetes', equals: true } });
   });
 });
