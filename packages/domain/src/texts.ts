@@ -150,6 +150,7 @@ const clinical = {
   reason_conflict: { az: 'Xəstəliklər üçün fərqli tövsiyələr var; həkim təyin etməlidir.', ru: 'Для заболеваний разные рекомендации; назначает врач.', en: 'The conditions have different recommendations; a doctor must decide.' },
   reason_uncovered: { az: 'İstinad bu mərhələ üçün dəyər vermir; həkim təyin edir.', ru: 'Источник не даёт значения для этой стадии; назначает врач.', en: 'The reference gives no value for this stage; a doctor decides.' },
   missing_stone_type: { az: 'Daşın tipi məlum deyil.', ru: 'Тип камня неизвестен.', en: 'The stone type is unknown.' },
+  reason_albumin_low: { az: 'Albumin aşağıdır: zülal təsdiqlənmiş aralığın yuxarı həddinə çəkilib.', ru: 'Альбумин снижен: белок поднят до верхней границы утверждённого диапазона.', en: 'Albumin is low: protein is set to the upper end of the approved range.' },
   reason_stones_with_ckd: { az: 'Böyrək xəstəliyi ilə birlikdə: zülal həddini həkiminiz təyin edir; bu tövsiyə avtomatik tətbiq olunmur.', ru: 'Вместе с болезнью почек: предел белка назначает врач; рекомендация не применяется автоматически.', en: 'Together with kidney disease: your doctor sets the protein limit; this advice is not applied automatically.' },
   reason_stone_type_decides: { az: 'Daşın tipinə və metabolik müayinəyə görə həkiminiz qərar verir; avtomatik tətbiq olunmur.', ru: 'Решение принимает врач по типу камня и метаболическому обследованию; автоматически не применяется.', en: 'Your doctor decides by stone type and metabolic work-up; not applied automatically.' },
   basis_doctor_limit: { az: 'həkimin fərdi həddi', ru: 'индивидуальный предел врача', en: "the doctor's individual limit" },
@@ -172,6 +173,9 @@ const clinical = {
   finding_dish_meal_type: { az: 'Gün {day}: {id} yeməyi bu yemək vaxtına ({meal}) uyğun deyil', ru: 'День {day}: блюдо {id} не подходит для этого приёма пищи ({meal})', en: 'Day {day}: dish {id} does not fit this meal ({meal})' },
   finding_variety: { az: '{id} yeməyi həftədə {n} dəfədir (ən çox {max})', ru: 'Блюдо {id} повторяется {n} раз в неделю (не более {max})', en: 'Dish {id} appears {n} times a week (at most {max})' },
   finding_snacks: { az: 'Gün {day}: ara yemək sayı {n}, olmalıdır {expected}', ru: 'День {day}: перекусов {n}, должно быть {expected}', en: 'Day {day}: {n} snacks, expected {expected}' },
+  finding_protein_repeat: { az: 'Gün {day}: nahar və şam eyni əsas zülaldandır', ru: 'День {day}: обед и ужин с одним и тем же основным белком', en: 'Day {day}: lunch and dinner share the same main protein' },
+  finding_snack_repeat: { az: 'Gün {day}: eyni ara yemək ({id}) iki dəfə', ru: 'День {day}: один и тот же перекус ({id}) дважды', en: 'Day {day}: the same snack ({id}) twice' },
+  finding_carb_share: { az: 'Gün {day}: {meal} günün karbohidratının {pct} %-i, ən çox {max} %', ru: 'День {day}: {meal} — {pct} % углеводов дня, не более {max} %', en: 'Day {day}: {meal} holds {pct} % of the day carbohydrate total, at most {max} %' },
   finding_bread: { az: 'Gün {day}: çörək {grams} q, ən çox {max} q', ru: 'День {day}: хлеб {grams} г, не более {max} г', en: 'Day {day}: bread {grams} g, at most {max} g' },
   finding_salt: { az: 'Reseptlərə əlavə edilən duz natriuma daxil deyil.', ru: 'Соль, добавляемая в рецепты, не учтена в натрии.', en: 'Salt added to recipes is not included in sodium.' },
 } satisfies Record<string, T>;

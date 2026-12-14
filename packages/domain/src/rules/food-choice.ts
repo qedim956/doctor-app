@@ -17,10 +17,14 @@ export type FoodChoiceContext = {
   profiles: readonly string[];
   /** Latest serum potassium above the laboratory's range. */
   potassiumHigh: boolean;
+  /** Latest fresh HbA1c (%); null when missing or stale. */
+  hba1cPercent?: number | null;
+  /** Stone type from the intake; null when not known. */
+  stoneType?: string | null;
   allowUnapproved: boolean;
 };
 
-type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[] }> };
+type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[]; hba1cPercent?: number; stoneTypes?: string[] }> };
 
 export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodChoice {
   const exclude = new Map<string, string[]>();
@@ -33,6 +37,12 @@ export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodCho
     const has = (p: string) => ctx.profiles.includes(p);
     if (!(r.match === 'all' ? r.profiles.every(has) : r.profiles.some(has))) continue;
     if (r.when === 'potassium_high' && !ctx.potassiumHigh) continue;
+    if (r.when === 'hba1c_not_below' || r.when === 'hba1c_below') {
+      // A missing threshold or HbA1c never relieves: the strict list stays.
+      const below = r.hba1cPercent !== undefined && ctx.hba1cPercent != null && ctx.hba1cPercent < r.hba1cPercent;
+      if ((r.when === 'hba1c_below') !== below) continue;
+    }
+    if (r.stoneTypes && !(ctx.stoneType && r.stoneTypes.includes(ctx.stoneType))) continue;
     ruleIds.push(r.governance.id);
     for (const k of r.exclude) add(exclude, k, r.governance.id);
     for (const k of r.avoid) add(avoid, k, r.governance.id);

@@ -29,6 +29,8 @@ export type NutrientContext = {
   /** Hemodialysis: the clinician's target (dry) weight in effect today. */
   dryWeightKg: number | null;
   labs: { potassium: LabSignal; phosphorus: LabSignal };
+  /** Latest fresh albumin below the laboratory's own lower limit (false when missing, stale or no range). */
+  albuminLow?: boolean;
   /** Clinician's individual daily limits (mg). */
   prescriptions: { potassium: number | null; phosphorus: number | null };
   /** Development only: also run rules that await approval (CLAUDE.md §7). */
@@ -103,7 +105,7 @@ const base = (nutrient: TargetNutrient, unit: NutrientTarget['unit']): NutrientT
   reason: null,
 });
 
-type PopulationRule = { governance: Governance; profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[] };
+type PopulationRule = { governance: Governance; profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[]; requireProfiles?: string[] };
 
 const REASON = {
   stage: msg('missing_stage'),
@@ -160,8 +162,12 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
   const protein = targets.find((t) => t.nutrient === 'protein');
   if (protein?.status === 'ready' && weight) {
     const r = g.protein.find((x) => x.governance.id === protein.ruleIds[0]);
-    for (const [kind, alt] of [['alternative', r?.alternativeRange], ['prescription_only', r?.prescriptionOnlyRange]] as const) {
-      if (!alt || !ruleRuns(alt.governance, ctx.allowUnapproved)) continue;
+    const ranges = [
+      ...(r?.alternativeRange ? [['alternative', r.alternativeRange] as const] : []),
+      ...(r?.prescriptionOnlyRange ?? []).map((p) => ['prescription_only', p] as const),
+    ];
+    for (const [kind, alt] of ranges) {
+      if (!ruleRuns(alt.governance, ctx.allowUnapproved)) continue;
       protein.alternatives.push({
         kind,
         min: round(alt.perKg.min * weight.kg),
@@ -170,6 +176,15 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
         source: src(alt.governance),
       });
     }
+  }
+
+  // Low albumin: protein moves to the upper end of the approved range (owner decision 2026-12-13); a single value stays.
+  const albuminRule = g.proteinAlbuminLow;
+  if (protein?.status === 'ready' && ctx.albuminLow && albuminRule && ruleRuns(albuminRule.governance, ctx.allowUnapproved) && protein.max !== null && protein.min !== protein.max) {
+    protein.min = protein.max;
+    protein.ruleIds.push(albuminRule.governance.id);
+    protein.sources.push(src(albuminRule.governance));
+    protein.reason = msg('reason_albumin_low');
   }
 
   // Animal protein (stones): conditional on stone type and metabolic evaluation → guidance only.
