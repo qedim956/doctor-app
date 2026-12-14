@@ -26,8 +26,8 @@ export class NutritionController {
   /** Daily nutrient targets (protein, energy, sodium, K, P, calcium...) with sources and versions. */
   @Get('targets')
   @Audit('nutrition.targets.read')
-  targets(@Param('patientId', ParseUUIDPipe) patientId: string) {
-    return this.nutrients.targets(patientId, new Date());
+  targets(@Param('patientId', ParseUUIDPipe) patientId: string, @CurrentUser() user: AuthUser) {
+    return this.nutrients.targets(patientId, new Date(), user.role === 'doctor' ? 'doctor' : 'patient');
   }
 
   /** Doctor's daily limit for potassium or phosphorus. */

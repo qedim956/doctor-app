@@ -43,8 +43,9 @@ export function readNutritionConfig(env: NodeJS.ProcessEnv): NutritionConfig {
 }
 
 /** Bump when the calculation code changes (CLAUDE.md §8: engine version in every output).
- *  v3: nutrition-guidelines reference; no app-calculated fluid limit (2026-12-05). */
-export const NUTRITION_ENGINE_VERSION = 3;
+ *  v3: nutrition-guidelines reference; no app-calculated fluid limit (2026-12-05).
+ *  v4: stone-type fluid rules, CKD/transplant send the stone fluid rule to the doctor (2026-12-14). */
+export const NUTRITION_ENGINE_VERSION = 4;
 
 const isStage = (v: unknown): v is CkdStage => typeof v === 'string' && (CKD_STAGES as readonly string[]).includes(v);
 

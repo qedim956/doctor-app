@@ -49,6 +49,8 @@ export function recommendFluid(
     if (!ruleRuns(rule.governance, ctx.allowUnapproved)) continue;
     const m = matchPopulation(rule, pop);
     if (m === 'no') continue;
+    const stoneType = ctx.answers['stones.type'];
+    if (rule.stoneTypes && !(typeof stoneType === 'string' && rule.stoneTypes.includes(stoneType))) continue;
     if (m === 'needs_stage') {
       missing.push({ ruleId: rule.governance.id, input: 'ckd_stage' });
       continue;
@@ -56,6 +58,11 @@ export function recommendFluid(
     const flagged = rule.reviewIfAnswers.find((a) => ctx.answers[a.field] === a.equals);
     if (flagged) {
       reviews.push({ ruleId: rule.governance.id, reason: 'answer_review', field: flagged.field });
+      continue;
+    }
+    const profile = rule.reviewIfProfiles.find((p) => ctx.profiles.includes(p));
+    if (profile) {
+      reviews.push({ ruleId: rule.governance.id, reason: 'answer_review', field: `profile.${profile}` });
       continue;
     }
     recommendations.push({
