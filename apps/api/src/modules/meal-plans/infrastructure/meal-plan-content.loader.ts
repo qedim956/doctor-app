@@ -4,8 +4,8 @@ import { loadNutritionGuidelines } from '../../../common/clinical-rules/guidelin
 import type { MealPlanPrompt } from '../application/meal-plans.service.js';
 
 /** Current versions. A change is a new file with a new version (CLAUDE.md §10: prompt versioning). */
-export const MEAL_PLAN_PROMPT_FILE = { version: 'meal-plan.v6', path: 'content/ai/meal-plan.v6.md' };
-export const DISH_TEMPLATES_FILE = 'content/menus/dish-templates.v1.json';
+export const MEAL_PLAN_PROMPT_FILE = { version: 'meal-plan.v7', path: 'content/ai/meal-plan.v7.md' };
+export const DISH_TEMPLATES_FILE = 'content/menus/dish-templates.v2.json';
 
 // Same relative path from src/ and dist/: modules/meal-plans/infrastructure → apps/api
 const read = (file: string) => readFileSync(new URL(`../../../../${file}`, import.meta.url), 'utf8');

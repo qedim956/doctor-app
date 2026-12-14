@@ -62,6 +62,8 @@ const emptyValues = (): PlanValues => ({
 const bakuMonth = (now: Date) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Baku', month: 'numeric' }).format(now));
 const textAnswer = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'string' && a.value.trim() ? a.value.trim() : null);
 
+/** Food categories a larger portion never scales up (owner decision 2026-12-13). */
+const NO_SCALE_UP = new Set(['fats', 'spices', 'herbs']);
 @Injectable()
 export class MealPlansService {
   private readonly logger = new Logger(MealPlansService.name);
@@ -132,8 +134,13 @@ export class MealPlansService {
     await this.repo.insert(plan);
     const allergies = await this.allergies(patientId, now);
     const potassiumHigh = targets.targets.some((t) => t.nutrient === 'potassium' && t.alert === 'lab_high');
-    const choice = this.targetsService.foodChoice(targets.inputs.profiles, potassiumHigh);
-    const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now))
+    const choice = this.targetsService.foodChoice({
+      profiles: targets.inputs.profiles,
+      potassiumHigh,
+      hba1cPercent: targets.inputs.hba1cPercent,
+      stoneType: targets.inputs.stoneType,
+    });
+    const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now), potassiumHigh)
       .catch((e: unknown) => this.logger.error(`meal plan ${plan.id} failed: ${e instanceof Error ? e.message : 'unknown'}`))
       .finally(() => this.jobs.delete(plan.id));
     this.jobs.set(plan.id, job);
@@ -145,14 +152,14 @@ export class MealPlansService {
     await this.jobs.get(planId);
   }
 
-  private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null, choice: FoodChoice, month: number) {
+  private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null, choice: FoodChoice, month: number, potassiumHigh: boolean) {
     const catalog = await this.catalog.build();
     // Only verified foods outside the patient's "exclude" lists; a dish needing any other food is not offered.
     const allowed = (k: string) => {
       const e = catalog.get(`food:${k}`);
       return !!e?.usable && choiceFor(e, choice)?.action !== 'exclude';
     };
-    const dishes = availableDishes(this.dishTemplates, { allowed, month, allowUnapproved: this.targetsService.allowDraft });
+    const dishes = availableDishes(this.dishTemplates, { allowed, month, potassiumHigh, allowUnapproved: this.targetsService.allowDraft });
     const diabetes = profiles.includes('diabetes') || profiles.includes('dkd');
     const targets = plan.targets.targets;
     const context = {
@@ -164,6 +171,10 @@ export class MealPlansService {
         snacks_per_day: diabetes ? this.dishTemplates.rules.snacksPerDay.diabetes : this.dishTemplates.rules.snacksPerDay.default,
         same_dish_max_per_week: this.dishTemplates.rules.maxPerWeek,
         bread_max_g_per_day: this.dishTemplates.rules.breadMaxGramsPerDay,
+        ...(this.ruleset.pointTolerance ? { protein_point_tolerance_percent: this.ruleset.pointTolerance.protein } : {}),
+        ...(this.ruleset.carbohydrateShare && this.ruleset.carbohydrateShare.profiles.some((p) => profiles.includes(p))
+          ? { carbohydrate_share: { main_meal_max_percent: this.ruleset.carbohydrateShare.mainMealMaxPercent, snack_max_percent: this.ruleset.carbohydrateShare.snackMaxPercent } }
+          : {}),
       },
       dishes: dishes.map((d) => this.dishContext(d, catalog, allowed, choice)),
     };
@@ -194,15 +205,18 @@ export class MealPlansService {
           continue;
         }
         // Dish ids → foods and grams (backend), then the same independent validation as before.
-        const expanded = expandMenu(parsed.data, dishes, allowed);
+        const expanded = expandMenu(parsed.data, dishes, allowed, (k) => NO_SCALE_UP.has(catalog.get(`food:${k}`)?.category ?? ''));
         const rules = menuRuleFindings(expanded.plan, expanded.dishIds, this.dishTemplates.rules, {
           diabetes,
           isBread: (ref) => catalog.get(ref)?.category === 'bread',
+          dishes,
         });
         const result = validateMealPlan(expanded.plan, catalog, targets, this.ruleset, {
           allergiesText: allergies,
           foodChoice: choice,
           extraFindings: [...expanded.findings, ...rules],
+          profiles,
+          allowUnapproved: this.targetsService.allowDraft,
         });
         if (!best || best.result.outcome === 'failed') best = { plan: expanded.plan, fluid: expanded.dishIds, result };
         if (result.outcome !== 'failed') break;
@@ -258,6 +272,7 @@ export class MealPlansService {
       id: d.id,
       name: d.name.az,
       meal_types: d.mealTypes,
+      ...(d.mainProtein ? { main_protein: d.mainProtein } : {}),
       ingredients,
       per_portion_1: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v === null ? null : round1(v)])),
       ...(d.fluidMl ? { fluid_ml: d.fluidMl } : {}),
