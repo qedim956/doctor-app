@@ -140,6 +140,7 @@ export class MealPlansService {
       hba1cPercent: targets.inputs.hba1cPercent,
       stoneType: targets.inputs.stoneType,
       stoneFindings: targets.inputs.stoneFindings,
+      immunoDrugs: targets.inputs.immunoDrugs,
     });
     const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now), potassiumHigh)
       .catch((e: unknown) => this.logger.error(`meal plan ${plan.id} failed: ${e instanceof Error ? e.message : 'unknown'}`))
@@ -155,10 +156,12 @@ export class MealPlansService {
 
   private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null, choice: FoodChoice, month: number, potassiumHigh: boolean) {
     const catalog = await this.catalog.build();
-    // Only verified foods outside the patient's "exclude" lists; a dish needing any other food is not offered.
+    // Only verified foods outside the patient's "exclude" and "review" lists (review: only with the doctor's
+    // approval, never generated); a dish needing any other food is not offered.
     const allowed = (k: string) => {
       const e = catalog.get(`food:${k}`);
-      return !!e?.usable && choiceFor(e, choice)?.action !== 'exclude';
+      const action = e ? choiceFor(e, choice)?.action : undefined;
+      return !!e?.usable && action !== 'exclude' && action !== 'review';
     };
     const dishes = availableDishes(this.dishTemplates, { allowed, month, potassiumHigh, allowUnapproved: this.targetsService.allowDraft });
     const diabetes = profiles.includes('diabetes') || profiles.includes('dkd');

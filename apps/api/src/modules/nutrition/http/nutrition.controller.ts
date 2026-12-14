@@ -3,6 +3,11 @@ import { z } from 'zod';
 import {
   type FluidPrescriptionInput,
   fluidPrescriptionSchema,
+  INDIVIDUAL_TARGET_NUTRIENTS,
+  type IndividualTargetInput,
+  individualTargetSchema,
+  type TransplantPhaseInput,
+  transplantPhaseSchema,
   NUTRIENT_PRESCRIPTION_NUTRIENTS,
   type NutrientPrescriptionInput,
   nutrientPrescriptionSchema,
@@ -14,6 +19,7 @@ import { NutrientTargetsService } from '../application/nutrient-targets.service.
 import { NutritionService } from '../application/nutrition.service.js';
 
 const nutrientParam = z.enum(NUTRIENT_PRESCRIPTION_NUTRIENTS);
+const individualParam = z.enum(INDIVIDUAL_TARGET_NUTRIENTS);
 
 @Controller('patients/:patientId/nutrition')
 @OwnPatient()
@@ -51,6 +57,41 @@ export class NutritionController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.nutrients.clear(patientId, nutrient, user.userId, new Date());
+  }
+
+  /** Doctor's individual protein / energy target per kg (first in conflict resolution). */
+  @Post('individual-target')
+  @Roles('doctor')
+  @Audit('nutrition.individual_target.create')
+  setIndividualTarget(
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Body(new ZodValidationPipe(individualTargetSchema)) body: IndividualTargetInput,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.nutrients.setIndividualTarget(patientId, body, user.userId, new Date());
+  }
+
+  @Delete('individual-target/:nutrient')
+  @Roles('doctor')
+  @Audit('nutrition.individual_target.clear')
+  clearIndividualTarget(
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('nutrient', new ZodValidationPipe(individualParam)) nutrient: z.infer<typeof individualParam>,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.nutrients.clearIndividualTarget(patientId, nutrient, user.userId, new Date());
+  }
+
+  /** Kidney transplant phase, set by the doctor (never moved automatically). */
+  @Post('transplant-phase')
+  @Roles('doctor')
+  @Audit('nutrition.transplant_phase.create')
+  setTransplantPhase(
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Body(new ZodValidationPipe(transplantPhaseSchema)) body: TransplantPhaseInput,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.nutrients.setTransplantPhase(patientId, body, user.userId, new Date());
   }
 
   /** Daily fluid: resolution, intake target, rules, sources and versions (CLAUDE.md §8). */

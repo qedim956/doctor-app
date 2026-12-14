@@ -14,9 +14,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v5) with the real file.
+// The single clinical reference (nutrition-guidelines v6) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v5.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v6.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -36,7 +36,7 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v5: file and registry', () => {
+describe('nutrition-guidelines v6: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
     expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
@@ -101,9 +101,26 @@ describe('energy and protein ranges per stage (70 kg)', () => {
     expect(p?.sources[0]?.evidenceGrade).toBe('OPINION');
   });
 
-  it('transplant: 0.8 → 56 g; energy 1750–2450', () => {
-    expect(t({ profiles: ['transplant'] }, 'protein')).toMatchObject({ min: 56, max: 56 });
-    expect(t({ profiles: ['transplant'] }, 'energy')).toMatchObject({ min: 1750, max: 2450 });
+  it('transplant (owner 2026-12-14): no universal protein (KDOQI has none) → doctor; energy 25–35 in the stable phase', () => {
+    expect(t({ profiles: ['transplant'], transplantPhase: 'stable' }, 'protein')).toMatchObject({ status: 'requires_clinician_review', min: null });
+    expect(t({ profiles: ['transplant'], transplantPhase: 'stable' }, 'energy')).toMatchObject({ min: 1750, max: 2450 });
+    expect(t({ profiles: ['transplant'], transplantPhase: 'stable', individualTargets: { protein: { min: 1, max: 1 } } }, 'protein')).toMatchObject({ status: 'prescribed', min: 70, max: 70 });
+  });
+
+  it('transplant phase: not set, unknown or dysfunction → no automatic targets; early → doctor, literature only as reference', () => {
+    for (const transplantPhase of [undefined, 'unknown', 'dysfunction'] as const) {
+      expect(targets({ profiles: ['transplant'], transplantPhase })).toMatchObject({ status: 'requires_clinician_review', targets: [] });
+    }
+    const early = targets({ profiles: ['transplant'], transplantPhase: 'early' });
+    const p = early.targets.find((x) => x.nutrient === 'protein');
+    expect(p).toMatchObject({ status: 'requires_clinician_review', min: null });
+    expect(p?.alternatives[0]).toMatchObject({ kind: 'reference', min: 84, max: 98 });
+    expect(early.targets.find((x) => x.nutrient === 'energy')).toMatchObject({ status: 'requires_clinician_review', min: null });
+    const own = targets({ profiles: ['transplant'], transplantPhase: 'early', individualTargets: { protein: { min: 1.3, max: 1.3 }, energy: { min: 30, max: 30 } } });
+    expect(own.targets.find((x) => x.nutrient === 'protein')).toMatchObject({ status: 'prescribed', min: 91 });
+    expect(own.targets.find((x) => x.nutrient === 'energy')).toMatchObject({ status: 'prescribed', min: 2100 });
+    // On dialysis after a transplant: hemodialysis rules, the phase gate does not apply.
+    expect(targets({ profiles: ['transplant', 'hemodialysis'], dryWeightKg: 70 }).status).not.toBe('requires_clinician_review');
   });
 
   it('CKD G1–G2: energy applies, protein and sodium are not covered → the doctor decides', () => {
@@ -118,14 +135,12 @@ describe('energy and protein ranges per stage (70 kg)', () => {
   });
 
   it('two modules with different protein values → requires clinician review, never averaged', () => {
-    // transplant 0.8 vs diabetic CKD 0.6–0.8
-    expect(t({ profiles: ['ckd', 'diabetes', 'dkd', 'transplant'], ckdStage: 'g3b' }, 'protein')).toMatchObject({ status: 'requires_clinician_review', min: null });
-    // transplant 0.8 and non-diabetic CKD 0.8 agree
-    expect(t({ profiles: ['ckd', 'transplant'], ckdStage: 'g3b' }, 'protein')).toMatchObject({ status: 'ready', min: 56, max: 56 });
+    // transplant: protein only from the doctor, never a CKD rule
+    expect(t({ profiles: ['ckd', 'transplant'], ckdStage: 'g3b', transplantPhase: 'stable' }, 'protein')).toMatchObject({ status: 'requires_clinician_review', min: null });
   });
 
   it('overweight: weight at BMI 25 (approved 2026-12-13), 175 cm → 76.6 kg', () => {
-    const r = targets({ profiles: ['transplant'], weightKg: 95 });
+    const r = targets({ profiles: ['transplant'], transplantPhase: 'stable', weightKg: 95 });
     expect(r.weight).toMatchObject({ kg: 76.6, kind: 'ideal_bmi' });
     expect(r.weight?.source.approval).toBe('approved');
   });
@@ -134,7 +149,7 @@ describe('energy and protein ranges per stage (70 kg)', () => {
 describe('sodium: fixed maximum < 2300 mg', () => {
   it('CKD G3–G5, dialysis, transplant; dialysis links sodium to fluid control', () => {
     expect(t({ profiles: ['ckd'], ckdStage: 'g5' }, 'sodium')).toMatchObject({ status: 'ready', max: 2300, min: null });
-    expect(t({ profiles: ['transplant'] }, 'sodium')).toMatchObject({ max: 2300 });
+    expect(t({ profiles: ['transplant'], transplantPhase: 'stable' }, 'sodium')).toMatchObject({ max: 2300 });
     // diabetes + hemodialysis: < 2000 mg (owner decision 2026-12-14); without diabetes 2300
     expect(t({ profiles: ['hemodialysis', 'diabetes', 'dkd'], dryWeightKg: 70 }, 'sodium')).toMatchObject({ status: 'ready', max: 2000, ruleIds: ['sodium.dialysis_diabetes'] });
     // diabetes + CKD (not on dialysis): < 2000 mg (KDIGO 2022, owner decision 2026-12-13)

@@ -108,7 +108,7 @@ export function NutrientTargetsCard({
           {doctor &&
             t.alternatives.map((a) => (
               <AppText key={a.kind} variant="caption">
-                {tr(a.kind === 'alternative' ? 'targets.alternative' : 'targets.prescriptionOnly')}: {a.min}–{a.max} {unitText(t.unit)} ({txt(a.basis)}, {a.source.guideline})
+                {tr(a.kind === 'alternative' ? 'targets.alternative' : a.kind === 'reference' ? 'plan.reference' : 'targets.prescriptionOnly')}: {a.min}–{a.max} {unitText(t.unit)} ({txt(a.basis)}, {a.source.guideline})
               </AppText>
             ))}
         </View>
@@ -117,6 +117,20 @@ export function NutrientTargetsCard({
         <View className="gap-1">
           <AppText variant="label">{tr('targets.stones')}</AppText>
           {data.stoneGuidance.map((g) => (
+            <View key={g.ruleId} className="flex-row items-start gap-2">
+              <AppText variant="caption" className="flex-1">
+                {g.audience === 'doctor' ? `${tr('targets.stonesDoctor')}: ` : '• '}
+                {g.text}
+              </AppText>
+              <RuleInfo sources={[g.source]} />
+            </View>
+          ))}
+        </View>
+      )}
+      {data.guidance.length > 0 && (
+        <View className="gap-1">
+          <AppText variant="label">{tr('plan.guidance')}</AppText>
+          {data.guidance.map((g) => (
             <View key={g.ruleId} className="flex-row items-start gap-2">
               <AppText variant="caption" className="flex-1">
                 {g.audience === 'doctor' ? `${tr('targets.stonesDoctor')}: ` : '• '}

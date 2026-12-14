@@ -293,6 +293,12 @@ export type NutrientTargets = {
   targets: NutrientTarget[];
   /** Kidney stones: guidance texts for the stone type (doctor-only reminders only in the doctor's view). */
   stoneGuidance: StoneGuidance[];
+  /** Guidance by profile (e.g. transplant food safety); doctor-only texts only in the doctor's view. */
+  guidance: StoneGuidance[];
+  /** Kidney transplant: phase set by the doctor; `reconfirmDue` after the early period. null without a transplant. */
+  transplant: { phase: "early" | "stable" | "dysfunction" | "unknown" | null; note: string | null; setAt: string | null; reconfirmDue: boolean } | null;
+  /** Doctor's individual targets per kg of the weight basis. */
+  individualTargets: Partial<Record<"protein" | "energy", { min: number; max: number; note: string | null; at: string }>>;
   ruleset: { key: string; version: number; status: "draft" | "approved"; approvedBy: string | null };
   engineVersion: number;
   calculatedAt: string;

@@ -14,7 +14,7 @@ import {
 
 // Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v5.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v6.json', import.meta.url), 'utf8')));
 const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({
@@ -51,7 +51,7 @@ const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2300 });
 const run = (p: AiMealPlan, targets: NutrientTarget[], allergiesText: string | null = null) =>
   validateMealPlan(p, catalog, targets, ruleset, { allergiesText });
 
-describe('meal validation (nutrition-guidelines v5)', () => {
+describe('meal validation (nutrition-guidelines v6)', () => {
   it('±10 % for energy only, hard max limits, doctor approval always', () => {
     expect(ruleset).toMatchObject({ tolerancePercent: 10, toleranceAppliesTo: ['energy'], doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
   });
@@ -141,11 +141,14 @@ describe('meal validation (nutrition-guidelines v5)', () => {
     expect(choice.avoid.has('dill_fresh')).toBe(true);
     expect(foodChoices(guidelines, { ...hd, potassiumHigh: true }).exclude.has('dill_fresh')).toBe(true);
     for (const k of ['banana_raw', 'raisins', 'lentils_raw', 'spinach_raw', 'walnuts']) expect(choice.exclude.has(k)).toBe(true);
-    // A fresh HbA1c below 6.5 % turns the diabetes list into "avoid" (2026-12-13); missing HbA1c never does.
-    const relieved = foodChoices(guidelines, { ...hd, profiles: ['diabetes'], hba1cPercent: 6.2 });
-    expect(relieved.exclude.has('rice_white_cooked')).toBe(false);
-    expect(relieved.avoid.has('rice_white_cooked')).toBe(true);
-    expect(foodChoices(guidelines, { ...hd, profiles: ['diabetes'], hba1cPercent: 6.5 }).exclude.has('rice_white_cooked')).toBe(true);
+    // HbA1c never changes the diabetes list (owner 2026-12-14, supersedes the 2026-12-13 relief).
+    expect(foodChoices(guidelines, { ...hd, profiles: ['diabetes'], hba1cPercent: 6.2 }).exclude.has('rice_white_cooked')).toBe(true);
+    // Transplant: grapefruit family excluded; pomegranate only with the doctor when on tacrolimus/cyclosporine.
+    const tx = (drugs: string[]) => foodChoices(guidelines, { ...hd, profiles: ['transplant'], answers: { 'tx.immuno_drugs': drugs } });
+    expect(tx([]).exclude.has('grapefruit')).toBe(true);
+    expect(tx(['tacrolimus']).review.has('pomegranate_raw')).toBe(true);
+    expect(tx(['cyclosporine', 'mycophenolate']).review.has('pomegranate_raw')).toBe(true);
+    expect(tx(['mycophenolate']).review.has('pomegranate_raw')).toBe(false);
     // Prediabetes: the same list as "avoid".
     expect(foodChoices(guidelines, { ...hd, profiles: ['prediabetes'] }).avoid.has('potato_raw')).toBe(true);
     // Calcium oxalate stones: spinach and nuts "avoid"; other stone types not.

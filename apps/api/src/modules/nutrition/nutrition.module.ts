@@ -20,6 +20,7 @@ import {
   FLUID_PRESCRIPTION_REPOSITORY,
 } from './infrastructure/fluid-prescription.repositories.js';
 
+import { CLINICAL_PLAN_REPOSITORY, DrizzleClinicalPlanRepository } from './infrastructure/clinical-plan.repositories.js';
 import { StonesModule } from '../stones/stones.module.js';
 
 @Module({
@@ -32,6 +33,7 @@ import { StonesModule } from '../stones/stones.module.js';
     { provide: NUTRIENT_PRESCRIPTION_REPOSITORY, useClass: DrizzleNutrientPrescriptionRepository },
     { provide: NUTRITION_CONFIG, useFactory: () => readNutritionConfig(process.env) },
     { provide: FLUID_PRESCRIPTION_REPOSITORY, useClass: DrizzleFluidPrescriptionRepository },
+    { provide: CLINICAL_PLAN_REPOSITORY, useClass: DrizzleClinicalPlanRepository },
   ],
   exports: [NutrientTargetsService, NUTRITION_GUIDELINES, NUTRITION_CONFIG],
 })
