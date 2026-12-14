@@ -38,7 +38,7 @@ describe('FoodsService (CLAUDE.md §9)', () => {
     expect((await service.search({ text: 'Помидор' })).map((f) => f.key)).toEqual(['tomato_raw']);
     expect((await service.search({ text: 'eggplant' })).map((f) => f.key)).toEqual(['eggplant_raw']);
     const herbs = await service.search({ category: 'herbs' });
-    expect(herbs.map((f) => f.key).sort()).toEqual(['basil_fresh', 'coriander_fresh', 'dill_fresh', 'mint_fresh', 'parsley_fresh']);
+    expect(herbs.map((f) => f.key).sort()).toEqual(['basil_fresh', 'coriander_fresh', 'dill_fresh', 'mint_fresh', 'parsley_fresh', 'thyme_fresh']);
   });
 
   it('rejects an invalid file and an unknown id', async () => {

@@ -96,6 +96,9 @@
     { "key": "salt", "fdcId": 173468, "category": "spices", "state": "prepared", "name": { "az": "Duz", "ru": "Соль", "en": "Salt, table" } },
     { "key": "black_pepper", "fdcId": 170931, "category": "spices", "state": "prepared", "name": { "az": "Qara istiot", "ru": "Чёрный перец", "en": "Spices, pepper, black" } },
     { "key": "turmeric", "fdcId": 172231, "category": "spices", "state": "prepared", "name": { "az": "Zerdeçal", "ru": "Куркума", "en": "Spices, turmeric" } },
-    { "key": "saffron", "fdcId": 170934, "category": "spices", "state": "prepared", "name": { "az": "Zəfəran", "ru": "Шафран", "en": "Spices, saffron" } }
+    { "key": "saffron", "fdcId": 170934, "category": "spices", "state": "prepared", "name": { "az": "Zəfəran", "ru": "Шафран", "en": "Spices, saffron" } },
+    { "key": "cumin_seed", "fdcId": 170923, "category": "spices", "state": "prepared", "name": { "az": "Zirə", "ru": "Зира (кумин)", "en": "Spices, cumin seed" } },
+    { "key": "coriander_seed", "fdcId": 170922, "category": "spices", "state": "prepared", "name": { "az": "Keşniş toxumu", "ru": "Кориандр (семена)", "en": "Spices, coriander seed" } },
+    { "key": "thyme_fresh", "fdcId": 173470, "category": "herbs", "state": "raw", "name": { "az": "Kəklikotu (təzə)", "ru": "Тимьян (свежий)", "en": "Thyme, fresh" } }
   ]
 }
