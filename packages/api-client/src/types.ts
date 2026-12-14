@@ -14,6 +14,7 @@ import type {
   PlanFinding,
   PlanValues,
   NutrientTarget,
+  StoneGuidance,
   WeightBasis,
   FoodCategory,
   FoodNutrient,
@@ -287,6 +288,8 @@ export type NutrientTargets = {
   status: string;
   weight: WeightBasis | null;
   targets: NutrientTarget[];
+  /** Kidney stones: guidance texts for the stone type (doctor-only reminders only in the doctor's view). */
+  stoneGuidance: StoneGuidance[];
   ruleset: { key: string; version: number; status: "draft" | "approved"; approvedBy: string | null };
   engineVersion: number;
   calculatedAt: string;

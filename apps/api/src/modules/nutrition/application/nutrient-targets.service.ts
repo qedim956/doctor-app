@@ -10,6 +10,7 @@ import {
   type NutrientPrescriptionInput,
   type NutritionGuidelines,
   phosphorusSourceOf,
+  stoneGuidance,
 } from '@clinic/domain';
 import { NUTRITION_GUIDELINES } from '../../../common/clinical-rules/guidelines.loader.js';
 import { NotFoundError } from '../../../common/errors.js';
@@ -24,8 +25,8 @@ import {
 } from '../infrastructure/nutrient-prescription.repositories.js';
 import { NUTRITION_CONFIG, type NutritionConfig } from './nutrition.service.js';
 
-/** Bump when the calculation changes (CLAUDE.md §8). v2: nutrition-guidelines reference (2026-12-05). v3: several prescription-only protein ranges, HbA1c and stone type in food choice, protein at the range maximum when albumin is low (2026-12-13). */
-export const NUTRIENT_ENGINE_VERSION = 3;
+/** Bump when the calculation changes (CLAUDE.md §8). v2: nutrition-guidelines reference (2026-12-05). v3: several prescription-only protein ranges, HbA1c and stone type in food choice, protein at the range maximum when albumin is low (2026-12-13). v4: stone-type sodium and animal-protein rules, stone guidance (2026-12-14). */
+export const NUTRIENT_ENGINE_VERSION = 4;
 
 const num = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'number' ? a.value : null);
 const str = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'string' ? a.value : null);
@@ -44,7 +45,7 @@ export class NutrientTargetsService {
     private readonly patients: PatientsService,
   ) {}
 
-  async targets(patientId: string, now: Date) {
+  async targets(patientId: string, now: Date, audience: 'patient' | 'doctor' = 'patient') {
     const state = await this.questionnaires.state(patientId, 'intake', now).catch((e: unknown) => {
       if (e instanceof NotFoundError) return null;
       throw e;
@@ -89,8 +90,11 @@ export class NutrientTargetsService {
       g.status === 'draft' && !this.config.allowDraft
         ? { status: 'blocked' as const, weight: null, targets: [] as [] }
         : computeNutrientTargets(g, inputs);
+    // Doctor-only reminders (e.g. drugs) are left out of the patient's own view.
+    const guidance = stoneGuidance(g, { profiles: inputs.profiles, stoneType: inputs.stoneType, allowUnapproved: this.config.allowDraft });
     return {
       ...result,
+      stoneGuidance: audience === 'doctor' ? guidance : guidance.filter((x) => x.audience === 'patient'),
       inputs: { ...inputs, questionnaireVersion: state?.version.version ?? null },
       ruleset: { key: g.key, version: g.version, status: g.status, approvedBy: g.approvedBy ?? null },
       engineVersion: NUTRIENT_ENGINE_VERSION,
@@ -116,12 +120,12 @@ export class NutrientTargetsService {
   async prescribe(patientId: string, input: NutrientPrescriptionInput, doctorUserId: string, now: Date) {
     await this.patients.get(patientId);
     await this.prescriptions.insert(newNutrientPrescription({ patientId, nutrient: input.nutrient, maxMg: input.maxMg, prescribedBy: doctorUserId }, now));
-    return this.targets(patientId, now);
+    return this.targets(patientId, now, 'doctor');
   }
 
   async clear(patientId: string, nutrient: 'potassium' | 'phosphorus', doctorUserId: string, now: Date) {
     await this.patients.get(patientId);
     await this.prescriptions.insert(newNutrientPrescription({ patientId, nutrient, maxMg: null, prescribedBy: doctorUserId }, now));
-    return this.targets(patientId, now);
+    return this.targets(patientId, now, 'doctor');
   }
 }
