@@ -21,10 +21,12 @@ export type FoodChoiceContext = {
   hba1cPercent?: number | null;
   /** Stone type from the intake; null when not known. */
   stoneType?: string | null;
+  /** Stone findings the doctor confirmed. */
+  stoneFindings?: readonly string[];
   allowUnapproved: boolean;
 };
 
-type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[]; hba1cPercent?: number; stoneTypes?: string[] }> };
+type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[]; hba1cPercent?: number; stoneTypes?: string[]; requireFindings?: readonly string[]; excludeProfiles?: string[] }> };
 
 export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodChoice {
   const exclude = new Map<string, string[]>();
@@ -43,6 +45,8 @@ export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodCho
       if ((r.when === 'hba1c_below') !== below) continue;
     }
     if (r.stoneTypes && !(ctx.stoneType && r.stoneTypes.includes(ctx.stoneType))) continue;
+    if (r.requireFindings && !r.requireFindings.some((f) => ctx.stoneFindings?.includes(f))) continue;
+    if (r.excludeProfiles?.some(has)) continue;
     ruleIds.push(r.governance.id);
     for (const k of r.exclude) add(exclude, k, r.governance.id);
     for (const k of r.avoid) add(avoid, k, r.governance.id);

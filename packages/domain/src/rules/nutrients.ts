@@ -24,6 +24,8 @@ export type NutrientContext = {
   diagnosesAnswered: boolean;
   ckdStage: CkdStage | null;
   stoneType: string | null;
+  /** Stone findings the doctor confirmed (24-h urine, conditions). */
+  stoneFindings?: readonly string[];
   heightCm: number | null;
   weightKg: number | null;
   /** Hemodialysis: the clinician's target (dry) weight in effect today. */
@@ -190,7 +192,8 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
   // Animal protein (stones): guidance; the maximum is checked in menus only where a rule for the
   // patient's own stone type says so (enforceMax), and never with a kidney profile (the kidney rule decides).
   {
-    const { matched } = select(g.animalProtein);
+    const found = (r: { requireFindings?: readonly string[] }) => !r.requireFindings || r.requireFindings.some((f) => ctx.stoneFindings?.includes(f));
+    const matched = select(g.animalProtein).matched.filter(found);
     const stone = ctx.stoneType;
     const specific = stone === null ? undefined : matched.find((r) => r.stoneTypes?.includes(stone));
     const r = specific ?? matched.find((r) => r.stoneTypes === null || (ctx.stoneType === null && !r.enforceMax));
@@ -287,13 +290,17 @@ export function labSignal(lab: { value: number; referenceHigh: number | null } |
   return 'unknown';
 }
 
-export type StoneGuidance = { ruleId: string; audience: 'patient' | 'doctor'; text: string; source: RuleSource };
+export type StoneGuidance = { ruleId: string; audience: 'patient' | 'doctor'; text: string; requiresReview: boolean; source: RuleSource };
 
 /** Stone guidance texts for the patient's stone type (CLAUDE.md §7: approved rules only, unless the development flag). */
-export function stoneGuidance(g: NutritionGuidelines, ctx: { profiles: readonly string[]; stoneType: string | null; allowUnapproved: boolean }): StoneGuidance[] {
+export function stoneGuidance(
+  g: NutritionGuidelines,
+  ctx: { profiles: readonly string[]; stoneType: string | null; stoneFindings?: readonly string[]; allowUnapproved: boolean },
+): StoneGuidance[] {
   if (!ctx.profiles.includes('stones')) return [];
   return g.stoneGuidance
     .filter((r) => ruleRuns(r.governance, ctx.allowUnapproved))
     .filter((r) => r.stoneTypes === null || (ctx.stoneType !== null && r.stoneTypes.includes(ctx.stoneType)))
-    .map((r) => ({ ruleId: r.governance.id, audience: r.audience, text: r.text, source: describeRule(g.sources, r.governance) }));
+    .filter((r) => !r.requireFindings || r.requireFindings.some((f) => ctx.stoneFindings?.includes(f)))
+    .map((r) => ({ ruleId: r.governance.id, audience: r.audience, text: r.text, requiresReview: r.requiresReview, source: describeRule(g.sources, r.governance) }));
 }
