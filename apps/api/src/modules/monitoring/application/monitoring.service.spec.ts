@@ -1,3 +1,5 @@
+import { StonesService } from '../../stones/application/stones.service.js';
+import { InMemoryStoneRepository } from '../../stones/infrastructure/stones.repositories.js';
 import { readFileSync } from 'node:fs';
 import { createAssessmentSchema, createFoodLogSchema } from '@clinic/domain';
 import { loadMonitoringRules, loadNutritionGuidelines } from '../../../common/clinical-rules/guidelines.loader.js';
@@ -54,7 +56,7 @@ async function setup() {
   const recipes = new RecipesService(new InMemoryRecipeRepository(), foods);
   await recipes.import(read('../../../../content/recipes/recipes.v2.json'), NOW);
   const dialysis = new DialysisService(new InMemoryDialysisRepository(), patients);
-  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, dialysis, labs, patients);
+  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, dialysis, labs, patients, new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients));
   const foodLogs = new FoodLogsService(new InMemoryFoodLogRepository(), new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), targets, patients);
   const service = new MonitoringService(loadMonitoringRules(), { allowDraft: false }, new InMemoryAssessmentRepository(), targets, foodLogs, dialysis, labs, patients, new WeightsService(new InMemoryWeightRepository(), patients));
   const eat = (date: string) =>

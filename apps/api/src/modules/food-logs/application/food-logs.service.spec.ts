@@ -1,3 +1,5 @@
+import { StonesService } from '../../stones/application/stones.service.js';
+import { InMemoryStoneRepository } from '../../stones/infrastructure/stones.repositories.js';
 import { readFileSync } from 'node:fs';
 import { createFoodLogSchema, type CreateFoodLogInput } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
@@ -49,7 +51,7 @@ async function setup({ verify = true } = {}) {
   const recipes = new RecipesService(new InMemoryRecipeRepository(), foods);
   await recipes.import(read('../../../../content/recipes/recipes.v2.json'), NOW);
   const catalog = new FoodCatalogService(loadMealValidationRuleset(), recipes, foods);
-  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, new DialysisService(new InMemoryDialysisRepository(), patients), labs, patients);
+  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, new DialysisService(new InMemoryDialysisRepository(), patients), labs, patients, new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients));
   const service = new FoodLogsService(new InMemoryFoodLogRepository(), catalog, targets, patients);
   const add = (input: CreateFoodLogInput, now = NOW) => service.add(patient.id, createFoodLogSchema.parse(input), USER, now);
   return { service, add, patientId: patient.id };
