@@ -20,8 +20,10 @@ import {
   FLUID_PRESCRIPTION_REPOSITORY,
 } from './infrastructure/fluid-prescription.repositories.js';
 
+import { StonesModule } from '../stones/stones.module.js';
+
 @Module({
-  imports: [QuestionnairesModule, DialysisModule, PatientsModule, LabsModule],
+  imports: [QuestionnairesModule, DialysisModule, PatientsModule, LabsModule, StonesModule],
   controllers: [NutritionController],
   providers: [
     NutritionService,

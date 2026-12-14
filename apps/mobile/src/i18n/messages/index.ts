@@ -7,10 +7,10 @@ import { doctor } from './doctor';
 import { labType, reminders } from './labs';
 import { diagnosis, profile, tabs } from './profile';
 import { diaryAdd, doctors, labs, nutrient, recipe } from './screens';
-import { foodDiary, mealPlan, monitoring, vitals } from './tracking';
+import { foodDiary, mealPlan, monitoring, stones, vitals } from './tracking';
 import { diary, fluids, home, meals, units } from './tabs';
 
-const NAMESPACES = { common, auth, screens, doctorProfile, tabs, diagnosis, profile, labType, reminders, home, meals, units, diary, fluids, nutrient, labs, doctors, diaryAdd, recipe, questionnaire, dialysis, targets, fluidTarget, bmi, rule, weight, idwg, vitals, monitoring, foodDiary, mealPlan, doctor };
+const NAMESPACES = { common, auth, screens, doctorProfile, tabs, diagnosis, profile, labType, reminders, home, meals, units, diary, fluids, nutrient, labs, doctors, diaryAdd, recipe, questionnaire, dialysis, targets, fluidTarget, bmi, rule, weight, idwg, vitals, monitoring, foodDiary, mealPlan, stones, doctor };
 
 type Namespaces = typeof NAMESPACES;
 export type Messages = { [K in keyof Namespaces]: Namespaces[K]['az'] };

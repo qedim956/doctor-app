@@ -139,6 +139,7 @@ export class MealPlansService {
       potassiumHigh,
       hba1cPercent: targets.inputs.hba1cPercent,
       stoneType: targets.inputs.stoneType,
+      stoneFindings: targets.inputs.stoneFindings,
     });
     const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now), potassiumHigh)
       .catch((e: unknown) => this.logger.error(`meal plan ${plan.id} failed: ${e instanceof Error ? e.message : 'unknown'}`))

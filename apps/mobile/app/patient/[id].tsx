@@ -26,6 +26,7 @@ import { IdwgList } from '../../src/components/IdwgList';
 import { WeightCard } from '../../src/components/WeightCard';
 import { BloodPressureCard, GlucoseCard } from '../../src/components/VitalsCards';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
+import { DoctorStonesCard } from '../../src/components/DoctorStonesCard';
 import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
 import { FoodDiaryDay } from '../../src/components/FoodDiaryDay';
 import { DiaryAssessmentCard, DoctorAssessmentsPanel, useMonitoring } from '../../src/components/MonitoringCards';
@@ -229,6 +230,7 @@ export default function PatientDetailScreen() {
       {/* Nutrient targets */}
       <AppText variant="heading">{t('doctor.targets')}</AppText>
       <NutrientTargetsCard data={targets} doctor={{ patientId: id }} onChanged={load} />
+      {intake?.progress.profiles.includes('stones') && <DoctorStonesCard patientId={id} onChanged={load} />}
 
       {/* Meal plans */}
       <AppText variant="heading">{t('doctor.weeklyMenu')}</AppText>

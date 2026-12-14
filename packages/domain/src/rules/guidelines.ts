@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STONE_FINDINGS, STONE_URINE_PARAMETERS } from '../stones.js';
 
 // One versioned clinical reference for every nutrition and fluid number (CLAUDE.md §7, §8).
 // The values live in apps/api/content/rules/nutrition-guidelines.v*.json; code only applies them.
@@ -160,6 +161,8 @@ const guidelinesObject = z.strictObject({
         stoneTypes: z.array(key).min(1).nullable(),
         /** The maximum is checked in menus (not only guidance); never with a kidney profile. */
         enforceMax: z.boolean().default(false),
+        /** Applies only when the doctor confirmed one of these stone findings. */
+        requireFindings: z.array(z.enum(STONE_FINDINGS)).min(1).optional(),
       }),
     ),
     sodium: z.array(mgRule.extend({ fluidLink: z.string().min(1).nullable(), stoneTypes: z.array(key).min(1).optional() })),
@@ -220,6 +223,10 @@ const guidelinesObject = z.strictObject({
           hba1cPercent: z.number().positive().optional(),
           /** Applies only for these stone types (the intake answer). */
           stoneTypes: z.array(key).min(1).optional(),
+          /** Applies only when the doctor confirmed one of these stone findings. */
+          requireFindings: z.array(z.enum(STONE_FINDINGS)).min(1).optional(),
+          /** Never for these profiles (e.g. citrus with a kidney profile). */
+          excludeProfiles: z.array(key).default([]),
           exclude: z.array(key),
           avoid: z.array(key),
           prefer: z.array(key).default([]),
@@ -254,9 +261,30 @@ const guidelinesObject = z.strictObject({
           stoneTypes: z.array(key).min(1).nullable(),
           audience: z.enum(['patient', 'doctor']),
           text: z.string().min(1),
+          /** Applies only when the doctor confirmed one of these stone findings. */
+          requireFindings: z.array(z.enum(STONE_FINDINGS)).min(1).optional(),
+          /** No personal menu: the doctor assesses first (e.g. primary hyperoxaluria). */
+          requiresReview: z.boolean().default(false),
         }),
       )
       .default([]),
+
+    /** 24-h urine panel: reference limits the app uses only to SUGGEST a finding; the doctor confirms. */
+    urinePanel: z
+      .strictObject({
+        governance: governanceSchema,
+        /** The doctor records confirmed findings and conditions (enteric hyperoxaluria, HPT, RTA, UTI...). */
+        findingsGovernance: governanceSchema,
+        thresholds: z.array(
+          z.strictObject({
+            finding: z.enum(STONE_FINDINGS),
+            parameter: z.enum(STONE_URINE_PARAMETERS).exclude(['volumeMl', 'ph']),
+            direction: z.enum(['above', 'below']),
+            value: z.union([z.number().positive(), z.strictObject({ female: z.number().positive(), male: z.number().positive() })]),
+          }),
+        ),
+      })
+      .optional(),
 
     /** Rules that live elsewhere (registry only), e.g. lab freshness in packages/domain/src/lab-dates.ts. */
     externalRules: z.array(z.strictObject({ governance: governanceSchema, location: z.string().min(1), value: z.string().min(1) })),
@@ -297,6 +325,7 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   if (g.mealValidation.pointTolerance) out.push(g.mealValidation.pointTolerance.governance);
   if (g.mealValidation.carbohydrateShare) out.push(g.mealValidation.carbohydrateShare.governance);
   for (const r of g.stoneGuidance) out.push(r.governance);
+  if (g.urinePanel) out.push(g.urinePanel.governance, g.urinePanel.findingsGovernance);
   for (const r of g.externalRules) out.push(r.governance);
   return out;
 }

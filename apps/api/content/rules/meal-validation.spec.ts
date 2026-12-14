@@ -14,7 +14,7 @@ import {
 
 // Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v4.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v5.json', import.meta.url), 'utf8')));
 const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({
@@ -51,7 +51,7 @@ const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2300 });
 const run = (p: AiMealPlan, targets: NutrientTarget[], allergiesText: string | null = null) =>
   validateMealPlan(p, catalog, targets, ruleset, { allergiesText });
 
-describe('meal validation (nutrition-guidelines v4)', () => {
+describe('meal validation (nutrition-guidelines v5)', () => {
   it('±10 % for energy only, hard max limits, doctor approval always', () => {
     expect(ruleset).toMatchObject({ tolerancePercent: 10, toleranceAppliesTo: ['energy'], doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
   });

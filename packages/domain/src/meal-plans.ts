@@ -224,8 +224,10 @@ export function computeDayTotals(plan: AiMealPlan, catalog: Map<string, CatalogE
 }
 
 /** Before calling the LLM: a plan is generated only when the targets allow it (CLAUDE.md §7, §10). */
-export function planGenerationBlock(targets: { status: string; targets: NutrientTarget[] }): string | null {
+export function planGenerationBlock(targets: { status: string; targets: NutrientTarget[]; stoneGuidance?: ReadonlyArray<{ requiresReview: boolean }> }): string | null {
   if (targets.status !== 'ready') return `targets_${targets.status}`;
+  // e.g. primary hyperoxaluria: no personal menu until the doctor assesses (stone guidance `requiresReview`).
+  if (targets.stoneGuidance?.some((x) => x.requiresReview)) return 'targets_require_doctor';
   if (targets.targets.some((t) => t.status === 'requires_clinician_review')) return 'targets_require_doctor';
   // High K/P lab without the clinician's individual limit: the doctor sets the limit first.
   if (targets.targets.some((t) => t.status === 'monitoring' && t.alert === 'lab_high')) return 'targets_require_doctor';

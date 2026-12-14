@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import {
   allGovernance,
+  foodChoices,
   stoneGuidance,
   computeNutrientTargets,
   type FluidPrescription,
@@ -13,9 +14,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v4) with the real file.
+// The single clinical reference (nutrition-guidelines v5) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v4.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v5.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -35,7 +36,7 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v4: file and registry', () => {
+describe('nutrition-guidelines v5: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
     expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
@@ -201,6 +202,31 @@ describe('conditional and informational rules', () => {
     expect(t({ profiles: ['stones'], stoneType: 'cystine' }, 'sodium')).toMatchObject({ status: 'ready', max: 2000 });
     expect(t({ profiles: ['stones'] }, 'sodium')).toMatchObject({ status: 'incomplete_data' });
     expect(t({ profiles: ['stones', 'ckd'], ckdStage: 'g3a', stoneType: 'uric_acid' }, 'sodium')).toMatchObject({ status: 'requires_clinician_review' });
+  });
+
+  it('confirmed findings (v5): hyperoxaluria excludes the oxalate list; hyperuricosuria enforces animal protein and avoids red meat', () => {
+    const fc = (stoneType: string, stoneFindings: string[], profiles = ['stones']) => foodChoices(g, { profiles, potassiumHigh: false, stoneType, stoneFindings, allowUnapproved: false });
+    expect([...fc('calcium_oxalate', []).exclude.keys()]).toEqual([]);
+    expect([...fc('calcium_oxalate', ['hyperoxaluria']).exclude.keys()]).toEqual(['spinach_raw', 'beet_raw', 'almonds', 'walnuts', 'hazelnuts']);
+    expect([...fc('struvite', ['enteric_hyperoxaluria']).exclude.keys()]).toContain('beet_raw');
+    expect([...fc('uric_acid', ['hyperoxaluria']).exclude.keys()]).toEqual([]);
+    expect(fc('calcium_oxalate', ['hyperuricosuria']).avoid.has('beef_lean_raw')).toBe(true);
+    expect(t({ profiles: ['stones'], stoneType: 'calcium_oxalate', stoneFindings: ['hyperuricosuria'] }, 'animal_protein')).toMatchObject({ status: 'ready', max: 70, ruleIds: ['animal_protein.stones.hyperuricosuria'] });
+    expect(t({ profiles: ['stones'], stoneType: 'calcium_oxalate' }, 'animal_protein')).toMatchObject({ status: 'info' });
+  });
+
+  it('hypocitraturia prefers citrus, never with a kidney profile', () => {
+    const fc = (profiles: string[]) => foodChoices(g, { profiles, potassiumHigh: false, stoneType: 'calcium_oxalate', stoneFindings: ['hypocitraturia'], allowUnapproved: false });
+    expect(fc(['stones']).ruleIds).toContain('food_choice.stones.hypocitraturia');
+    expect(fc(['stones', 'ckd']).ruleIds).not.toContain('food_choice.stones.hypocitraturia');
+  });
+
+  it('finding guidance only after confirmation; primary hyperoxaluria blocks the personal menu', () => {
+    const gd = (stoneFindings: string[]) => stoneGuidance(g, { profiles: ['stones'], stoneType: 'calcium_oxalate', stoneFindings, allowUnapproved: false });
+    expect(gd([]).map((x) => x.ruleId)).not.toContain('stones.caox.hypercalciuria');
+    expect(gd(['hypercalciuria']).map((x) => x.ruleId)).toContain('stones.caox.hypercalciuria');
+    expect(gd(['primary_hyperoxaluria']).some((x) => x.requiresReview)).toBe(true);
+    expect(gd([]).some((x) => x.requiresReview)).toBe(false);
   });
 
   it('stone guidance by type; doctor reminders marked; nothing without the stones profile', () => {

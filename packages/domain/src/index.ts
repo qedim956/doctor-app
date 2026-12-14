@@ -22,6 +22,7 @@ export * from "./rules/fluid.js";
 export * from "./rules/fluid-reminders.js";
 export * from "./rules/diary-reminders.js";
 export * from "./weights.js";
+export * from "./stones.js";
 export * from "./vitals.js";
 export * from "./api.js";
 export * from "./pagination.js";

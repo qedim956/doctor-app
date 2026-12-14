@@ -4,6 +4,8 @@ import type {
   CreateDialysisSessionInput,
   CreateDryWeightInput,
   CreateWeightInput,
+  CreateStoneUrinePanelInput,
+  SetStoneFindingInput,
   CreateBloodPressureInput,
   CreateGlucoseInput,
   CreateLinkRequestInput,
@@ -39,6 +41,7 @@ import type {
   DoctorProfile,
   DialysisSummary,
   WeightHistory,
+  StonesState,
   BloodPressureView,
   GlucoseView,
   DoctorSummary,
@@ -359,6 +362,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       history: (patientId: string, init?: RequestInit) => request<WeightHistory>(`/patients/${patientId}/weights`, init),
       /** A correction is a new record for the same day (insert only). */
       add: (patientId: string, input: CreateWeightInput) => request<unknown>(`/patients/${patientId}/weights`, post(input)),
+    },
+    stones: {
+      /** Panels (newest first), suggestions from the latest panel, current findings. */
+      state: (patientId: string, init?: RequestInit) => request<StonesState>(`/patients/${patientId}/stones`, init),
+      /** Doctor only. A correction is a new panel (insert only). */
+      addPanel: (patientId: string, input: CreateStoneUrinePanelInput) => request<StonesState>(`/patients/${patientId}/stones/urine-panels`, post(input)),
+      /** Doctor only. Only confirmed findings run stone rules. */
+      setFinding: (patientId: string, input: SetStoneFindingInput) => request<StonesState>(`/patients/${patientId}/stones/findings`, post(input)),
     },
     foods: {
       search: (query: { q?: string; category?: string; limit?: number } = {}, init?: RequestInit) => {

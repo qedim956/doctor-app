@@ -1,3 +1,5 @@
+import { StonesService } from '../../stones/application/stones.service.js';
+import { InMemoryStoneRepository } from '../../stones/infrastructure/stones.repositories.js';
 import { readFileSync } from 'node:fs';
 import type { AiMenu } from '@clinic/domain';
 import { DomainError, NotFoundError } from '../../../common/errors.js';
@@ -102,6 +104,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
     new DialysisService(new InMemoryDialysisRepository(), patients),
     labs,
     patients,
+    new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients),
   );
   const provider = new FakeProvider(answers);
   const repo = new InMemoryMealPlanRepository();
@@ -126,7 +129,7 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     expect(started.status).toBe('generating');
     // a plan that misses the targets is regenerated once (bounded), then kept for the doctor
     expect(plan.attempts).toBe(plan.outcome === 'failed' ? 2 : 1);
-    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v7', schema: 3, validationRuleset: 4, model: 'fake-model' } });
+    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v7', schema: 3, validationRuleset: 5, model: 'fake-model' } });
     // the dish is expanded by the backend into its foods (raw grams × portion)
     expect(plan.days?.[0]?.meals[1]?.items[0]).toMatchObject({ ref: 'food:chicken_meat_raw', amount: 100, names: { az: expect.any(String) } });
     expect(plan.totals?.[0]?.totals.energy_kcal).toBeGreaterThan(0);
