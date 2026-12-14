@@ -15,6 +15,9 @@ import type {
   PlanValues,
   NutrientTarget,
   StoneGuidance,
+  StoneUrineParameter,
+  StoneFinding,
+  FindingSuggestion,
   WeightBasis,
   FoodCategory,
   FoodNutrient,
@@ -382,6 +385,17 @@ export type MonitoringOverview = {
 /** GET /patients/:id/weights: one weight per day (newest record of the day), oldest first. */
 export type WeightRecordView = { id: string; measuredOn: string; weightKg: number; enteredBy: string; createdAt: string };
 export type WeightHistory = { latest: WeightRecordView | null; records: WeightRecordView[] };
+
+/** GET /patients/:id/stones. Panel values in mmol/day (volume ml/day); null = not measured. */
+export type StonePanelView = { id: string; collectedOn: string; enteredBy: string; createdAt: string } & Record<StoneUrineParameter, number | null>;
+export type StoneFindingView = { id: string; finding: StoneFinding; present: boolean; setBy: string; createdAt: string };
+export type StonesState = {
+  panels: StonePanelView[];
+  latest: StonePanelView | null;
+  suggestions: FindingSuggestion[];
+  findings: StoneFindingView[];
+  confirmed: StoneFinding[];
+};
 
 /** GET /patients/:id/blood-pressure, newest first. mmHg. */
 export type BloodPressureView = { id: string; measuredAt: string; systolic: number; diastolic: number; pulse: number | null; enteredBy: string; createdAt: string };
