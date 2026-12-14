@@ -113,6 +113,20 @@ export function NutrientTargetsCard({
             ))}
         </View>
       ))}
+      {data.stoneGuidance.length > 0 && (
+        <View className="gap-1">
+          <AppText variant="label">{tr('targets.stones')}</AppText>
+          {data.stoneGuidance.map((g) => (
+            <View key={g.ruleId} className="flex-row items-start gap-2">
+              <AppText variant="caption" className="flex-1">
+                {g.audience === 'doctor' ? `${tr('targets.stonesDoctor')}: ` : '• '}
+                {g.text}
+              </AppText>
+              <RuleInfo sources={[g.source]} />
+            </View>
+          ))}
+        </View>
+      )}
       {data.weight && (
         <View className="flex-row items-start gap-2">
           <AppText variant="caption" className="flex-1">
