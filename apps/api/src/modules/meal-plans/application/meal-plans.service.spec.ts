@@ -1,3 +1,4 @@
+import { InMemoryClinicalPlanRepository } from '../../nutrition/infrastructure/clinical-plan.repositories.js';
 import { StonesService } from '../../stones/application/stones.service.js';
 import { InMemoryStoneRepository } from '../../stones/infrastructure/stones.repositories.js';
 import { readFileSync } from 'node:fs';
@@ -69,7 +70,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
     patients,
     labs,
   );
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v6.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v7.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   if (opts.dx) {
     await questionnaires.save(
@@ -105,6 +106,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
     labs,
     patients,
     new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients),
+    new InMemoryClinicalPlanRepository(),
   );
   const provider = new FakeProvider(answers);
   const repo = new InMemoryMealPlanRepository();
@@ -114,7 +116,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
     await service.settled(started.id);
     return { started, plan: await service.getForDoctor(patient.id, started.id, NOW) };
   };
-  return { service, provider, repo, generate, patientId: patient.id };
+  return { service, provider, repo, generate, targets, patientId: patient.id };
 }
 
 describe('MealPlansService (CLAUDE.md §10, §11)', () => {
@@ -129,7 +131,7 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     expect(started.status).toBe('generating');
     // a plan that misses the targets is regenerated once (bounded), then kept for the doctor
     expect(plan.attempts).toBe(plan.outcome === 'failed' ? 2 : 1);
-    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v7', schema: 3, validationRuleset: 5, model: 'fake-model' } });
+    expect(plan).toMatchObject({ status: 'awaiting_review', versions: { prompt: 'meal-plan.v7', schema: 3, validationRuleset: 6, model: 'fake-model' } });
     // the dish is expanded by the backend into its foods (raw grams × portion)
     expect(plan.days?.[0]?.meals[1]?.items[0]).toMatchObject({ ref: 'food:chicken_meat_raw', amount: 100, names: { az: expect.any(String) } });
     expect(plan.totals?.[0]?.totals.energy_kcal).toBeGreaterThan(0);
@@ -199,6 +201,29 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     await expect(s.service.getForPatient(s.patientId, started.id, NOW)).rejects.toThrow(NotFoundError);
     expect(await s.service.current(s.patientId, NOW)).toBeNull();
     await expect(s.service.review(s.patientId, started.id, { decision: 'approved' }, DOCTOR, NOW)).rejects.toMatchObject({ code: 'plan_reference_outdated' });
+  });
+
+  it('transplant (owner 2026-12-14): no menu until the doctor sets the phase and the protein target', async () => {
+    const { service, provider, targets, patientId } = await setup([PLAN], { dx: ['transplant'] });
+    await expect(service.generate(patientId, USER, NOW)).rejects.toMatchObject({ code: 'targets_requires_clinician_review' });
+    await targets.setTransplantPhase(patientId, { phase: 'stable' }, USER, NOW);
+    await expect(service.generate(patientId, USER, NOW)).rejects.toMatchObject({ code: 'targets_require_doctor' });
+    const view = await targets.setIndividualTarget(patientId, { nutrient: 'protein', minPerKg: 0.8, maxPerKg: 1 }, USER, NOW);
+    expect(view.targets.find((t) => t.nutrient === 'protein')).toMatchObject({ status: 'prescribed', min: 56, max: 70 });
+    expect(view.transplant).toMatchObject({ phase: 'stable', reconfirmDue: false });
+    expect(view.guidance.map((g) => g.ruleId)).toContain('tx.all.food_safety');
+    const later = new Date(NOW.getTime() + 60_000);
+    await targets.setTransplantPhase(patientId, { phase: 'dysfunction', note: 'kreatinin artımı, səbəb araşdırılır' }, USER, later);
+    await expect(service.generate(patientId, USER, later)).rejects.toMatchObject({ code: 'targets_requires_clinician_review' });
+    expect(provider.calls).toHaveLength(0);
+  });
+
+  it('transplant early phase: the doctor is asked to reconfirm after 3 months, never moved automatically', async () => {
+    const { targets, patientId } = await setup([PLAN], { dx: ['transplant'] });
+    await targets.setTransplantPhase(patientId, { phase: 'early' }, USER, NOW);
+    const later = new Date(NOW.getTime() + 95 * 86_400_000);
+    expect((await targets.targets(patientId, later, 'doctor')).transplant).toMatchObject({ phase: 'early', reconfirmDue: true });
+    expect((await targets.targets(patientId, NOW, 'doctor')).transplant).toMatchObject({ reconfirmDue: false });
   });
 
   it('one job at a time and at most 3 plans per 24 h', async () => {

@@ -1,3 +1,4 @@
+import { InMemoryClinicalPlanRepository } from '../../nutrition/infrastructure/clinical-plan.repositories.js';
 import { StonesService } from '../../stones/application/stones.service.js';
 import { InMemoryStoneRepository } from '../../stones/infrastructure/stones.repositories.js';
 import { readFileSync } from 'node:fs';
@@ -41,7 +42,7 @@ async function setup() {
   const patient = await patients.register({ fullName: 'Test', birthDate: new Date('1960-03-10'), sex: 'male' });
   const labs = new LabsService(new InMemoryLabResultRepository(), patients);
   const questionnaires = new QuestionnairesService(new InMemoryQuestionnaireVersionRepository(), new InMemoryQuestionnaireAnswerRepository(), { allowDraft: true }, patients, labs);
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v6.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v7.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   await questionnaires.save(
     patient.id,
@@ -56,7 +57,7 @@ async function setup() {
   const recipes = new RecipesService(new InMemoryRecipeRepository(), foods);
   await recipes.import(read('../../../../content/recipes/recipes.v2.json'), NOW);
   const dialysis = new DialysisService(new InMemoryDialysisRepository(), patients);
-  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, dialysis, labs, patients, new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients));
+  const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, dialysis, labs, patients, new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients), new InMemoryClinicalPlanRepository());
   const foodLogs = new FoodLogsService(new InMemoryFoodLogRepository(), new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), targets, patients);
   const service = new MonitoringService(loadMonitoringRules(), { allowDraft: false }, new InMemoryAssessmentRepository(), targets, foodLogs, dialysis, labs, patients, new WeightsService(new InMemoryWeightRepository(), patients));
   const eat = (date: string) =>
