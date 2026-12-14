@@ -13,6 +13,7 @@ export const SOURCE_IDS = [
   'ISRNM',
   'ISRNM_PEW',
   'EAU_UROLITHIASIS',
+  'EAU_UROLITHIASIS_2025',
   'ADA_SOC',
   'KSN_HD',
   'KDIGO2024',
@@ -117,6 +118,10 @@ const fluidRule = z.strictObject({
   /** Questionnaire answers that send the rule to the doctor instead (e.g. edema = volume overload). */
   reviewIfAnswers: z.array(z.strictObject({ field: z.string().min(1), equals: z.union([z.string(), z.boolean()]) })),
   guidance: z.string().min(1).nullable(),
+  /** Applies only for these stone types (the intake answer). */
+  stoneTypes: z.array(key).min(1).optional(),
+  /** Any of these profiles sends the rule to the doctor (e.g. CKD: no automatic fluid advice). */
+  reviewIfProfiles: z.array(key).default([]),
 });
 
 const guidelinesObject = z.strictObject({
@@ -150,8 +155,14 @@ const guidelinesObject = z.strictObject({
     /** Albumin below the lab range: protein target at the upper end of the approved range. */
     proteinAlbuminLow: z.strictObject({ governance: governanceSchema, use: z.literal('range_max') }).optional(),
     /** Conditional (stone type + metabolic evaluation): shown as guidance, never enforced automatically. */
-    animalProtein: z.array(perKgRule.extend({ stoneTypes: z.array(key).min(1).nullable() })),
-    sodium: z.array(mgRule.extend({ fluidLink: z.string().min(1).nullable() })),
+    animalProtein: z.array(
+      perKgRule.extend({
+        stoneTypes: z.array(key).min(1).nullable(),
+        /** The maximum is checked in menus (not only guidance); never with a kidney profile. */
+        enforceMax: z.boolean().default(false),
+      }),
+    ),
+    sodium: z.array(mgRule.extend({ fluidLink: z.string().min(1).nullable(), stoneTypes: z.array(key).min(1).optional() })),
     potassium: z.strictObject({ governance: governanceSchema, ...populationShape, mode: z.literal('monitor') }),
     phosphorus: z.strictObject({
       governance: governanceSchema,
@@ -234,6 +245,19 @@ const guidelinesObject = z.strictObject({
         .optional(),
     }),
 
+    /** Stone-type guidance texts (no numbers enforced): to the patient, or to the doctor as a reminder (e.g. drugs). */
+    stoneGuidance: z
+      .array(
+        z.strictObject({
+          governance: governanceSchema,
+          /** null = every stone type. */
+          stoneTypes: z.array(key).min(1).nullable(),
+          audience: z.enum(['patient', 'doctor']),
+          text: z.string().min(1),
+        }),
+      )
+      .default([]),
+
     /** Rules that live elsewhere (registry only), e.g. lab freshness in packages/domain/src/lab-dates.ts. */
     externalRules: z.array(z.strictObject({ governance: governanceSchema, location: z.string().min(1), value: z.string().min(1) })),
 });
@@ -272,6 +296,7 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   out.push(g.mealValidation.governance);
   if (g.mealValidation.pointTolerance) out.push(g.mealValidation.pointTolerance.governance);
   if (g.mealValidation.carbohydrateShare) out.push(g.mealValidation.carbohydrateShare.governance);
+  for (const r of g.stoneGuidance) out.push(r.governance);
   for (const r of g.externalRules) out.push(r.governance);
   return out;
 }

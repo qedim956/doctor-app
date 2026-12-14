@@ -187,32 +187,38 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
     protein.reason = msg('reason_albumin_low');
   }
 
-  // Animal protein (stones): conditional on stone type and metabolic evaluation → guidance only.
+  // Animal protein (stones): guidance; the maximum is checked in menus only where a rule for the
+  // patient's own stone type says so (enforceMax), and never with a kidney profile (the kidney rule decides).
   {
     const { matched } = select(g.animalProtein);
-    const applicable = matched.filter((r) => r.stoneTypes === null || ctx.stoneType === null || r.stoneTypes.includes(ctx.stoneType));
-    const r = applicable[0];
+    const stone = ctx.stoneType;
+    const specific = stone === null ? undefined : matched.find((r) => r.stoneTypes?.includes(stone));
+    const r = specific ?? matched.find((r) => r.stoneTypes === null || (ctx.stoneType === null && !r.enforceMax));
     if (r) {
       const kidney = has('ckd') || has('dkd') || has('hemodialysis') || has('transplant');
+      const enforced = r.enforceMax && !kidney && weight !== null;
       targets.push({
         ...base('animal_protein', 'g'),
         ...meta([r]),
-        status: 'info',
-        min: weight ? round(r.perKg.min * weight.kg) : null,
+        status: enforced ? 'ready' : 'info',
+        min: enforced ? null : weight ? round(r.perKg.min * weight.kg) : null,
         max: weight ? round(r.perKg.max * weight.kg) : null,
         basis: weight ? msg('basis_g_per_kg_plain', { range: fmt(r.perKg.min, r.perKg.max), kg: weight.kg }) : null,
-        reason: kidney
-          ? msg('reason_stones_with_ckd')
-          : msg('reason_stone_type_decides'),
+        reason: kidney ? msg('reason_stones_with_ckd') : enforced ? null : msg('reason_stone_type_decides'),
       });
     }
   }
 
   // Sodium: fixed maximum.
   {
-    const { matched, needsStage } = select(g.sodium);
+    const sel = select(g.sodium);
+    const needsStage = sel.needsStage;
+    // Stone-type rules apply only to their own type; an unknown type leaves them unresolved.
+    const stoneRules = sel.matched.filter((r) => r.stoneTypes);
+    const matched = sel.matched.filter((r) => !r.stoneTypes || (ctx.stoneType !== null && r.stoneTypes.includes(ctx.stoneType)));
     const t = { ...base('sodium', 'mg'), ...meta(matched) };
     if (needsStage) targets.push({ ...t, status: 'incomplete_data', reason: REASON.stage });
+    else if (stoneRules.length > 0 && ctx.stoneType === null) targets.push({ ...t, ...meta(stoneRules), status: 'incomplete_data', reason: REASON.stoneType });
     else if (matched.length === 0) {
       if (ckdLike) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
     } else if (new Set(matched.map((r) => r.maxMg)).size > 1) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.conflict });
@@ -279,4 +285,15 @@ export function labSignal(lab: { value: number; referenceHigh: number | null } |
   if (approximate === 'told_high') return 'high';
   if (approximate === 'told_normal' || approximate === 'told_low') return 'not_high';
   return 'unknown';
+}
+
+export type StoneGuidance = { ruleId: string; audience: 'patient' | 'doctor'; text: string; source: RuleSource };
+
+/** Stone guidance texts for the patient's stone type (CLAUDE.md §7: approved rules only, unless the development flag). */
+export function stoneGuidance(g: NutritionGuidelines, ctx: { profiles: readonly string[]; stoneType: string | null; allowUnapproved: boolean }): StoneGuidance[] {
+  if (!ctx.profiles.includes('stones')) return [];
+  return g.stoneGuidance
+    .filter((r) => ruleRuns(r.governance, ctx.allowUnapproved))
+    .filter((r) => r.stoneTypes === null || (ctx.stoneType !== null && r.stoneTypes.includes(ctx.stoneType)))
+    .map((r) => ({ ruleId: r.governance.id, audience: r.audience, text: r.text, source: describeRule(g.sources, r.governance) }));
 }
