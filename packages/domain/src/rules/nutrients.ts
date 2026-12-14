@@ -24,6 +24,10 @@ export type NutrientContext = {
   diagnosesAnswered: boolean;
   ckdStage: CkdStage | null;
   stoneType: string | null;
+  /** Doctor's individual targets per kg of the weight basis (always first, CLAUDE.md §25 conflict resolution). */
+  individualTargets?: Partial<Record<'protein' | 'energy', { min: number; max: number }>>;
+  /** Kidney transplant: the phase the doctor set; null = not set. */
+  transplantPhase?: TransplantPhase | null;
   /** Stone findings the doctor confirmed (24-h urine, conditions). */
   stoneFindings?: readonly string[];
   heightCm: number | null;
@@ -38,6 +42,9 @@ export type NutrientContext = {
   /** Development only: also run rules that await approval (CLAUDE.md §7). */
   allowUnapproved: boolean;
 };
+
+export const TRANSPLANT_PHASES = ['early', 'stable', 'dysfunction', 'unknown'] as const;
+export type TransplantPhase = (typeof TRANSPLANT_PHASES)[number];
 
 export type TargetNutrient =
   | 'sodium'
@@ -63,7 +70,7 @@ export type NutrientTarget = {
   /** lab_high: the latest lab is above the patient's laboratory range → "talk to your doctor". */
   alert: 'lab_high' | null;
   /** Stored alternatives for the clinician (never the default). */
-  alternatives: Array<{ kind: 'alternative' | 'prescription_only'; min: number; max: number; basis: string; source: RuleSource }>;
+  alternatives: Array<{ kind: 'alternative' | 'prescription_only' | 'reference'; min: number; max: number; basis: string; source: RuleSource }>;
   ruleIds: string[];
   sources: RuleSource[];
   reason: string | null;
@@ -125,6 +132,12 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
 
   const pop: PatientPopulation = { profiles: ctx.profiles, ckdStage: ctx.ckdStage };
   const has = (p: string) => ctx.profiles.includes(p);
+  // Transplant (not on dialysis): the doctor-set phase decides (owner decisions 2026-12-14). Phase not set,
+  // unknown, or graft dysfunction → no automatic targets: the doctor assesses first.
+  const tx = has('transplant') && !has('hemodialysis') && g.transplant !== undefined && ruleRuns(g.transplant.governance, ctx.allowUnapproved);
+  if (tx && (!ctx.transplantPhase || ctx.transplantPhase === 'unknown' || ctx.transplantPhase === 'dysfunction')) {
+    return { status: 'requires_clinician_review', weight: null, targets: [] };
+  }
   const ckdLike = has('ckd') || has('dkd');
   const weight = weightBasis(g, ctx);
   const src = (gov: Governance) => describeRule(g.sources, gov);
@@ -143,9 +156,18 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
   const perKg = <R extends PopulationRule>(nutrient: TargetNutrient, unit: NutrientTarget['unit'], rules: R[], range: (r: R) => { min: number; max: number }, unitLabel: 'basis_kcal_per_kg' | 'basis_g_per_kg') => {
     const { matched, needsStage } = select(rules);
     const t = { ...base(nutrient, unit), ...meta(matched) };
+    // The doctor's individual target comes first.
+    const own = nutrient === 'protein' || nutrient === 'energy' ? ctx.individualTargets?.[nutrient] : undefined;
+    if (own) {
+      if (!weight) return targets.push({ ...base(nutrient, unit), status: 'incomplete_data', reason: noWeight });
+      return targets.push({ ...base(nutrient, unit), status: 'prescribed', min: round(own.min * weight.kg), max: round(own.max * weight.kg), basis: msg('basis_doctor_individual', { range: fmt(own.min, own.max), kg: weight.kg }) });
+    }
+    // Transplant: no universal protein target (KDOQI 2020 has none; owner 2026-12-14): only the doctor's.
+    if (tx && nutrient === 'protein') return targets.push({ ...base(nutrient, unit), status: 'requires_clinician_review', reason: msg('reason_tx_individual') });
     if (needsStage) return targets.push({ ...t, status: 'incomplete_data', reason: REASON.stage });
     if (matched.length === 0) {
       if (ckdLike) targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
+      else if (tx) targets.push({ ...t, status: 'requires_clinician_review', reason: msg('reason_tx_individual') });
       return;
     }
     if (new Set(matched.map((r) => JSON.stringify(range(r)))).size > 1) return targets.push({ ...t, status: 'requires_clinician_review', reason: REASON.conflict });
@@ -187,6 +209,22 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
     protein.ruleIds.push(albuminRule.governance.id);
     protein.sources.push(src(albuminRule.governance));
     protein.reason = msg('reason_albumin_low');
+  }
+
+  // Early post-transplant: protein and energy only from the doctor; the literature orientation is shown, never enforced.
+  if (tx && ctx.transplantPhase === 'early' && g.transplant) {
+    const ref = g.transplant.earlyReference;
+    for (const n of ['protein', 'energy'] as const) {
+      const i = targets.findIndex((x) => x.nutrient === n);
+      if (i >= 0 && targets[i]!.status === 'prescribed') continue;
+      const range = n === 'protein' ? ref.proteinPerKg : ref.energyKcalPerKg;
+      const t: NutrientTarget = { ...base(n, n === 'protein' ? 'g' : 'kcal'), status: 'requires_clinician_review', reason: msg('reason_tx_early_individual') };
+      if (weight && ruleRuns(ref.governance, ctx.allowUnapproved)) {
+        t.alternatives.push({ kind: 'reference', min: round(range.min * weight.kg), max: round(range.max * weight.kg), basis: msg('basis_g_per_kg_plain', { range: fmt(range.min, range.max), kg: weight.kg }), source: src(ref.governance) });
+      }
+      if (i >= 0) targets[i] = t;
+      else targets.push(t);
+    }
   }
 
   // Animal protein (stones): guidance; the maximum is checked in menus only where a rule for the
@@ -291,6 +329,19 @@ export function labSignal(lab: { value: number; referenceHigh: number | null } |
 }
 
 export type StoneGuidance = { ruleId: string; audience: 'patient' | 'doctor'; text: string; requiresReview: boolean; source: RuleSource };
+export type Guidance = StoneGuidance;
+
+/** Guidance texts by profile (e.g. transplant food safety), filtered by the doctor-set transplant phase. */
+export function profileGuidance(
+  g: NutritionGuidelines,
+  ctx: { profiles: readonly string[]; transplantPhase?: TransplantPhase | null; allowUnapproved: boolean },
+): Guidance[] {
+  return g.guidance
+    .filter((r) => ruleRuns(r.governance, ctx.allowUnapproved))
+    .filter((r) => r.profiles.some((p) => ctx.profiles.includes(p)))
+    .filter((r) => !r.transplantPhases || (ctx.transplantPhase != null && (r.transplantPhases as readonly string[]).includes(ctx.transplantPhase)))
+    .map((r) => ({ ruleId: r.governance.id, audience: r.audience, text: r.text, requiresReview: false, source: describeRule(g.sources, r.governance) }));
+}
 
 /** Stone guidance texts for the patient's stone type (CLAUDE.md §7: approved rules only, unless the development flag). */
 export function stoneGuidance(

@@ -159,6 +159,7 @@ export type PlanFinding = {
     | 'salt_not_counted'
     | 'food_excluded'
     | 'food_avoid'
+    | 'food_review'
     | 'unknown_dish'
     | 'dish_meal_type'
     | 'variety'
@@ -339,6 +340,7 @@ export function validateMealPlan(
       const e = catalog.get(ref);
       const c = e ? choiceFor(e, ctx.foodChoice) : null;
       if (c?.action === 'exclude') findings.push({ severity: 'fail', code: 'food_excluded', ref, message: msg('finding_food_excluded', { ref, rules: c.ruleIds.join(', ') }) });
+      else if (c?.action === 'review') findings.push({ severity: 'review', code: 'food_review', ref, message: msg('finding_food_review', { ref, rules: c.ruleIds.join(', ') }) });
       else if (c?.action === 'avoid') findings.push({ severity: 'review', code: 'food_avoid', ref, message: msg('finding_food_avoid', { ref, rules: c.ruleIds.join(', ') }) });
     }
   }

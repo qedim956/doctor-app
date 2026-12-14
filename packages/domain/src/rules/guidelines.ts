@@ -15,6 +15,8 @@ export const SOURCE_IDS = [
   'ISRNM_PEW',
   'EAU_UROLITHIASIS',
   'EAU_UROLITHIASIS_2025',
+  'KDIGO_KTR_2009',
+  'KTR_NUTRITION_REVIEW_2023',
   'ADA_SOC',
   'KSN_HD',
   'KDIGO2024',
@@ -227,7 +229,11 @@ const guidelinesObject = z.strictObject({
           requireFindings: z.array(z.enum(STONE_FINDINGS)).min(1).optional(),
           /** Never for these profiles (e.g. citrus with a kidney profile). */
           excludeProfiles: z.array(key).default([]),
+          /** Applies only when an intake answer includes one of these values (e.g. tacrolimus or cyclosporine). */
+          requireAnswers: z.array(z.strictObject({ field: z.string().min(1), anyOf: z.array(z.string().min(1)).min(1) })).optional(),
           exclude: z.array(key),
+          /** Not in generated menus unless the doctor approves; not an absolute contraindication (e.g. pomegranate with CNIs). */
+          review: z.array(key).default([]),
           avoid: z.array(key),
           prefer: z.array(key).default([]),
         }),
@@ -268,6 +274,31 @@ const guidelinesObject = z.strictObject({
         }),
       )
       .default([]),
+
+    /** General guidance texts by profile (patient / doctor), e.g. transplant food safety. */
+    guidance: z
+      .array(
+        z.strictObject({
+          governance: governanceSchema,
+          profiles: z.array(key).min(1),
+          /** Only for these transplant phases (doctor-set); omitted = every phase. */
+          transplantPhases: z.array(z.enum(['early', 'stable', 'dysfunction'])).min(1).optional(),
+          audience: z.enum(['patient', 'doctor']),
+          text: z.string().min(1),
+        }),
+      )
+      .default([]),
+
+    /** Kidney transplant: phase handling (the doctor sets the phase; the app never moves a patient on its own). */
+    transplant: z
+      .strictObject({
+        governance: governanceSchema,
+        /** After this many months from the transplant date the doctor is asked to reconfirm an "early" phase. */
+        earlyReconfirmMonths: z.number().int().positive(),
+        /** Early phase: literature orientation shown to the doctor only, never enforced. */
+        earlyReference: z.strictObject({ governance: governanceSchema, proteinPerKg: range, energyKcalPerKg: range }),
+      })
+      .optional(),
 
     /** 24-h urine panel: reference limits the app uses only to SUGGEST a finding; the doctor confirms. */
     urinePanel: z
@@ -326,6 +357,8 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   if (g.mealValidation.carbohydrateShare) out.push(g.mealValidation.carbohydrateShare.governance);
   for (const r of g.stoneGuidance) out.push(r.governance);
   if (g.urinePanel) out.push(g.urinePanel.governance, g.urinePanel.findingsGovernance);
+  for (const r of g.guidance) out.push(r.governance);
+  if (g.transplant) out.push(g.transplant.governance, g.transplant.earlyReference.governance);
   for (const r of g.externalRules) out.push(r.governance);
   return out;
 }
