@@ -24,8 +24,8 @@ import {
 } from '../infrastructure/nutrient-prescription.repositories.js';
 import { NUTRITION_CONFIG, type NutritionConfig } from './nutrition.service.js';
 
-/** Bump when the calculation changes (CLAUDE.md §8). v2: nutrition-guidelines reference (2026-12-05). */
-export const NUTRIENT_ENGINE_VERSION = 2;
+/** Bump when the calculation changes (CLAUDE.md §8). v2: nutrition-guidelines reference (2026-12-05). v3: several prescription-only protein ranges, HbA1c and stone type in food choice, protein at the range maximum when albumin is low (2026-12-13). */
+export const NUTRIENT_ENGINE_VERSION = 3;
 
 const num = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'number' ? a.value : null);
 const str = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'string' ? a.value : null);
@@ -60,6 +60,11 @@ export class NutrientTargetsService {
       const l = latestLabs.find((x) => x.type === type && x.freshness === 'fresh');
       return l ? { value: l.value, referenceHigh: l.referenceHigh } : null;
     };
+    // HbA1c relieves the diabetes food list only when fresh (CLAUDE.md §6; food_choice.diabetes.*).
+    const hba1c = latestLabs.find((x) => x.type === 'hba1c' && x.freshness === 'fresh');
+    // Low albumin only against the laboratory's own lower limit, and only when fresh (no app number).
+    const albumin = latestLabs.find((x) => x.type === 'albumin' && x.freshness === 'fresh');
+    const albuminLow = !!albumin && albumin.referenceLow !== null && albumin.value < albumin.referenceLow;
     const stage = str(answers['ckd.stage']);
     const inputs = {
       profiles: state?.progress.profiles ?? [],
@@ -67,6 +72,8 @@ export class NutrientTargetsService {
       diagnosesAnswered: answers['dx.conditions'] !== undefined,
       ckdStage: isStage(stage) ? stage : null,
       stoneType: str(answers['stones.type']),
+      hba1cPercent: hba1c ? hba1c.value : null,
+      albuminLow,
       heightCm: num(answers['core.height']),
       weightKg: num(answers['core.weight']),
       dryWeightKg: summary.currentDryWeightKg,
@@ -102,8 +109,8 @@ export class NutrientTargetsService {
   }
 
   /** Food-choice lists for a menu: approved rules only, unless the development flag (CLAUDE.md §7). */
-  foodChoice(profiles: readonly string[], potassiumHigh: boolean): FoodChoice {
-    return foodChoices(this.guidelines, { profiles, potassiumHigh, allowUnapproved: this.config.allowDraft });
+  foodChoice(ctx: { profiles: readonly string[]; potassiumHigh: boolean; hba1cPercent: number | null; stoneType: string | null }): FoodChoice {
+    return foodChoices(this.guidelines, { ...ctx, allowUnapproved: this.config.allowDraft });
   }
 
   async prescribe(patientId: string, input: NutrientPrescriptionInput, doctorUserId: string, now: Date) {

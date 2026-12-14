@@ -2252,6 +2252,84 @@
     "water_g": 11.9,
     "oxalate_mg": null
    }
+  },
+  {
+   "key": "cumin_seed",
+   "fdcId": 170923,
+   "category": "spices",
+   "state": "prepared",
+   "name": {
+    "az": "Zirə",
+    "ru": "Зира (кумин)",
+    "en": "Spices, cumin seed"
+   },
+   "sourceDescription": "Spices, cumin seed",
+   "per100g": {
+    "energy_kcal": 375.0,
+    "protein_g": 17.81,
+    "carbohydrate_g": 44.24,
+    "fat_g": 22.27,
+    "fiber_g": 10.5,
+    "sugar_g": 2.25,
+    "sodium_mg": 168.0,
+    "potassium_mg": 1788.0,
+    "phosphorus_mg": 499.0,
+    "calcium_mg": 931.0,
+    "water_g": 8.06,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "coriander_seed",
+   "fdcId": 170922,
+   "category": "spices",
+   "state": "prepared",
+   "name": {
+    "az": "Keşniş toxumu",
+    "ru": "Кориандр (семена)",
+    "en": "Spices, coriander seed"
+   },
+   "sourceDescription": "Spices, coriander seed",
+   "per100g": {
+    "energy_kcal": 298.0,
+    "protein_g": 12.37,
+    "carbohydrate_g": 54.99,
+    "fat_g": 17.77,
+    "fiber_g": 41.9,
+    "sugar_g": null,
+    "sodium_mg": 35.0,
+    "potassium_mg": 1267.0,
+    "phosphorus_mg": 409.0,
+    "calcium_mg": 709.0,
+    "water_g": 8.86,
+    "oxalate_mg": null
+   }
+  },
+  {
+   "key": "thyme_fresh",
+   "fdcId": 173470,
+   "category": "herbs",
+   "state": "raw",
+   "name": {
+    "az": "Kəklikotu (təzə)",
+    "ru": "Тимьян (свежий)",
+    "en": "Thyme, fresh"
+   },
+   "sourceDescription": "Thyme, fresh",
+   "per100g": {
+    "energy_kcal": 101.0,
+    "protein_g": 5.56,
+    "carbohydrate_g": 24.45,
+    "fat_g": 1.68,
+    "fiber_g": 14.0,
+    "sugar_g": null,
+    "sodium_mg": 9.0,
+    "potassium_mg": 609.0,
+    "phosphorus_mg": 106.0,
+    "calcium_mg": 405.0,
+    "water_g": 65.11,
+    "oxalate_mg": null
+   }
   }
  ]
 }

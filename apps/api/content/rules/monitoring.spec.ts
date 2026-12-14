@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { addMonths, assessDiary, assessmentsDue, createAssessmentSchema, type DiaryDayInput, monitoringRulesSchema, type PlanValues, type Population, pewSignals } from '@clinic/domain';
 
-// Monitoring rules (monitoring v1) with the real file.
+// Monitoring rules (monitoring v2) with the real file.
 
-const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v1.json', import.meta.url), 'utf8')));
+const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v2.json', import.meta.url), 'utf8')));
 const HD: Population = { profiles: ['hemodialysis'], ckdStage: null };
 const CKD4: Population = { profiles: ['ckd'], ckdStage: 'g4' };
 
@@ -20,12 +20,13 @@ const totals = (protein: number | null, energy: number): PlanValues => ({
 });
 const day = (date: string, protein: number | null = 70, energy = 2100): DiaryDayInput => ({ date, entries: 3, totals: totals(protein, energy) });
 
-describe('monitoring v1: registry', () => {
-  it('approved by the clinical owner; numeric PEW criteria await approval', () => {
+describe('monitoring v2: registry', () => {
+  it('approved by the clinical owner: intake (2026-12-13), BMI and weight loss (2026-12-14); the albumin message stays off', () => {
     expect(m.status).toBe('approved');
-    expect(m.pewSignals.bmi.governance.approval).toBe('requires_approval');
-    expect(m.pewSignals.intake.governance.approval).toBe('requires_approval');
-    expect(m.pewSignals.albuminBelowLabRange.governance.approval).toBe('reconfirm');
+    expect(m.pewSignals.bmi.governance.approval).toBe('approved');
+    expect(m.pewSignals.intake.governance.approval).toBe('approved');
+    expect(m.pewSignals.weightLoss.governance.approval).toBe('approved');
+    expect(m.pewSignals.albuminBelowLabRange.governance.approval).toBe('requires_approval');
   });
 });
 
@@ -102,16 +103,16 @@ describe('PEW signals ("talk to your dietitian", no diagnosis)', () => {
   const diary = (allowUnapproved: boolean, protein = 40) =>
     assessDiary(m, { population: HD, days: [day('2026-12-01', protein), day('2026-12-02', protein), day('2026-12-03', protein)], dialysisDates: new Set(['2026-12-01']), weightKg: 70, allowUnapproved });
 
-  it('approved rules only: albumin below the laboratory range; BMI and intake wait for approval', () => {
+  it('approved rules: BMI < 23 and diary intake; the albumin message (rejected) does not run', () => {
     const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: 35 }, bmi: 20, diary: diary(false), weights: [], today: '2026-12-05', allowUnapproved: false });
     expect(r).toMatchObject({ status: 'evaluated', message: 'Qidalanmanızı dietoloqunuzla müzakirə edin.' });
     if (r.status !== 'evaluated') throw new Error('x');
-    expect(r.signals.map((s) => s.kind)).toEqual(['albumin_below_lab_range']);
+    expect(r.signals.map((s) => s.kind)).toEqual(['bmi_low', 'protein_intake_low']);
   });
 
-  it('albumin without the laboratory range is not evaluated (no app number)', () => {
-    const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: null }, bmi: null, diary: diary(false), weights: [], today: '2026-12-05', allowUnapproved: false });
-    expect(r).toMatchObject({ status: 'evaluated', signals: [], message: null, notEvaluated: ['albumin_below_lab_range'] });
+  it('normal intake and a low albumin: no signal, no message', () => {
+    const r = pewSignals(m, { population: HD, albumin: { value: 32, referenceLow: 35 }, bmi: null, diary: diary(false, 80), weights: [], today: '2026-12-05', allowUnapproved: false });
+    expect(r).toMatchObject({ status: 'evaluated', signals: [], message: null });
   });
 
   it('with the pending criteria allowed (draft mode): BMI and diary intake per kg', () => {
@@ -120,13 +121,12 @@ describe('PEW signals ("talk to your dietitian", no diagnosis)', () => {
     expect(r.signals.map((s) => s.kind)).toEqual(['bmi_low', 'protein_intake_low']);
   });
 
-  it('weight loss waits for approval; in draft mode > 5 % in 3 months or > 10 % in 6 months', () => {
+  it('weight loss (approved 2026-12-14): > 5 % in 3 months or > 10 % in 6 months', () => {
     const w = (measuredOn: string, weightKg: number) => ({ measuredOn, weightKg });
     const base = { population: HD, albumin: null, bmi: null, diary: { status: 'not_applicable' as const }, today: '2026-12-05' };
     const approvedOnly = pewSignals(m, { ...base, weights: [w('2026-10-01', 70), w('2026-12-01', 65)], allowUnapproved: false });
     if (approvedOnly.status !== 'evaluated') throw new Error('x');
-    expect(approvedOnly.signals).toEqual([]);
-    expect(approvedOnly.notEvaluated).not.toContain('weight_loss');
+    expect(approvedOnly.signals.map((s) => s.kind)).toEqual(['weight_loss']);
 
     const draft = (weights: Array<{ measuredOn: string; weightKg: number }>) => {
       const r = pewSignals(m, { ...base, weights, allowUnapproved: true });

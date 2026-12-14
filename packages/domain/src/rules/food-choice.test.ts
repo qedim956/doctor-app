@@ -29,4 +29,26 @@ describe('foodChoices (CLAUDE.md §7)', () => {
     expect(choiceFor({ foodKeys: ['potato', 'banana'] }, c)).toEqual({ action: 'exclude', ruleIds: ['k.hd'] });
     expect(choiceFor({ foodKeys: ['rice'] }, c)).toBeNull();
   });
+
+  it('diabetes list: excluded until a fresh HbA1c is below the threshold, then avoided (owner decision 2026-12-13)', () => {
+    const d = {
+      foodChoice: [
+        { governance: gov('dm'), profiles: ['diabetes'], when: 'hba1c_not_below' as const, hba1cPercent: 6.5, exclude: ['rice'], avoid: [] },
+        { governance: gov('dm.relieved'), profiles: ['diabetes'], when: 'hba1c_below' as const, hba1cPercent: 6.5, exclude: [], avoid: ['rice'] },
+      ],
+    };
+    const at = (hba1cPercent: number | null) => foodChoices(d, { profiles: ['diabetes'], potassiumHigh: false, hba1cPercent, allowUnapproved: false });
+    expect(at(null).exclude.has('rice')).toBe(true); // missing or stale never relieves
+    expect(at(6.5).exclude.has('rice')).toBe(true);
+    expect(at(6.4).exclude.has('rice')).toBe(false);
+    expect(at(6.4).avoid.has('rice')).toBe(true);
+  });
+
+  it('stone-type rules apply only to that stone type', () => {
+    const d = { foodChoice: [{ governance: gov('ox'), profiles: ['stones'], when: 'always' as const, stoneTypes: ['calcium_oxalate'], exclude: [], avoid: ['spinach'] }] };
+    const of = (stoneType: string | null) => foodChoices(d, { profiles: ['stones'], potassiumHigh: false, stoneType, allowUnapproved: false }).avoid.has('spinach');
+    expect(of('calcium_oxalate')).toBe(true);
+    expect(of('uric_acid')).toBe(false);
+    expect(of(null)).toBe(false);
+  });
 });

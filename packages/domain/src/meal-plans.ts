@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { FoodCategory, FoodNutrient } from './foods.js';
 import type { NutrientTarget } from './rules/nutrients.js';
-import type { NutritionGuidelines } from './rules/guidelines.js';
+import { type NutritionGuidelines, ruleRuns } from './rules/guidelines.js';
 import { msg } from './text.js';
 import { choiceFor, type FoodChoice } from './rules/food-choice.js';
 
@@ -162,7 +162,10 @@ export type PlanFinding = {
     | 'unknown_dish'
     | 'dish_meal_type'
     | 'variety'
-    | 'bread_limit';
+    | 'bread_limit'
+    | 'protein_repeat'
+    | 'snack_repeat'
+    | 'carb_share';
   day?: number;
   nutrient?: PlanNutrient;
   value?: number;
@@ -239,7 +242,7 @@ export function validateMealPlan(
   catalog: Map<string, CatalogEntry>,
   targets: NutrientTarget[],
   ruleset: MealValidationRuleset,
-  ctx: { allergiesText: string | null; foodChoice?: FoodChoice; extraFindings?: PlanFinding[] },
+  ctx: { allergiesText: string | null; foodChoice?: FoodChoice; extraFindings?: PlanFinding[]; profiles?: readonly string[]; allowUnapproved?: boolean },
 ): { outcome: MealPlanOutcome; findings: PlanFinding[]; days: DayTotals[] } {
   const findings: PlanFinding[] = [...(ctx.extraFindings ?? [])];
 
@@ -273,6 +276,10 @@ export function validateMealPlan(
   const days = computeDayTotals(plan, catalog);
   // Tolerance only where the reference allows it (energy); never for K, P, Na, fluid or other safety limits.
   const tol = (n: NutrientTarget['nutrient']) => ((ruleset.toleranceAppliesTo as readonly string[]).includes(n) ? ruleset.tolerancePercent / 100 : 0);
+  // A single-value protein target (e.g. 0.8 g/kg) cannot be hit exactly: approved ±% for the check only, the target stays.
+  const point = ruleset.pointTolerance && ruleRuns(ruleset.pointTolerance.governance, ctx.allowUnapproved ?? false) ? ruleset.pointTolerance : null;
+  const tolFor = (target: NutrientTarget) =>
+    point && target.nutrient === 'protein' && target.min !== null && target.min === target.max ? point.protein / 100 : tol(target.nutrient);
 
   for (const target of targets) {
     const n = TARGET_TO_PLAN[target.nutrient];
@@ -282,7 +289,7 @@ export function validateMealPlan(
       continue;
     }
     if (target.status !== 'ready' && target.status !== 'prescribed') continue;
-    const t = tol(target.nutrient);
+    const t = tolFor(target);
     for (const { day, totals } of days) {
       const v = totals[n];
       if (v === null) {
@@ -298,6 +305,28 @@ export function validateMealPlan(
         if (v < lo || v > hi) findings.push({ severity: 'fail', code: 'out_of_range', day, nutrient: n, value: v, limit, message: msg('finding_out_of_range', { day, nutrient: n, value: v, lo: round1(lo), hi: round1(hi) }) });
       } else if (target.min !== null && v < target.min * (1 - t)) {
         findings.push({ severity: 'fail', code: 'below_min', day, nutrient: n, value: v, limit, message: msg('finding_below_min', { day, nutrient: n, value: v, min: target.min }) });
+      }
+    }
+  }
+
+  // Diabetes: carbohydrate spread over the day's meals (share of the day's own total; no fixed daily target exists).
+  const share = ruleset.carbohydrateShare;
+  if (share && ruleRuns(share.governance, ctx.allowUnapproved ?? false) && share.profiles.some((p) => ctx.profiles?.includes(p))) {
+    for (const d of plan.days) {
+      const carbs = d.meals.map((m) => ({
+        type: m.meal_type,
+        g: m.items.reduce<number | null>((s, i) => {
+          const v = catalog.get(i.ref)?.values.carbohydrate_g;
+          return s === null || v === null || v === undefined ? null : s + v * factor(i.unit, i.amount);
+        }, 0),
+      }));
+      if (carbs.some((c) => c.g === null)) continue; // unknown values are reported above per day
+      const total = carbs.reduce((s, c) => s + (c.g ?? 0), 0);
+      if (total <= 0) continue;
+      for (const c of carbs) {
+        const max = c.type === 'snack' ? share.snackMaxPercent : share.mainMealMaxPercent;
+        const pct = round1(((c.g ?? 0) / total) * 100);
+        if (pct > max) findings.push({ severity: 'fail', code: 'carb_share', day: d.day, nutrient: 'carbohydrate_g', message: msg('finding_carb_share', { day: d.day, meal: c.type, pct, max }) });
       }
     }
   }

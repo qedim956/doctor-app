@@ -18,7 +18,7 @@ const NOW = new Date('2026-12-02T10:00:00.000Z');
 const USER = '11111111-1111-4111-8111-111111111111';
 const DOCTOR = '22222222-2222-4222-8222-222222222222';
 const intake: unknown = JSON.parse(
-  readFileSync(new URL('../../../../content/questionnaires/intake.v5.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../content/questionnaires/intake.v6.json', import.meta.url), 'utf8'),
 );
 
 async function setup(allowDraft = true, asDraft = false) {
@@ -57,7 +57,7 @@ async function setup(allowDraft = true, asDraft = false) {
   return { nutrition, dialysis, diagnoses, urine, patientId: patient.id };
 }
 
-describe('NutritionService.fluidTarget with the real reference (nutrition-guidelines v2)', () => {
+describe('NutritionService.fluidTarget with the real reference (nutrition-guidelines v3)', () => {
   it('hemodialysis: the app calculates no limit → monitoring; urine is shown, not used for a number', async () => {
     const { nutrition, diagnoses, urine, patientId } = await setup();
     await diagnoses(['hemodialysis']);
@@ -66,7 +66,7 @@ describe('NutritionService.fluidTarget with the real reference (nutrition-guidel
     expect(r.resolution).toMatchObject({ status: 'monitoring', reason: 'prescription_only', source: { sourceId: 'UKKA_HD' } });
     expect(r.intakeTarget).toBeNull();
     expect(r.remindToDrink).toBe(false);
-    expect(r).toMatchObject({ ruleset: { key: 'nutrition-guidelines', version: 2, status: 'approved' }, engineVersion: 3 });
+    expect(r).toMatchObject({ ruleset: { key: 'nutrition-guidelines', version: 3, status: 'approved' }, engineVersion: 3 });
     expect(r.inputs.residualUrine).toEqual({ volumeMl: 300, measuredOn: '2026-11-30', fresh: true });
   });
 
@@ -86,7 +86,7 @@ describe('NutritionService.fluidTarget with the real reference (nutrition-guidel
     const r = await nutrition.fluidTarget(patientId, NOW);
     expect(r.resolution).toMatchObject({
       status: 'guideline',
-      recommendations: [{ parameter: 'urine_volume', ml: 2000, upperMl: 2500, source: { sourceId: 'EAU_UROLITHIASIS', approval: 'reconfirm' } }],
+      recommendations: [{ parameter: 'urine_volume', ml: 2000, upperMl: 2500, source: { sourceId: 'EAU_UROLITHIASIS', approval: 'approved' } }],
     });
     expect(r.intakeTarget).toBeNull();
     expect(r.remindToDrink).toBe(true);
@@ -129,8 +129,8 @@ describe('NutritionService.idwgMonitor (hemodialysis monitor)', () => {
       ['2026-11-28', 12.5, true],
       ['2026-11-30', null, false],
     ]);
-    // "Sustained" is not defined yet: not evaluated.
-    expect(m.aboveTargetWeight.alert).toBeNull();
+    // "Sustained" = 2 consecutive sessions (owner decision 2026-12-13): evaluated, not above here.
+    expect(m.aboveTargetWeight.alert).toBe(false);
   });
 
   it('flags IDWG ≥ 4 % of dry weight; a missing value is not an alert', async () => {

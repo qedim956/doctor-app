@@ -15,6 +15,8 @@ export const SOURCE_IDS = [
   'EAU_UROLITHIASIS',
   'ADA_SOC',
   'KSN_HD',
+  'KDIGO2024',
+  'KDIGO2022_DM',
   'CLINICAL_OWNER',
   'SOFTWARE',
 ] as const;
@@ -92,6 +94,8 @@ export const populationShape = {
   ckdStages: z.array(z.enum(CKD_STAGES)).nullable(),
   excludeProfiles: z.array(key),
   excludeCkdStages: z.array(z.enum(CKD_STAGES)),
+  /** Every one of these profiles must also be present (a combination, e.g. diabetes + hemodialysis). */
+  requireProfiles: z.array(key).optional(),
 };
 
 const perKgRule = z.strictObject({ governance: governanceSchema, ...populationShape, perKg: range });
@@ -136,10 +140,15 @@ const guidelinesObject = z.strictObject({
       perKgRule.extend({
         /** Stored only, never the default (e.g. ISRNM simplified range). */
         alternativeRange: z.strictObject({ governance: governanceSchema, perKg: range }).nullable(),
-        /** Applied only when a clinician prescribed it (e.g. very low protein + keto-analogues). */
-        prescriptionOnlyRange: z.strictObject({ governance: governanceSchema, perKg: range }).nullable(),
+        /** Applied only when a clinician prescribed it (e.g. low protein, very low protein + keto-analogues). */
+        prescriptionOnlyRange: z
+          .union([z.strictObject({ governance: governanceSchema, perKg: range }), z.array(z.strictObject({ governance: governanceSchema, perKg: range })).min(1)])
+          .nullable()
+          .transform((v) => (v === null ? [] : Array.isArray(v) ? v : [v])),
       }),
     ),
+    /** Albumin below the lab range: protein target at the upper end of the approved range. */
+    proteinAlbuminLow: z.strictObject({ governance: governanceSchema, use: z.literal('range_max') }).optional(),
     /** Conditional (stone type + metabolic evaluation): shown as guidance, never enforced automatically. */
     animalProtein: z.array(perKgRule.extend({ stoneTypes: z.array(key).min(1).nullable() })),
     sodium: z.array(mgRule.extend({ fluidLink: z.string().min(1).nullable() })),
@@ -195,7 +204,11 @@ const guidelinesObject = z.strictObject({
           governance: governanceSchema,
           profiles: z.array(key).min(1),
           match: z.enum(['any', 'all']).default('any'),
-          when: z.enum(['always', 'potassium_high']),
+          when: z.enum(['always', 'potassium_high', 'hba1c_not_below', 'hba1c_below']),
+          /** Threshold for the hba1c conditions (%): a fresh HbA1c below it relieves; missing or stale never does. */
+          hba1cPercent: z.number().positive().optional(),
+          /** Applies only for these stone types (the intake answer). */
+          stoneTypes: z.array(key).min(1).optional(),
           exclude: z.array(key),
           avoid: z.array(key),
           prefer: z.array(key).default([]),
@@ -213,6 +226,12 @@ const guidelinesObject = z.strictObject({
       requiredMeals: z.array(z.enum(['breakfast', 'lunch', 'dinner', 'snack'])).min(1),
       doctorApproval: z.literal('always'),
       animalProteinCategories: z.array(z.string()).min(1),
+      /** Tolerance for a single-value target (min = max), only for these nutrients; never widens a range. */
+      pointTolerance: z.strictObject({ governance: governanceSchema, protein: z.number().min(0).max(20) }).optional(),
+      /** Diabetes: the most carbohydrate one meal may hold, as a share of the day's total (a hard technical limit). */
+      carbohydrateShare: z
+        .strictObject({ governance: governanceSchema, profiles: z.array(z.string()).min(1), mainMealMaxPercent: z.number().min(1).max(100), snackMaxPercent: z.number().min(1).max(100) })
+        .optional(),
     }),
 
     /** Rules that live elsewhere (registry only), e.g. lab freshness in packages/domain/src/lab-dates.ts. */
@@ -238,8 +257,9 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   for (const r of g.protein) {
     out.push(r.governance);
     if (r.alternativeRange) out.push(r.alternativeRange.governance);
-    if (r.prescriptionOnlyRange) out.push(r.prescriptionOnlyRange.governance);
+    for (const p of r.prescriptionOnlyRange) out.push(p.governance);
   }
+  if (g.proteinAlbuminLow) out.push(g.proteinAlbuminLow.governance);
   for (const r of g.animalProtein) out.push(r.governance);
   for (const r of g.sodium) out.push(r.governance);
   out.push(g.potassium.governance, g.phosphorus.governance, g.phosphorus.sourceByCategory.governance);
@@ -250,6 +270,8 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   for (const r of g.fluid.rules) out.push(r.governance);
   for (const r of g.foodChoice) out.push(r.governance);
   out.push(g.mealValidation.governance);
+  if (g.mealValidation.pointTolerance) out.push(g.mealValidation.pointTolerance.governance);
+  if (g.mealValidation.carbohydrateShare) out.push(g.mealValidation.carbohydrateShare.governance);
   for (const r of g.externalRules) out.push(r.governance);
   return out;
 }
@@ -284,11 +306,12 @@ export type PatientPopulation = { profiles: string[]; ckdStage: CkdStage | null 
  * (the rule might apply: report missing data, never guess the stage).
  */
 export function matchPopulation(
-  rule: { profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[] },
+  rule: { profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[]; requireProfiles?: string[] },
   p: PatientPopulation,
 ): 'match' | 'no' | 'needs_stage' {
   const has = (x: string) => p.profiles.includes(x);
   if (rule.excludeProfiles.some(has)) return 'no';
+  if (rule.requireProfiles && !rule.requireProfiles.every(has)) return 'no';
   const ckdLike = has('ckd') || has('dkd');
   if (ckdLike && rule.excludeCkdStages.length > 0) {
     if (p.ckdStage === null) return 'needs_stage';

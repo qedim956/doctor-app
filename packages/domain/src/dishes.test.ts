@@ -48,4 +48,39 @@ describe('dish templates', () => {
     const big = expandMenu(menu([meal('breakfast', 'b.omelet', 1.5), meal('lunch', 'l.soup')]), [soup, omelet], all);
     expect(menuRuleFindings(big.plan, big.dishIds, rules, { diabetes: false, isBread: (ref) => ref.startsWith('food:bread') }).some((x) => x.code === 'bread_limit')).toBe(true);
   });
+
+  it('potassium-flagged dishes drop out while potassium is high', () => {
+    const fish = dish('d.fish', ['dinner'], [{ foods: ['fish'], grams: 100 }], { excludeWhenPotassiumHigh: true });
+    expect(availableDishes({ dishes: [fish] }, { allowed: all, month: 1, allowUnapproved: false, potassiumHigh: false })).toHaveLength(1);
+    expect(availableDishes({ dishes: [fish] }, { allowed: all, month: 1, allowUnapproved: false, potassiumHigh: true })).toHaveLength(0);
+  });
+
+  it('lunch and dinner of one day must not share the main protein; snacks of one day differ', () => {
+    const l = dish('l.chicken', ['lunch'], [{ foods: ['chicken'], grams: 100 }], { mainProtein: 'chicken' });
+    const d1 = dish('d.chicken', ['dinner'], [{ foods: ['chicken'], grams: 100 }], { mainProtein: 'chicken' });
+    const d2 = dish('d.fish', ['dinner'], [{ foods: ['fish'], grams: 100 }], { mainProtein: 'fish' });
+    const apple = dish('s.apple', ['snack'], [{ foods: ['apple'], grams: 100 }]);
+    const pear = dish('s.pear', ['snack'], [{ foods: ['pear'], grams: 100 }]);
+    const ds = [l, d1, d2, apple, pear];
+    const codes = (meals: AiMenu['days'][number]['meals']) => {
+      const e = expandMenu(menu(meals), ds, all);
+      return menuRuleFindings(e.plan, e.dishIds, rules, { diabetes: true, isBread: () => false, dishes: ds }).map((x) => x.code);
+    };
+    expect(codes([meal('lunch', 'l.chicken'), meal('dinner', 'd.chicken'), meal('snack', 's.apple'), meal('snack', 's.pear')])).toContain('protein_repeat');
+    const ok = codes([meal('lunch', 'l.chicken'), meal('dinner', 'd.fish'), meal('snack', 's.apple'), meal('snack', 's.pear')]);
+    expect(ok).not.toContain('protein_repeat');
+    expect(ok).not.toContain('snack_repeat');
+    expect(codes([meal('lunch', 'l.chicken'), meal('dinner', 'd.fish'), meal('snack', 's.apple'), meal('snack', 's.apple')])).toContain('snack_repeat');
+  });
+});
+
+
+describe('portion scaling (owner decision 2026-12-13)', () => {
+  it('a larger portion never scales oil, salt, spices or herbs above the template', () => {
+    const d = dish('l.x', ['lunch'], [{ foods: ['beef'], grams: 100 }, { foods: ['oil'], grams: 5 }]);
+    const e = expandMenu({ language: 'az', days: [{ day: 1, meals: [meal('lunch', 'l.x', 1.25)] }] } as AiMenu, [d], all, (k) => k === 'oil');
+    expect(e.plan.days[0]!.meals[0]!.items.map((i) => [i.ref, i.amount])).toEqual([['food:beef', 125], ['food:oil', 5]]);
+    const small = expandMenu({ language: 'az', days: [{ day: 1, meals: [meal('lunch', 'l.x', 0.75)] }] } as AiMenu, [d], all, (k) => k === 'oil');
+    expect(small.plan.days[0]!.meals[0]!.items.map((i) => i.amount)).toEqual([75, 4]);
+  });
 });

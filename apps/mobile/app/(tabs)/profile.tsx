@@ -19,7 +19,7 @@ const LANGUAGES: Array<{ locale: Locale; label: string }> = [
   { locale: 'en', label: 'English' },
 ];
 
-const DIAGNOSES = ['ckd', 'dkd', 'diabetes', 'hemodialysis', 'stones', 'transplant', 'glomerular'] as const;
+const DIAGNOSES = ['ckd', 'dkd', 'diabetes', 'prediabetes', 'hemodialysis', 'stones', 'transplant', 'glomerular'] as const;
 const isDiagnosis = (p: string): p is (typeof DIAGNOSES)[number] => (DIAGNOSES as readonly string[]).includes(p);
 
 function Row({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle?: string; onPress: () => void }) {
