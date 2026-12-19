@@ -21,10 +21,11 @@ import { FoodsModule } from './modules/foods/foods.module.js';
 import { RecipesModule } from './modules/recipes/recipes.module.js';
 import { MealPlansModule } from './modules/meal-plans/meal-plans.module.js';
 import { FoodLogsModule } from './modules/food-logs/food-logs.module.js';
+import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { QuestionnairesModule } from './modules/questionnaires/questionnaires.module.js';
 
 @Module({
-  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule, MealPlansModule, FoodLogsModule, MonitoringModule, WeightsModule, StonesModule, VitalsModule, AdminModule, OpenApiModule],
+  imports: [DbModule, AuditModule, AuthModule, PatientsModule, LabsModule, FluidsModule, QuestionnairesModule, CareTeamModule, ClinicalNotesModule, NutritionModule, DialysisModule, FoodsModule, RecipesModule, MealPlansModule, FoodLogsModule, AssistantModule, MonitoringModule, WeightsModule, StonesModule, VitalsModule, AdminModule, OpenApiModule],
   controllers: [AppController],
   providers: [AppService],
 })

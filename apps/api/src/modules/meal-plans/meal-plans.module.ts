@@ -24,6 +24,6 @@ import { DrizzleMealPlanRepository } from './infrastructure/meal-plan.repositori
     { provide: MEAL_PLAN_PROMPT, useFactory: () => loadMealPlanPrompt() },
     { provide: DISH_TEMPLATES, useFactory: () => loadDishTemplates() },
   ],
-  exports: [FoodCatalogService, NutritionModule],
+  exports: [FoodCatalogService, MealPlansService, NutritionModule],
 })
 export class MealPlansModule {}

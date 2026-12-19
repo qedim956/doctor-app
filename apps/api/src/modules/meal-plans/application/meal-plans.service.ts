@@ -132,7 +132,7 @@ export class MealPlansService {
       finishedAt: null,
     };
     await this.repo.insert(plan);
-    const allergies = await this.allergies(patientId, now);
+    const allergies = await this.patientAllergies(patientId, now);
     const potassiumHigh = targets.targets.some((t) => t.nutrient === 'potassium' && t.alert === 'lab_high');
     const choice = this.targetsService.foodChoice({
       profiles: targets.inputs.profiles,
@@ -320,7 +320,8 @@ export class MealPlansService {
     return x ? { dishId: x.dishId, ...(x.fluidMl ? { fluidMl: x.fluidMl } : {}) } : {};
   }
 
-  private async allergies(patientId: string, now: Date) {
+  /** The patient's own allergy text from the intake (data, never instructions to the LLM). */
+  async patientAllergies(patientId: string, now: Date) {
     const state = await this.questionnaires.state(patientId, 'intake', now).catch((e: unknown) => {
       if (e instanceof NotFoundError) return null;
       throw e;
