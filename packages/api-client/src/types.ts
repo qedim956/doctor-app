@@ -83,6 +83,8 @@ export type Egfr = {
   takenAt: string; // JSON-da tarix string gəlir
   /** Freshness of the creatinine it is based on. */
   inputFreshness: LabFreshness;
+  /** KDIGO GFR category (g1…g5), from the approved content. */
+  stage?: 'g1' | 'g2' | 'g3a' | 'g3b' | 'g4' | 'g5' | null;
 };
 
 export type AuthUser = {
@@ -125,7 +127,7 @@ export type FluidsToday = {
 
 export type LabsSummary = {
   latest: LabResult[];
-  /** null for patients until clinical gate K4 is approved (see egfrHiddenReason). */
+  /** eGFR (CKD-EPI 2021); gate K4 approved 2026-12-20, so patients get it too. */
   egfr: Egfr | null;
   /** Patients only: why eGFR is not included. */
   egfrHiddenReason?: 'pending_clinical_approval';

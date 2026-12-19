@@ -1,6 +1,8 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { msg } from '@clinic/domain';
-import type { LabType, UserRole } from '@clinic/domain';
+import type { CkdStage, LabType, UserRole } from '@clinic/domain';
+import { stageOfEgfr } from '@clinic/domain';
+import { loadMonitoringRules } from '../../../common/clinical-rules/guidelines.loader.js';
 import { EGFR_APPROVED_FOR_PATIENTS } from '../domain/clinical-gates.js';
 import { calcAge, calcEgfrCkdEpi2021, LAB_FRESHNESS_MONTHS, type LabFreshness, PAGE_LIMIT_DEFAULT, type PageQuery, toPage } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
@@ -105,20 +107,18 @@ export class LabsService {
       takenAt: Date;
       /** Freshness of the creatinine it is based on: only `fresh` counts as current (CLAUDE.md §8). */
       inputFreshness: LabFreshness;
+      /** KDIGO GFR category of this value (approved content, gate K4 decided 2026-12-20). */
+      stage: CkdStage | null;
     } = null;
 
     if (creatinineLab) {
       const creatinine = creatinineLab.toSnapshot();
       const age = calcAge(birthDate, creatinine.takenAt); // analiz tarixinə görə yaş
       if (age >= 18) {
+        const value = Math.round(calcEgfrCkdEpi2021({ creatinineUmolL: creatinine.canonicalValue, age, sex }));
         egfr = {
-          value: Math.round(
-            calcEgfrCkdEpi2021({
-              creatinineUmolL: creatinine.canonicalValue,
-              age,
-              sex,
-            }),
-          ),
+          value,
+          stage: gfrStage(value),
           formula: 'CKD-EPI 2021',
           basedOnLabId: creatinine.id,
           takenAt: creatinine.takenAt,
@@ -130,4 +130,11 @@ export class LabsService {
     // 5.
     return { latest: latest.map((r) => r.toView(now, this.windows)), egfr };
   }
+}
+
+let gfrRules: ReturnType<typeof loadMonitoringRules>['labReminders'] | undefined;
+/** GFR category from the approved content's bands (monitoring rules), loaded once. */
+function gfrStage(egfr: number): CkdStage | null {
+  gfrRules ??= loadMonitoringRules().labReminders;
+  return gfrRules ? stageOfEgfr(gfrRules, egfr) : null;
 }
