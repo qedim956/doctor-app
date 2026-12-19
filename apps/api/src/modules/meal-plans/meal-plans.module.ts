@@ -1,3 +1,4 @@
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { Module } from '@nestjs/common';
 import { ConsentsModule } from '../consents/consents.module.js';
 import { FoodsModule } from '../foods/foods.module.js';
@@ -14,7 +15,7 @@ import { loadDishTemplates, loadMealPlanPrompt, loadMealValidationRuleset } from
 import { DrizzleMealPlanRepository } from './infrastructure/meal-plan.repositories.js';
 
 @Module({
-  imports: [ConsentsModule, NutritionModule, RecipesModule, FoodsModule, QuestionnairesModule, PatientsModule],
+  imports: [NotificationsModule, ConsentsModule, NutritionModule, RecipesModule, FoodsModule, QuestionnairesModule, PatientsModule],
   controllers: [MealPlansController],
   providers: [
     MealPlansService,

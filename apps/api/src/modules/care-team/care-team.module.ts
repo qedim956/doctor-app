@@ -1,3 +1,4 @@
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { Module } from '@nestjs/common';
 import { PatientsModule } from '../patients/patients.module.js';
 import { CareTeamService } from './application/care-team.service.js';
@@ -6,7 +7,7 @@ import { CareTeamController, DoctorRequestsController, DoctorsController } from 
 import { DrizzleDoctorProfileRepository, DrizzleLinkRequestRepository } from './infrastructure/care-team.repositories.js';
 
 @Module({
-  imports: [PatientsModule],
+  imports: [PatientsModule, NotificationsModule],
   controllers: [DoctorsController, CareTeamController, DoctorRequestsController],
   providers: [
     CareTeamService,
