@@ -140,9 +140,9 @@ export class MealPlansService {
       hba1cPercent: targets.inputs.hba1cPercent,
       stoneType: targets.inputs.stoneType,
       stoneFindings: targets.inputs.stoneFindings,
-      immunoDrugs: targets.inputs.immunoDrugs,
+      answers: targets.inputs.answers,
     });
-    const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now), potassiumHigh)
+    const job = this.run(plan, targets.inputs.profiles, allergies, choice, bakuMonth(now), potassiumHigh, targets.inputs.answers)
       .catch((e: unknown) => this.logger.error(`meal plan ${plan.id} failed: ${e instanceof Error ? e.message : 'unknown'}`))
       .finally(() => this.jobs.delete(plan.id));
     this.jobs.set(plan.id, job);
@@ -154,7 +154,7 @@ export class MealPlansService {
     await this.jobs.get(planId);
   }
 
-  private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null, choice: FoodChoice, month: number, potassiumHigh: boolean) {
+  private async run(plan: StoredMealPlan, profiles: string[], allergies: string | null, choice: FoodChoice, month: number, potassiumHigh: boolean, answers: Readonly<Record<string, unknown>>) {
     const catalog = await this.catalog.build();
     // Only verified foods outside the patient's "exclude" and "review" lists (review: only with the doctor's
     // approval, never generated); a dish needing any other food is not offered.
@@ -220,6 +220,7 @@ export class MealPlansService {
           foodChoice: choice,
           extraFindings: [...expanded.findings, ...rules],
           profiles,
+          answers,
           allowUnapproved: this.targetsService.allowDraft,
         });
         if (!best || best.result.outcome === 'failed') best = { plan: expanded.plan, fluid: expanded.dishIds, result };

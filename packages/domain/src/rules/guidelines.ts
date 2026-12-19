@@ -17,6 +17,10 @@ export const SOURCE_IDS = [
   'EAU_UROLITHIASIS_2025',
   'KDIGO_KTR_2009',
   'KTR_NUTRITION_REVIEW_2023',
+  'KDIGO_GN_2021',
+  'KDIGO_IGAN_2025',
+  'KDIGO_LN_2024',
+  'KDIGO_ANCA_2024',
   'ADA_SOC',
   'KSN_HD',
   'KDIGO2024',
@@ -91,6 +95,18 @@ const range = z
   .strictObject({ min: z.number().positive(), max: z.number().positive() })
   .refine((r) => r.min <= r.max, { message: 'min > max' });
 
+/** An intake answer condition: the value includes one of `anyOf`, or equals `equals` (yes/no). */
+export const answerConditionSchema = z.strictObject({ field: z.string().min(1), anyOf: z.array(z.string().min(1)).min(1).optional(), equals: z.boolean().optional() });
+export type AnswerCondition = z.infer<typeof answerConditionSchema>;
+
+/** True when the answer meets the condition; an unanswered or "Bilmirəm" field never does. */
+export function answerMatches(c: AnswerCondition, answers: Readonly<Record<string, unknown>> | undefined): boolean {
+  const v = answers?.[c.field];
+  if (c.equals !== undefined) return v === c.equals;
+  if (!c.anyOf) return false;
+  return Array.isArray(v) ? v.some((x) => typeof x === 'string' && c.anyOf!.includes(x)) : typeof v === 'string' && c.anyOf.includes(v);
+}
+
 /** Who a rule applies to: any listed profile, CKD stage filter for the CKD profiles, exclusions. */
 export const populationShape = {
   profiles: z.array(key).min(1),
@@ -100,6 +116,10 @@ export const populationShape = {
   excludeCkdStages: z.array(z.enum(CKD_STAGES)),
   /** Every one of these profiles must also be present (a combination, e.g. diabetes + hemodialysis). */
   requireProfiles: z.array(key).optional(),
+  /** At least one of these intake answers must hold (e.g. edema or high blood pressure). */
+  requireAnswers: z.array(answerConditionSchema).min(1).optional(),
+  /** None of these intake answers may hold. */
+  excludeAnswers: z.array(answerConditionSchema).min(1).optional(),
 };
 
 const perKgRule = z.strictObject({ governance: governanceSchema, ...populationShape, perKg: range });
@@ -230,7 +250,7 @@ const guidelinesObject = z.strictObject({
           /** Never for these profiles (e.g. citrus with a kidney profile). */
           excludeProfiles: z.array(key).default([]),
           /** Applies only when an intake answer includes one of these values (e.g. tacrolimus or cyclosporine). */
-          requireAnswers: z.array(z.strictObject({ field: z.string().min(1), anyOf: z.array(z.string().min(1)).min(1) })).optional(),
+          requireAnswers: z.array(answerConditionSchema).min(1).optional(),
           exclude: z.array(key),
           /** Not in generated menus unless the doctor approves; not an absolute contraindication (e.g. pomegranate with CNIs). */
           review: z.array(key).default([]),
@@ -255,6 +275,10 @@ const guidelinesObject = z.strictObject({
       /** Diabetes: the most carbohydrate one meal may hold, as a share of the day's total (a hard technical limit). */
       carbohydrateShare: z
         .strictObject({ governance: governanceSchema, profiles: z.array(z.string()).min(1), mainMealMaxPercent: z.number().min(1).max(100), snackMaxPercent: z.number().min(1).max(100) })
+        .optional(),
+      /** Fat as a share of the day's energy (e.g. GN with high cholesterol: < 30 %). */
+      fatShare: z
+        .strictObject({ governance: governanceSchema, profiles: z.array(z.string()).min(1), requireAnswers: z.array(answerConditionSchema).min(1).optional(), maxPercent: z.number().min(1).max(100) })
         .optional(),
     }),
 
@@ -283,11 +307,33 @@ const guidelinesObject = z.strictObject({
           profiles: z.array(key).min(1),
           /** Only for these transplant phases (doctor-set); omitted = every phase. */
           transplantPhases: z.array(z.enum(['early', 'stable', 'dysfunction'])).min(1).optional(),
+          /** Only when one of these intake answers holds (e.g. a GN type). */
+          requireAnswers: z.array(answerConditionSchema).min(1).optional(),
           audience: z.enum(['patient', 'doctor']),
           text: z.string().min(1),
         }),
       )
       .default([]),
+
+    /** Glomerular disease (KDIGO 2021 Chapter 1): protein by proteinuria and eGFR, energy, obesity. */
+    glomerular: z
+      .strictObject({
+        governance: governanceSchema,
+        /** Nephrotic-range proteinuria: protein/creatinine ratio at or above this (mg/g). */
+        nephroticPcrMgPerG: z.number().positive(),
+        /** Stages counted as eGFR < 60. */
+        lowGfrStages: z.array(z.enum(CKD_STAGES)).min(1),
+        /** Nephrotic, eGFR ≥ 60: range per kg plus the measured protein loss (g/g ≈ g/day), at most addBackMaxG. */
+        nephroticProtein: z.strictObject({ governance: governanceSchema, perKg: range, addBackMaxG: z.number().positive() }),
+        /** Nephrotic, eGFR < 60. */
+        lowGfrProtein: z.strictObject({ governance: governanceSchema, perKg: range }),
+        /** No protein alternative below this per kg is offered. */
+        minProteinPerKg: z.strictObject({ governance: governanceSchema, perKg: z.number().positive() }),
+        energy: z.strictObject({ governance: governanceSchema, kcalPerKg: range, lowGfrKcalPerKg: range }),
+        /** BMI at or above: energy per kg of the weight basis (already capped at the ideal BMI). */
+        obesity: z.strictObject({ governance: governanceSchema, bmiAtLeast: z.number().positive(), kcalPerKg: range }),
+      })
+      .optional(),
 
     /** Kidney transplant: phase handling (the doctor sets the phase; the app never moves a patient on its own). */
     transplant: z
@@ -355,6 +401,11 @@ export function allGovernance(g: NutritionGuidelines): Governance[] {
   out.push(g.mealValidation.governance);
   if (g.mealValidation.pointTolerance) out.push(g.mealValidation.pointTolerance.governance);
   if (g.mealValidation.carbohydrateShare) out.push(g.mealValidation.carbohydrateShare.governance);
+  if (g.mealValidation.fatShare) out.push(g.mealValidation.fatShare.governance);
+  if (g.glomerular) {
+    const x = g.glomerular;
+    out.push(x.governance, x.nephroticProtein.governance, x.lowGfrProtein.governance, x.minProteinPerKg.governance, x.energy.governance, x.obesity.governance);
+  }
   for (const r of g.stoneGuidance) out.push(r.governance);
   if (g.urinePanel) out.push(g.urinePanel.governance, g.urinePanel.findingsGovernance);
   for (const r of g.guidance) out.push(r.governance);
@@ -386,19 +437,21 @@ export function describeRule(sources: Partial<Record<SourceId, GuidelineSource>>
   };
 }
 
-export type PatientPopulation = { profiles: string[]; ckdStage: CkdStage | null };
+export type PatientPopulation = { profiles: string[]; ckdStage: CkdStage | null; answers?: Readonly<Record<string, unknown>> };
 
 /**
  * match: the rule applies · no: it does not · needs_stage: a CKD profile without a known stage
  * (the rule might apply: report missing data, never guess the stage).
  */
 export function matchPopulation(
-  rule: { profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[]; requireProfiles?: string[] },
+  rule: { profiles: string[]; ckdStages: CkdStage[] | null; excludeProfiles: string[]; excludeCkdStages: CkdStage[]; requireProfiles?: string[]; requireAnswers?: AnswerCondition[]; excludeAnswers?: AnswerCondition[] },
   p: PatientPopulation,
 ): 'match' | 'no' | 'needs_stage' {
   const has = (x: string) => p.profiles.includes(x);
   if (rule.excludeProfiles.some(has)) return 'no';
   if (rule.requireProfiles && !rule.requireProfiles.every(has)) return 'no';
+  if (rule.requireAnswers && !rule.requireAnswers.some((c) => answerMatches(c, p.answers))) return 'no';
+  if (rule.excludeAnswers?.some((c) => answerMatches(c, p.answers))) return 'no';
   const ckdLike = has('ckd') || has('dkd');
   if (ckdLike && rule.excludeCkdStages.length > 0) {
     if (p.ckdStage === null) return 'needs_stage';
@@ -426,4 +479,19 @@ export function phosphorusSourceOf(
   const source = m.map[category];
   if (!source) return null;
   return { source, warning: g.phosphorus.warningBySource[source], rule: describeRule(g.sources, m.governance) };
+}
+
+/** Intake fields any rule condition reads (requireAnswers / excludeAnswers): only these leave the questionnaire. */
+export function ruleAnswerFields(g: NutritionGuidelines): string[] {
+  const out = new Set<string>();
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (x === null || typeof x !== 'object') return;
+    for (const [k, v] of Object.entries(x)) {
+      if ((k === 'requireAnswers' || k === 'excludeAnswers') && Array.isArray(v)) for (const c of v) out.add((c as AnswerCondition).field);
+      else walk(v);
+    }
+  };
+  walk(g);
+  return [...out].sort();
 }

@@ -15,7 +15,7 @@ import {
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./intake.v7.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./intake.v8.json', import.meta.url)), 'utf8'),
 );
 const { schema, warnings } = defineQuestionnaire(raw);
 
@@ -30,9 +30,9 @@ function visibleKeys(answers: Answers, known: Answers) {
 
 const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
 
-describe('intake v7 (draft) definition', () => {
-  it('is approved by the clinical owner after the item-by-item review (2026-12-03; prediabetes 2026-12-13/14)', () => {
-    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
+describe('intake v8 (draft) definition', () => {
+  it('is approved by the clinical owner after the item-by-item review (2026-12-03; prediabetes 2026-12-13/14; GN 2026-12-19)', () => {
+    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-19' });
   });
 
   it('warns for every asked field: no rules engine yet, so used_by_rules is empty (§6.1.1)', () => {
@@ -68,7 +68,7 @@ function subsets(values: string[]): string[][] {
   return out;
 }
 
-describe('intake v7: every combination of diabetes × diagnoses', () => {
+describe('intake v8: every combination of diabetes × diagnoses', () => {
   const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
   const combos = subsets(diagnosisValues);
 
@@ -86,7 +86,7 @@ describe('intake v7: every combination of diabetes × diagnoses', () => {
           if (!isDiabetic) expect(keys.filter((k) => k.startsWith('dm.')), at).toEqual([]);
           if (!combo.includes('stones')) expect(keys.filter((k) => k.startsWith('stones.')), at).toEqual([]);
           if (!combo.includes('glomerular')) expect(keys.filter((k) => k.startsWith('gn.')), at).toEqual([]);
-          if (!combo.includes('ckd')) expect(keys, at).not.toContain('ckd.stage');
+          if (!combo.includes('ckd') && !combo.includes('glomerular')) expect(keys, at).not.toContain('ckd.stage');
           if (sex === 'male') expect(keys, at).not.toContain('core.pregnant');
         }
       });
@@ -94,7 +94,7 @@ describe('intake v7: every combination of diabetes × diagnoses', () => {
   }
 });
 
-describe('intake v7: profile matrix', () => {
+describe('intake v8: profile matrix', () => {
   const step1 = (diabetes: boolean): Answers => ({
     'core.height': v(170),
     'core.weight': v(70),
@@ -122,11 +122,23 @@ describe('intake v7: profile matrix', () => {
     expect(p.requiredMissing).toEqual(['lab.creatinine', 'lab.potassium']);
   });
 
-  it('glomerulonephritis: proteinuria becomes required, unlike in CKD', () => {
+  it('glomerulonephritis (GN 2026-12-19): the protein/creatinine ratio is required, the 24-h question is CKD only', () => {
     const gn = progress(schema, { ...step1(false), ...dx('glomerular') }, adult('female'));
     const ckd = progress(schema, { ...step1(false), ...dx('ckd') }, adult('female'));
-    expect(gn.requiredMissing).toContain('lab.proteinuria');
-    expect(ckd.requiredMissing).not.toContain('lab.proteinuria');
+    expect(gn.requiredMissing).toContain('lab.pcr');
+    expect(gn.requiredMissing).not.toContain('lab.proteinuria');
+    expect(ckd.requiredMissing).not.toContain('lab.pcr');
+  });
+
+  it('glomerulonephritis: the patient picks the type, the stage is asked; edema with dyspnoea or less urine stops for the doctor', () => {
+    const base = { ...step1(false), ...dx('glomerular') };
+    const keys = visibleKeys(base, adult('female'));
+    expect(keys).toEqual(expect.arrayContaining(['gn.type', 'lab.pcr', 'ckd.stage', 'gn.hyperlipidemia']));
+    expect(keys).not.toContain('gn.dyspnea');
+    for (const extra of [{ 'gn.dyspnea': { value: true } }, { 'gn.urine_decreased': { value: true } }]) {
+      const p = progress(schema, { ...base, 'gn.edema': { value: true }, ...extra }, adult('female'));
+      expect(p.stops.map((x) => x.status)).toEqual(['requires_clinician_review']);
+    }
   });
 
   it('a creatinine already in the labs module is not asked', () => {
@@ -227,7 +239,7 @@ describe('intake v7: profile matrix', () => {
   });
 });
 
-describe('intake v7: prediabetes (owner decision 2026-12-13)', () => {
+describe('intake v8: prediabetes (owner decision 2026-12-13)', () => {
   it('asked only without diabetes; opens the prediabetes profile, never a pathway on its own', () => {
     const field = schema.fields.find((f) => f.key === 'core.prediabetes');
     expect(field).toMatchObject({ kind: 'yes_no', when: { field: 'core.has_diabetes', equals: false } });
@@ -235,7 +247,7 @@ describe('intake v7: prediabetes (owner decision 2026-12-13)', () => {
   });
 });
 
-describe('intake v7: transplant protocol (owner decisions 2026-12-14)', () => {
+describe('intake v8: transplant protocol (owner decisions 2026-12-14)', () => {
   const tx = (more: Answers): Answers => ({ ...adult('male'), 'core.has_diabetes': v(false), ...dx('transplant'), ...more });
 
   it('dialysis after transplant opens the hemodialysis profile; NODAT opens diabetes', () => {

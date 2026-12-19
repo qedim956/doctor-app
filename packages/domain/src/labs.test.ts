@@ -18,6 +18,8 @@ describe('toCanonical', () => {
     { type: 'hemoglobin', value: 12.5, unit: 'g/dL', expected: 125 },
     { type: 'uric_acid', value: 6, unit: 'mg/dL', expected: 356.88 },
     { type: 'uacr', value: 3, unit: 'mg/mmol', expected: 26.52 },
+    { type: 'pcr', value: 300, unit: 'mg/mmol', expected: 2652 },
+    { type: 'pcr', value: 3.5, unit: 'g/g', expected: 3500 },
     { type: 'pth', value: 10, unit: 'pmol/L', expected: 94.25 },
     { type: 'sodium', value: 140, unit: 'mEq/L', expected: 140 },
     { type: 'bicarbonate', value: 22, unit: 'mEq/L', expected: 22 },

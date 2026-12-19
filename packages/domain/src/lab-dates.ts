@@ -19,6 +19,7 @@ export const LAB_FRESHNESS_MONTHS: Record<LabType, number | null> = {
   hba1c: 3,
   fasting_glucose: 3,
   uacr: 3,
+  pcr: 3,
   uric_acid: 3,
   pth: 3,
   wbc: 3,
