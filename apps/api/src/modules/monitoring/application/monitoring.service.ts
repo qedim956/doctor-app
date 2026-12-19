@@ -7,8 +7,11 @@ import {
   localDateOf,
   type MonitoringRules,
   type ParsedAssessmentInput,
+  labReminders,
+  type LabType,
   type Population,
   pewSignals,
+  stageOfEgfr,
 } from '@clinic/domain';
 import { MONITORING_RULES } from '../../../common/clinical-rules/guidelines.loader.js';
 import { DialysisService } from '../../dialysis/application/dialysis.service.js';
@@ -17,6 +20,7 @@ import { LabsService } from '../../labs/application/labs.service.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { NUTRITION_CONFIG, type NutritionConfig } from '../../nutrition/application/nutrition.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
+import { VitalsService } from '../../vitals/application/vitals.service.js';
 import { WeightsService } from '../../weights/application/weights.service.js';
 import { ASSESSMENT_REPOSITORY, type AssessmentRepository, newAssessment } from '../domain/assessment.js';
 
@@ -38,6 +42,7 @@ export class MonitoringService {
     private readonly labs: LabsService,
     private readonly patients: PatientsService,
     private readonly weights: WeightsService,
+    private readonly vitals: VitalsService,
   ) {}
 
   async addAssessment(patientId: string, input: ParsedAssessmentInput, userId: string, now: Date) {
@@ -98,14 +103,51 @@ export class MonitoringService {
       allowUnapproved,
     });
     const lastSga = records.find((r) => r.kind === 'sga') ?? null;
+    const transplant = await this.transplantReminders(patientId, t, latestLabs, weightHistory.records, today, now);
 
     return {
       today,
       diary,
       reminders,
       pew,
+      transplant,
       ...(viewer === 'doctor' ? { lastSga: lastSga && { rating: lastSga.sgaRating, assessedOn: lastSga.assessedOn, note: lastSga.note } } : {}),
       ruleset: { key: this.rules.key, version: this.rules.version, status: this.rules.status },
     };
+  }
+
+  /** Kidney transplant: lab-due reminders and signals (KDIGO KTR 2009, owner 2026-12-19); both viewers see them. */
+  private async transplantReminders(
+    patientId: string,
+    t: Awaited<ReturnType<NutrientTargetsService['targets']>>,
+    latestLabs: Awaited<ReturnType<LabsService['latest']>>,
+    weightRecords: ReadonlyArray<{ measuredOn: string; weightKg: number }>,
+    today: string,
+    now: Date,
+  ) {
+    const rules = this.rules.labReminders;
+    if (!rules || !t.inputs.profiles.includes('transplant')) return { status: 'not_applicable' as const };
+    // Stage for the intervals only (never shown to the patient, K4): fresh eGFR first, else the intake answer.
+    const { egfr } = await this.labs.summary(patientId, { role: 'doctor' }, now);
+    const stage = (egfr && egfr.inputFreshness === 'fresh' ? stageOfEgfr(rules, egfr.value) : null) ?? t.inputs.ckdStage;
+    const bp = rules.bloodPressure.minReadings !== null ? (await this.vitals.bloodPressure(patientId, { limit: 100 })).items : [];
+    const labDates: Partial<Record<LabType, string[]>> = {};
+    const freshValues: Partial<Record<LabType, number>> = {};
+    for (const l of latestLabs) {
+      labDates[l.type] = [localDateOf(new Date(l.takenAt), DEFAULT_TIME_ZONE)];
+      if (l.freshness === 'fresh') freshValues[l.type] = l.value;
+    }
+    return labReminders(rules, this.rules.sources, {
+      profiles: t.inputs.profiles,
+      transplantDate: t.inputs.transplantDate,
+      phase: t.transplant?.phase ?? null,
+      stage,
+      labDates,
+      freshValues,
+      bloodPressure: bp.map((b) => ({ on: localDateOf(b.measuredAt, DEFAULT_TIME_ZONE), systolic: b.systolic, diastolic: b.diastolic })),
+      weights: weightRecords.map((w) => ({ on: w.measuredOn, kg: w.weightKg })),
+      today,
+      allowUnapproved: this.config.allowDraft,
+    });
   }
 }

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { addMonths, assessDiary, assessmentsDue, createAssessmentSchema, type DiaryDayInput, monitoringRulesSchema, type PlanValues, type Population, pewSignals } from '@clinic/domain';
+import { addMonths, assessDiary, assessmentsDue, createAssessmentSchema, type DiaryDayInput, monitoringRulesSchema, type PlanValues, type Population, pewSignals, labReminders, type LabRemindersInput } from '@clinic/domain';
 
-// Monitoring rules (monitoring v2) with the real file.
+// Monitoring rules (monitoring v3) with the real file.
 
-const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v2.json', import.meta.url), 'utf8')));
+const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v3.json', import.meta.url), 'utf8')));
 const HD: Population = { profiles: ['hemodialysis'], ckdStage: null };
 const CKD4: Population = { profiles: ['ckd'], ckdStage: 'g4' };
 
@@ -20,7 +20,7 @@ const totals = (protein: number | null, energy: number): PlanValues => ({
 });
 const day = (date: string, protein: number | null = 70, energy = 2100): DiaryDayInput => ({ date, entries: 3, totals: totals(protein, energy) });
 
-describe('monitoring v2: registry', () => {
+describe('monitoring v3: registry', () => {
   it('approved by the clinical owner: intake (2026-12-13), BMI and weight loss (2026-12-14); the albumin message stays off', () => {
     expect(m.status).toBe('approved');
     expect(m.pewSignals.bmi.governance.approval).toBe('approved');
@@ -145,5 +145,69 @@ describe('PEW signals ("talk to your dietitian", no diagnosis)', () => {
 
   it('not for kidney stones alone', () => {
     expect(pewSignals(m, { population: { profiles: ['stones'], ckdStage: null }, albumin: null, bmi: null, diary: { status: 'not_applicable' }, weights: [], today: '2026-12-05', allowUnapproved: false })).toEqual({ status: 'not_applicable' });
+  });
+});
+
+describe('kidney transplant lab reminders (KDIGO KTR 2009, owner decisions 2026-12-19)', () => {
+  const base = (over: Partial<LabRemindersInput>): LabRemindersInput => ({
+    profiles: ['transplant'],
+    transplantDate: '2026-01-01',
+    phase: 'stable',
+    stage: 'g2',
+    labDates: {},
+    freshValues: {},
+    bloodPressure: [],
+    weights: [],
+    today: '2026-12-19',
+    allowUnapproved: false,
+    ...over,
+  });
+  const run = (over: Partial<LabRemindersInput>) => labReminders(m.labReminders, m.sources, base(over));
+  const kinds = (over: Partial<LabRemindersInput>) => {
+    const r = run(over);
+    return r.status === 'evaluated' ? r.reminders.map((x) => (x.status === 'due' ? `${x.kind}:${x.dueOn}` : `${x.kind}:stage_unknown`)) : r.status;
+  };
+
+  it('only for transplant without dialysis; no transplant date → no reminder (doctor note)', () => {
+    expect(run({ profiles: ['ckd'] }).status).toBe('not_applicable');
+    expect(run({ profiles: ['transplant', 'hemodialysis'] }).status).toBe('not_applicable');
+    expect(run({ transplantDate: null }).status).toBe('no_transplant_date');
+  });
+
+  it('creatinine by the time since the transplant (8.3, short end); results before the transplant do not count', () => {
+    // day 10: every 3 days; nothing since the transplant → due from day 7
+    expect(kinds({ today: '2026-01-11', phase: 'early' })).toContain('creatinine:2026-01-08');
+    expect(kinds({ today: '2026-01-11', phase: 'early', labDates: { creatinine: ['2026-01-10'] } })).toContain('creatinine:2026-01-13');
+    expect(kinds({ today: '2026-01-11', phase: 'early', labDates: { creatinine: ['2025-12-20'] } })).toContain('creatinine:2026-01-08');
+    // after a year: every 2 months
+    expect(kinds({ labDates: { creatinine: ['2026-12-01'] } })).toContain('creatinine:2026-12-31'); // months 7–12: monthly
+    expect(kinds({ today: '2027-02-01', labDates: { creatinine: ['2027-01-15'] } })).toContain('creatinine:2027-03-16');
+  });
+
+  it('calcium and phosphorus: weekly in the early phase, by the CKD T stage later; unknown stage → doctor', () => {
+    expect(kinds({ phase: 'early', labDates: { calcium: ['2026-12-15'], phosphorus: ['2026-12-10'] } })).toContain('calcium_phosphorus:2026-12-17');
+    expect(kinds({ stage: 'g2', labDates: { calcium: ['2026-12-01'], phosphorus: ['2026-12-01'] } })).toContain('calcium_phosphorus:2027-06-01');
+    expect(kinds({ stage: 'g4', labDates: { calcium: ['2026-12-01'], phosphorus: ['2026-12-01'] } })).toContain('calcium_phosphorus:2027-03-02');
+    expect(kinds({ stage: 'g5', labDates: { calcium: ['2026-12-01'], phosphorus: ['2026-12-01'] } })).toContain('calcium_phosphorus:2026-12-31');
+    expect(kinds({ stage: null })).toContain('calcium_phosphorus:stage_unknown');
+    // PTH once in 1–3T: done after the transplant → no reminder
+    expect(kinds({ stage: 'g3a', labDates: { pth: ['2026-03-01'] } }).some((k: string) => k.startsWith('pth'))).toBe(false);
+    expect(kinds({ stage: 'g3a' })).toContain('pth:2026-01-01');
+  });
+
+  it('NODAT screening only without diabetes; lipids 2 months after the transplant, then yearly (all four)', () => {
+    expect(kinds({ profiles: ['transplant', 'diabetes'] }).some((k: string) => k.startsWith('nodat'))).toBe(false);
+    expect(kinds({ labDates: { hba1c: ['2026-10-01'] } })).toContain('nodat_screening:2026-12-31');
+    expect(kinds({ today: '2026-02-15' }).some((k: string) => k.startsWith('lipids'))).toBe(false);
+    const lipids = { total_cholesterol: ['2026-03-05'], ldl_cholesterol: ['2026-03-05'], hdl_cholesterol: ['2026-03-05'], triglycerides: ['2026-03-05'] };
+    expect(kinds({ labDates: lipids })).toContain('lipids:2027-03-05');
+    expect(kinds({ labDates: { ...lipids, hdl_cholesterol: [] } })).toContain('lipids:2026-03-03');
+  });
+
+  it('triglycerides ≥ 5.65 mmol/L → doctor signal; BP and weight-gain rules await numbers and never run', () => {
+    const r = run({ freshValues: { triglycerides: 6 }, bloodPressure: Array.from({ length: 10 }, () => ({ on: '2026-12-18', systolic: 160, diastolic: 100 })), weights: [{ on: '2026-12-10', kg: 70 }, { on: '2026-12-18', kg: 80 }] });
+    expect(r.status === 'evaluated' && r.signals.map((s) => s.kind)).toEqual(['triglycerides_high']);
+    expect(m.labReminders?.bloodPressure.governance.approval).toBe('requires_approval');
+    expect(m.labReminders?.weightGain).toMatchObject({ kg: null, days: null });
   });
 });

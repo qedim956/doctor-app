@@ -25,6 +25,8 @@ import {
 } from '../../questionnaires/infrastructure/in-memory-questionnaire.repositories.js';
 import { RecipesService } from '../../recipes/application/recipes.service.js';
 import { InMemoryRecipeRepository } from '../../recipes/infrastructure/recipe.repositories.js';
+import { VitalsService } from '../../vitals/application/vitals.service.js';
+import { InMemoryVitalsRepository } from '../../vitals/infrastructure/vitals.repositories.js';
 import { WeightsService } from '../../weights/application/weights.service.js';
 import { InMemoryWeightRepository } from '../../weights/infrastructure/weight.repositories.js';
 import { InMemoryAssessmentRepository } from '../infrastructure/assessment.repositories.js';
@@ -59,7 +61,7 @@ async function setup() {
   const dialysis = new DialysisService(new InMemoryDialysisRepository(), patients);
   const targets = new NutrientTargetsService(loadNutritionGuidelines(), { allowDraft: false }, new InMemoryNutrientPrescriptionRepository(), questionnaires, dialysis, labs, patients, new StonesService(new InMemoryStoneRepository(), loadNutritionGuidelines(), patients), new InMemoryClinicalPlanRepository());
   const foodLogs = new FoodLogsService(new InMemoryFoodLogRepository(), new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), targets, patients);
-  const service = new MonitoringService(loadMonitoringRules(), { allowDraft: false }, new InMemoryAssessmentRepository(), targets, foodLogs, dialysis, labs, patients, new WeightsService(new InMemoryWeightRepository(), patients));
+  const service = new MonitoringService(loadMonitoringRules(), { allowDraft: false }, new InMemoryAssessmentRepository(), targets, foodLogs, dialysis, labs, patients, new WeightsService(new InMemoryWeightRepository(), patients), new VitalsService(new InMemoryVitalsRepository(), patients));
   const eat = (date: string) =>
     foodLogs.add(patient.id, createFoodLogSchema.parse({ ref: 'recipe:plov_lamb', amount: 1, unit: 'serving', mealType: 'lunch', eatenAt: at(date) }), USER, NOW);
   return { service, dialysis, labs, eat, patientId: patient.id };

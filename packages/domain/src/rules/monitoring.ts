@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { labRemindersSchema } from './lab-reminders.js';
 import type { PlanValues } from '../meal-plans.js';
 import {
   type CkdStage,
@@ -74,6 +75,8 @@ const monitoringObject = z.strictObject({
       stableIntervalMonths: z.number().int().min(1).max(24).nullable(),
     }),
   ),
+  /** Kidney transplant: lab-due reminders and signals (monitoring v3). */
+  labReminders: labRemindersSchema.optional(),
   pewSignals: z.strictObject({
     ...populationShape,
     message: z.string().min(1),
