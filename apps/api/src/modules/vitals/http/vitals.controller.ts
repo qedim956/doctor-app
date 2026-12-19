@@ -4,6 +4,8 @@ import {
   createBloodPressureSchema,
   type CreateGlucoseInput,
   createGlucoseSchema,
+  type CreateUrinePhInput,
+  createUrinePhSchema,
   type PageQuery,
   pageQuerySchema,
 } from '@clinic/domain';
@@ -48,5 +50,21 @@ export class VitalsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.vitals.addGlucose(patientId, body, user.userId, new Date());
+  }
+
+  @Get('urine-ph')
+  @Audit('urine_ph.read')
+  urinePh(@Param('patientId', ParseUUIDPipe) patientId: string, @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery) {
+    return this.vitals.urinePh(patientId, page);
+  }
+
+  @Post('urine-ph')
+  @Audit('urine_ph.create')
+  addUrinePh(
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Body(new ZodValidationPipe(createUrinePhSchema)) body: CreateUrinePhInput,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.vitals.addUrinePh(patientId, body, user.userId, new Date());
   }
 }

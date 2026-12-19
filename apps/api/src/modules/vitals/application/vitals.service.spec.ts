@@ -46,6 +46,15 @@ describe('VitalsService', () => {
     expect(p3.items.map((r) => r.systolic)).toEqual([121]);
   });
 
+  it('urine pH (owner 2026-12-20): stored as entered, newest first, no thresholds', async () => {
+    const { service, patientId } = await setup();
+    await service.addUrinePh(patientId, { value: 5.5, measuredAt: '2026-12-08T07:00:00.000Z' }, USER, NOW);
+    await service.addUrinePh(patientId, { value: 6.5, measuredAt: '2026-12-09T07:00:00.000Z' }, USER, NOW);
+    const list = (await service.urinePh(patientId, { limit: 50 })).items;
+    expect(list.map((r) => r.value)).toEqual([6.5, 5.5]);
+    expect(Object.keys(list[0]!).sort()).toEqual(['createdAt', 'enteredBy', 'id', 'measuredAt', 'patientId', 'value']);
+  });
+
   it('rejects a measurement in the future (beyond clock skew)', async () => {
     const { service, patientId } = await setup();
     await expect(service.addBloodPressure(patientId, { systolic: 120, diastolic: 80, measuredAt: '2026-12-09T09:00:00.000Z' }, USER, NOW)).rejects.toThrow('@measured_at_future');

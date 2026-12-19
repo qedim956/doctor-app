@@ -24,7 +24,7 @@ import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { DoctorFluidPanel } from '../../src/components/DoctorFluidPanel';
 import { IdwgList } from '../../src/components/IdwgList';
 import { WeightCard } from '../../src/components/WeightCard';
-import { BloodPressureCard, GlucoseCard } from '../../src/components/VitalsCards';
+import { BloodPressureCard, GlucoseCard, UrinePhCard } from '../../src/components/VitalsCards';
 import { NutrientTargetsCard } from '../../src/components/NutrientTargetsCard';
 import { DoctorStonesCard } from '../../src/components/DoctorStonesCard';
 import { DoctorPlanCard } from '../../src/components/DoctorPlanCard';
@@ -258,6 +258,7 @@ export default function PatientDetailScreen() {
       <WeightCard patientId={id} editable={false} />
       <BloodPressureCard patientId={id} editable={false} />
       <GlucoseCard patientId={id} editable={false} />
+      {intake?.progress.profiles.includes('stones') && <UrinePhCard patientId={id} editable={false} />}
 
       {/* Notes */}
       <AppText variant="heading">{t('doctor.notes')}</AppText>

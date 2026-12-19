@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertGlucose, createBloodPressureSchema, createGlucoseSchema } from './vitals.js';
+import { convertGlucose, createBloodPressureSchema, createGlucoseSchema, createUrinePhSchema } from './vitals.js';
 
 const AT = '2026-12-09T08:30:00.000Z';
 
@@ -32,5 +32,12 @@ describe('convertGlucose', () => {
     expect(convertGlucose(5.5, 'mmol/L', 'mg/dL')).toBe(99);
     expect(convertGlucose(180, 'mg/dL', 'mmol/L')).toBe(10);
     expect(convertGlucose(7.2, 'mmol/L', 'mmol/L')).toBe(7.2);
+  });
+});
+
+describe('createUrinePhSchema (home strip, owner 2026-12-20)', () => {
+  it('accepts strip values with one decimal inside the technical bounds', () => {
+    for (const value of [4.5, 6, 6.5, 7.2, 9]) expect(createUrinePhSchema.safeParse({ value, measuredAt: AT }).success).toBe(true);
+    for (const value of [4.4, 9.1, 6.25, 14]) expect(createUrinePhSchema.safeParse({ value, measuredAt: AT }).success).toBe(false);
   });
 });

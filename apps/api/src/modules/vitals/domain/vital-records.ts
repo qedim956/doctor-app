@@ -8,6 +8,8 @@ type Base = { id: string; patientId: string; enteredBy: string; createdAt: Date;
 
 export type BloodPressureRow = Base & { systolic: number; diastolic: number; pulse: number | null };
 export type GlucoseRow = Base & { value: number; unit: GlucoseUnit; context: GlucoseContext };
+/** Home urine pH (test strip), kidney stones (owner 2026-12-20). */
+export type UrinePhRow = Base & { value: number };
 
 export function newVitalRecord<T extends object>(data: T, meta: { patientId: string; enteredBy: string; measuredAt: Date }, now: Date): T & Base {
   return { ...data, ...meta, id: randomUUID(), createdAt: now };
@@ -22,4 +24,7 @@ export interface VitalsRepository {
   bloodPressure(patientId: string, page: PageQuery): Promise<BloodPressureRow[]>;
   /** Newest measurement first, after the cursor; up to `limit + 1` rows. */
   glucose(patientId: string, page: PageQuery): Promise<GlucoseRow[]>;
+  insertUrinePh(row: UrinePhRow): Promise<void>;
+  /** Newest measurement first, after the cursor; up to `limit + 1` rows. */
+  urinePh(patientId: string, page: PageQuery): Promise<UrinePhRow[]>;
 }

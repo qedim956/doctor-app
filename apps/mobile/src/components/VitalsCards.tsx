@@ -4,12 +4,13 @@ import { useFocusEffect } from 'expo-router';
 import {
   createBloodPressureSchema,
   createGlucoseSchema,
+  createUrinePhSchema,
   GLUCOSE_CONTEXTS,
   GLUCOSE_UNITS,
   type GlucoseContext,
   type GlucoseUnit,
 } from '@clinic/domain';
-import type { BloodPressureView, GlucoseView } from '@clinic/api-client';
+import type { BloodPressureView, GlucoseView, UrinePhView } from '@clinic/api-client';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import {
@@ -235,6 +236,66 @@ export function GlucoseCard({ patientId, editable }: { patientId: string; editab
           </View>
           <Button title={tr('vitals.save')} loading={busy} onPress={() => void save()} />
           <ReminderRow kind="glucose" />
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Home urine pH from a test strip (kidney stones, owner decision 2026-12-20). Values only:
+ * no thresholds or colours until an approved rule exists; the doctor sees the list.
+ */
+export function UrinePhCard({ patientId, editable }: { patientId: string; editable: boolean }) {
+  const load = useCallback(async () => (await api.vitals.urinePh(patientId, { limit: SHOWN })).items, [patientId]);
+  const { items, error, setError, reload } = useList<UrinePhView>(load);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const parsed = createUrinePhSchema.safeParse({ value: parseNumber(value) ?? Number.NaN, measuredAt: new Date().toISOString() });
+    if (!parsed.success) return setError(txt(parsed.error.issues[0]?.message ?? '') || tr('vitals.checkData'));
+    setBusy(true);
+    try {
+      await api.vitals.addUrinePh(patientId, parsed.data);
+      setValue('');
+      await reload();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const latest = items?.[0];
+  return (
+    <Card className="gap-3">
+      <AppText variant="heading">{tr('vitals.urinePh')}</AppText>
+      {editable && <AppText variant="caption">{tr('vitals.urinePhHint')}</AppText>}
+      {error && <ErrorBanner message={error} />}
+      {items && !latest && <AppText variant="caption">{tr('vitals.noMeasurement')}</AppText>}
+      {latest && (
+        <View className="flex-row items-end gap-3">
+          <AppText variant="value">{latest.value.toFixed(1)}</AppText>
+          <AppText variant="caption" className="pb-1">
+            {when(latest.measuredAt)}
+          </AppText>
+        </View>
+      )}
+      {items && items.length > 1 && (
+        <View className="gap-1">
+          {items.slice(1, SHOWN).map((r) => (
+            <View key={r.id} className="flex-row justify-between">
+              <AppText variant="caption">{when(r.measuredAt)}</AppText>
+              <AppText>{r.value.toFixed(1)}</AppText>
+            </View>
+          ))}
+        </View>
+      )}
+      {editable && (
+        <View className="gap-2">
+          <TextField label={tr('vitals.urinePhField')} value={value} onChangeText={setValue} keyboardType="decimal-pad" placeholder="6.5" />
+          <Button title={tr('vitals.save')} loading={busy} onPress={() => void save()} />
         </View>
       )}
     </Card>

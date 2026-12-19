@@ -55,3 +55,18 @@ export function convertGlucose(value: number, from: GlucoseUnit, to: GlucoseUnit
   const r = from === 'mmol/L' ? value * GLUCOSE_MG_PER_MMOL : value / GLUCOSE_MG_PER_MMOL;
   return to === 'mmol/L' ? Math.round(r * 10) / 10 : Math.round(r);
 }
+
+/**
+ * Home urine pH (test strip), kidney stones (owner decision 2026-12-20: record and show to the doctor;
+ * no thresholds or alerts until they are approved). Technical bounds of urine pH strips, not clinical values.
+ */
+export const URINE_PH_BOUNDS = { min: 4.5, max: 9 } as const;
+export const createUrinePhSchema = z.object({
+  value: z
+    .number()
+    .min(URINE_PH_BOUNDS.min, msg('urine_ph_range', URINE_PH_BOUNDS))
+    .max(URINE_PH_BOUNDS.max, msg('urine_ph_range', URINE_PH_BOUNDS))
+    .refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, msg('urine_ph_range', URINE_PH_BOUNDS)),
+  measuredAt: z.iso.datetime({ offset: true }),
+});
+export type CreateUrinePhInput = z.infer<typeof createUrinePhSchema>;

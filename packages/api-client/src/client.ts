@@ -12,6 +12,7 @@ import type {
   SetStoneFindingInput,
   CreateBloodPressureInput,
   CreateGlucoseInput,
+  CreateUrinePhInput,
   CreateLinkRequestInput,
   CreateUrineOutputInput,
   FluidPrescriptionInput,
@@ -54,6 +55,7 @@ import type {
   StonesState,
   BloodPressureView,
   GlucoseView,
+  UrinePhView,
   DoctorSummary,
   Food,
   FluidTarget,
@@ -375,6 +377,9 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       glucose: (patientId: string, page: PageParams = {}, init?: RequestInit) =>
         request<Page<GlucoseView>>(`/patients/${patientId}/glucose${pageQuery(page)}`, init),
       addGlucose: (patientId: string, input: CreateGlucoseInput) => request<unknown>(`/patients/${patientId}/glucose`, post(input)),
+      urinePh: (patientId: string, page: PageParams = {}, init?: RequestInit) =>
+        request<Page<UrinePhView>>(`/patients/${patientId}/urine-ph${pageQuery(page)}`, init),
+      addUrinePh: (patientId: string, input: CreateUrinePhInput) => request<unknown>(`/patients/${patientId}/urine-ph`, post(input)),
     },
     weights: {
       history: (patientId: string, init?: RequestInit) => request<WeightHistory>(`/patients/${patientId}/weights`, init),

@@ -34,3 +34,10 @@ export const glucoseRecordsTable = pgTable(
   },
   (t) => [index('glucose_records_patient_idx').on(t.patientId, t.measuredAt)],
 );
+
+/** Home urine pH from a test strip (kidney stones, owner 2026-12-20). Insert only. */
+export const urinePhRecordsTable = pgTable(
+  'urine_ph_records',
+  { ...base, value: numeric('value', { precision: 3, scale: 1, mode: 'number' }).notNull() },
+  (t) => [index('urine_ph_records_patient_idx').on(t.patientId, t.measuredAt)],
+);
