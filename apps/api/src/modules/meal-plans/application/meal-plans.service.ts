@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   choiceFor,
   type FoodChoice,
@@ -26,6 +26,7 @@ import {
 } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
 import { ConsentsService } from '../../consents/application/consents.service.js';
+import { NotificationsService } from '../../notifications/application/notifications.service.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { QuestionnairesService } from '../../questionnaires/application/questionnaires.service.js';
@@ -86,6 +87,7 @@ export class MealPlansService {
     private readonly questionnaires: QuestionnairesService,
     private readonly patients: PatientsService,
     private readonly consents: ConsentsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /** Starts a generation job; the plan is returned at once with status "generating". */
@@ -263,6 +265,8 @@ export class MealPlansService {
       findings: best.result.findings,
       model, attempts, inputTokens, outputTokens, finishedAt: new Date(),
     });
+    // The linked doctors review it (CLAUDE.md §13); a failed plan cannot be approved, so no request.
+    if (best.result.outcome !== 'failed') void this.notifications?.notifyDoctorsOf(plan.patientId, 'plan_for_review');
   }
 
   /** One dish as the model sees it: ingredients with alternatives, values of a 1.0 portion (first allowed foods). */
@@ -565,6 +569,7 @@ export class MealPlansService {
       throw new MealPlanError(msg('plan_not_approvable'), 'plan_not_approvable');
     }
     await this.repo.insertReview({ id: randomUUID(), planId, decision: input.decision, note: input.note?.trim() || null, reviewedBy: doctorUserId, createdAt: now });
+    if (input.decision === 'approved') void this.notifications?.notifyPatient(patientId, 'plan_approved');
     return this.getForDoctor(patientId, planId, now);
   }
 }

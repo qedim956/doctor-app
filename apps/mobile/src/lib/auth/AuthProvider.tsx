@@ -9,6 +9,7 @@ import type {
 } from '@clinic/domain';
 import { api, setSessionExpiredListener } from '../api';
 import { secureTokenStore } from './secure-token-store';
+import { unregisterPush } from '../push';
 import { tr } from '../../i18n/translate';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'offline';
@@ -84,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       registerPatient: async (input) => accept(await api.auth.registerPatient(input)),
       registerDoctor: async (input) => accept(await api.auth.registerDoctor(input)),
       signOut: async () => {
+        await unregisterPush(); // while still signed in
         await api.auth.logout().catch(() => undefined); // local tokens are cleared anyway
         signedOut();
       },

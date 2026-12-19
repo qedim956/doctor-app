@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { msg } from '@clinic/domain';
 import type { CareTeamStatus, DoctorApprovalStatus, DoctorProfileData } from '@clinic/domain';
 import { ConflictError, NotFoundError } from '../../../common/errors.js';
+import { NotificationsService } from '../../notifications/application/notifications.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import {
   decide,
@@ -23,6 +24,7 @@ export class CareTeamService {
     @Inject(DOCTOR_PROFILE_REPOSITORY) private readonly profiles: DoctorProfileRepository,
     @Inject(LINK_REQUEST_REPOSITORY) private readonly requests: LinkRequestRepository,
     private readonly patients: PatientsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // ---------- doctor profile ----------
@@ -102,6 +104,7 @@ export class CareTeamService {
     }
     const request = newLinkRequest({ patientId, doctorUserId, requestedBy: patientUserId }, now);
     await this.requests.insert(request);
+    void this.notifications?.notifyUser(doctorUserId, 'link_request');
     return request;
   }
 
