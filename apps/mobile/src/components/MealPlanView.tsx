@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import type { MealPlanDay, MealPlanDetail } from '@clinic/api-client';
+import type { MealPlanDay, MealPlanDetail, MealPlanDoctorDetail, MealSwapOptions } from '@clinic/api-client';
 import { shoppingList } from '@clinic/domain';
-import { AppText, Button, Card, Chip } from './ui';
+import { AppText, Button, Card, Chip, ErrorBanner } from './ui';
+import { api } from '../lib/api';
+import { usePatientId } from '../lib/auth/AuthProvider';
+import { errorMessage } from '../lib/errors';
 import { Photo } from './RecipePhoto';
 import { MEAL_PHOTO_IMAGES } from '../lib/meal-photos';
 import { RECIPE_IMAGES } from '../lib/recipe-images';
@@ -15,12 +18,73 @@ const n = (v: number | null, unit: 'kcal' | 'g' | 'mg') => (v === null ? tr('mea
 
 type Meal = MealPlanDay['meals'][number];
 
+/** Doctor view: when the patient last swapped this meal (the plan shown already includes it). */
+const swappedAt = (plan: MealPlanDetail | MealPlanDoctorDetail, day: number, mealIndex: number) =>
+  ('swaps' in plan ? plan.swaps : undefined)?.filter((x) => x.day === day && x.mealIndex === mealIndex).at(-1)?.swappedAt ?? null;
+
 /** Raw weight for the shopping list: grams below 1 kg, else kilograms with one decimal. */
 export const weightLabel = (g: number) =>
   g >= 1000 ? tr('mealPlan.kilograms', { n: (Math.round(g / 100) / 10).toString() }) : tr('mealPlan.grams', { n: String(g) });
 
+/**
+ * Swap one meal for another doctor-reviewed dish (decision 2026-12-19): the server offers only
+ * dishes that keep the plan valid and records the swap for the doctor.
+ */
+function SwapMeal({ plan, day, mealIndex, onChanged }: { plan: MealPlanDetail; day: number; mealIndex: number; onChanged: (p: MealPlanDetail) => void }) {
+  const patientId = usePatientId();
+  const [options, setOptions] = useState<MealSwapOptions['options'] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (key: string, action: () => Promise<void>) => {
+    setBusy(key);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (options === null) {
+    return (
+      <View className="gap-2">
+        <Button
+          variant="secondary"
+          title={tr('mealPlan.swap')}
+          loading={busy === 'load'}
+          onPress={() => void run('load', async () => setOptions((await api.mealPlans.swapOptions(patientId, plan.id, day, mealIndex)).options))}
+        />
+        {error && <ErrorBanner message={error} />}
+      </View>
+    );
+  }
+  return (
+    <View className="gap-2">
+      <AppText variant="label">{tr('mealPlan.swapTitle')}</AppText>
+      {options.length === 0 && <AppText variant="caption">{tr('mealPlan.swapNone')}</AppText>}
+      {options.map((o) => (
+        <Button
+          key={o.dishId}
+          variant="secondary"
+          title={o.name}
+          loading={busy === o.dishId}
+          onPress={() =>
+            void run(o.dishId, async () => {
+              onChanged(await api.mealPlans.swap(patientId, plan.id, { day, mealIndex, dishId: o.dishId }));
+              setOptions(null);
+            })
+          }
+        />
+      ))}
+      <Button variant="secondary" title={tr('mealPlan.swapCancel')} onPress={() => setOptions(null)} />
+      {error && <ErrorBanner message={error} />}
+    </View>
+  );
+}
+
 /** Patient view of one meal: photo, dish name, ingredients and numbered cooking steps. */
-function PatientMeal({ m }: { m: Meal }) {
+function PatientMeal({ m, children }: { m: Meal; children?: ReactNode }) {
   const recipe = m.items.length === 1 && m.items[0]?.ref.startsWith('recipe:') ? RECIPE_IMAGES[m.items[0].ref.slice(7)] : undefined;
   const img = recipe ?? (m.photo ? MEAL_PHOTO_IMAGES[m.photo] : undefined);
   const steps = m.steps ?? [];
@@ -44,13 +108,14 @@ function PatientMeal({ m }: { m: Meal }) {
         </View>
       ))}
       {m.note ? <AppText>{m.note}</AppText> : null}
+      {children}
     </Card>
   );
 }
 
 /** 7-day plan: day picker, meals with portions, the day's totals recalculated from the database.
  * `patient`: dishes as recipes with photos and a shopping cart; the doctor's compact view stays as it was. */
-export function MealPlanView({ plan, patient = false }: { plan: MealPlanDetail; patient?: boolean }) {
+export function MealPlanView({ plan, patient = false, onChanged }: { plan: MealPlanDetail | MealPlanDoctorDetail; patient?: boolean; onChanged?: (p: MealPlanDetail) => void }) {
   const [day, setDay] = useState(1);
   const [added, setAdded] = useState<number[]>([]);
   const d = plan.days?.find((x) => x.day === day);
@@ -77,7 +142,12 @@ export function MealPlanView({ plan, patient = false }: { plan: MealPlanDetail; 
           <Button title={tr('mealPlan.openCart')} variant="secondary" onPress={() => router.push('/shopping')} />
         </View>
       )}
-      {patient && d?.meals.map((m, i) => <PatientMeal key={`${m.mealType}-${i}`} m={m} />)}
+      {patient &&
+        d?.meals.map((m, i) => (
+          <PatientMeal key={`${m.mealType}-${i}-${m.dishId ?? ''}`} m={m}>
+            {onChanged && m.dishId && <SwapMeal plan={plan} day={day} mealIndex={i} onChanged={onChanged} />}
+          </PatientMeal>
+        ))}
       {!patient && d?.meals.map((m, i) => (
         <Card key={`${m.mealType}-${i}`} className="gap-1">
           <AppText variant="label">{mealLabel(m.mealType)}</AppText>
@@ -88,6 +158,7 @@ export function MealPlanView({ plan, patient = false }: { plan: MealPlanDetail; 
             </View>
           ))}
           {m.note ? <AppText variant="caption">{m.note}</AppText> : null}
+          {swappedAt(plan, day, i) && <AppText variant="caption">{tr('mealPlan.swapped', { date: swappedAt(plan, day, i)!.slice(0, 10) })}</AppText>}
         </Card>
       ))}
       {t && (

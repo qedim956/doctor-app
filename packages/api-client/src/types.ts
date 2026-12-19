@@ -353,7 +353,13 @@ export type MealPlanDay = {
   meals: Array<{ mealType: MealType; note: string; dishId?: string; fluidMl?: number; dish?: string; photo?: MealPhoto; steps?: string[]; items: MealPlanItem[] }>;
 };
 export type MealPlanDetail = MealPlanSummary & { days: MealPlanDay[] | null; totals: DayTotals[] | null; targets: NutrientTarget[] };
+/** GET /patients/:id/meal-plans/:planId/swap-options */
+export type MealSwapOptions = { day: number; mealIndex: number; mealType: MealType; currentDishId: string | null; options: Array<{ dishId: string; name: string; portion: number }> };
+export type MealPlanSwapView = { day: number; mealIndex: number; fromDishId: string | null; toDishId: string; portion: number; outcome: string; swappedBy: string; swappedAt: string };
+
 export type MealPlanDoctorDetail = MealPlanDetail & {
+  /** Patient swaps, oldest first (the plan above already includes them). */
+  swaps?: MealPlanSwapView[];
   findings: PlanFinding[] | null;
   versions: { model: string | null; prompt: string; schema: number; validationRuleset: number; targetsRuleset: number; targetsEngine: number };
   attempts: number;
