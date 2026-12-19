@@ -71,7 +71,7 @@ async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?
     patients,
     labs,
   );
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v9.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v10.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   await questionnaires.save(
     patient.id,

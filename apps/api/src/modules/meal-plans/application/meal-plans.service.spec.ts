@@ -72,7 +72,7 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
     patients,
     labs,
   );
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v9.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v10.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   if (opts.dx) {
     await questionnaires.save(
