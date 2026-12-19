@@ -27,7 +27,7 @@ const rules = (over: Partial<LabReminderRules> = {}): LabReminderRules => ({
   schedules: [],
   labSignals: [],
   bloodPressure: { governance: g('tx2.bp'), systolicAtLeast: 130, diastolicAtLeast: 80, minReadings: 3, days: 7 },
-  weightGain: { governance: g('tx2.wg'), kg: 2, days: 3 },
+  weightGain: { governance: g('tx2.wg'), windows: [{ kg: 1, days: 1 }, { kg: 2, days: 3 }], riskAnswers: ['tx.edema', 'tx.urine_decreased'] },
   ...over,
 });
 const input = (over: Partial<LabRemindersInput> = {}): LabRemindersInput => ({
@@ -82,22 +82,34 @@ describe('home blood pressure signal', () => {
   });
 });
 
-describe('rapid weight gain signal', () => {
-  it('oldest vs newest weight in the window, gain at or above the limit', () => {
+describe('rapid weight gain signal (owner 2026-12-20: ≥ 1 kg in 24 h or ≥ 2 kg in 2–3 days)', () => {
+  const w = (on: string, kg: number) => ({ on, kg });
+  it('≥ 1 kg from yesterday, or ≥ 2 kg within 3 days', () => {
     const r = rules();
-    expect(signals(r, { weights: [{ on: '2026-12-19', kg: 72 }, { on: '2026-12-16', kg: 70 }] })).toEqual(['weight_gain_fast']);
-    expect(signals(r, { weights: [{ on: '2026-12-16', kg: 70 }, { on: '2026-12-19', kg: 71.9 }] })).toEqual([]);
-    // 2026-12-15 is 4 days back: outside a 3-day window
-    expect(signals(r, { weights: [{ on: '2026-12-15', kg: 68 }, { on: '2026-12-19', kg: 71 }] })).toEqual([]);
-    expect(signals(r, { weights: [{ on: '2026-12-19', kg: 90 }] })).toEqual([]);
+    expect(signals(r, { weights: [w('2026-12-18', 70), w('2026-12-19', 71)] })).toEqual(['weight_gain_fast']);
+    expect(signals(r, { weights: [w('2026-12-18', 70), w('2026-12-19', 70.9)] })).toEqual([]);
+    expect(signals(r, { weights: [w('2026-12-16', 70), w('2026-12-19', 72)] })).toEqual(['weight_gain_fast']);
+    expect(signals(r, { weights: [w('2026-12-16', 70), w('2026-12-19', 71.9)] })).toEqual([]);
+    // 4 days back: outside both windows
+    expect(signals(r, { weights: [w('2026-12-15', 68), w('2026-12-19', 71)] })).toEqual([]);
+    expect(signals(r, { weights: [w('2026-12-19', 90)] })).toEqual([]);
+  });
+
+  it('an old episode does not stay: the newest weight must be recent', () => {
+    expect(signals(rules(), { weights: [w('2026-12-10', 70), w('2026-12-11', 73)] })).toEqual([]);
   });
 
   it('weight loss is not a gain', () => {
-    expect(signals(rules(), { weights: [{ on: '2026-12-17', kg: 75 }, { on: '2026-12-19', kg: 70 }] })).toEqual([]);
+    expect(signals(rules(), { weights: [w('2026-12-17', 75), w('2026-12-19', 70)] })).toEqual([]);
   });
 
-  it('numbers not decided → never runs', () => {
-    const r = rules({ weightGain: { governance: g('tx2.wg'), kg: null, days: null } });
-    expect(signals(r, { weights: [{ on: '2026-12-17', kg: 60 }, { on: '2026-12-19', kg: 80 }] })).toEqual([]);
+  it('edema, less urine and high home BP are shown as extra risk signs', () => {
+    const r = labReminders(rules(), sources, input({ weights: [w('2026-12-18', 70), w('2026-12-19', 71.5)], answers: { 'tx.edema': true, 'tx.urine_decreased': false } }));
+    expect(r.status === 'evaluated' && r.signals.find((x) => x.kind === 'weight_gain_fast')?.detail).toEqual({ kg: 1, days: 1, gainKg: 1.5, riskSigns: ['tx.edema'] });
+  });
+
+  it('not approved → never runs', () => {
+    const r = rules({ weightGain: { governance: g('tx2.wg', 'requires_approval'), windows: [{ kg: 1, days: 1 }], riskAnswers: [] } });
+    expect(signals(r, { weights: [w('2026-12-18', 60), w('2026-12-19', 80)] })).toEqual([]);
   });
 });

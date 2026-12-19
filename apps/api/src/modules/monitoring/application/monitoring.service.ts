@@ -146,6 +146,7 @@ export class MonitoringService {
       freshValues,
       bloodPressure: bp.map((b) => ({ on: localDateOf(b.measuredAt, DEFAULT_TIME_ZONE), systolic: b.systolic, diastolic: b.diastolic })),
       weights: weightRecords.map((w) => ({ on: w.measuredOn, kg: w.weightKg })),
+      answers: t.inputs.answers,
       today,
       allowUnapproved: this.config.allowDraft,
     });

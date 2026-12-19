@@ -46,7 +46,12 @@ export const labRemindersSchema = z.strictObject({
     days: z.number().int().min(1).nullable(),
   }),
   /** Weight gain of at least `kg` within `days`. Numbers null = not decided. */
-  weightGain: z.strictObject({ governance: governanceSchema, kg: z.number().positive().nullable(), days: z.number().int().min(1).nullable() }),
+  /** Rapid weight gain: any window (kg within days) → doctor signal; the listed answers are shown as extra risk signs. */
+  weightGain: z.strictObject({
+    governance: governanceSchema,
+    windows: z.array(z.strictObject({ kg: z.number().positive(), days: z.number().int().min(1) })),
+    riskAnswers: z.array(z.string().min(1)).default([]),
+  }),
 });
 export type LabReminderRules = z.infer<typeof labRemindersSchema>;
 
@@ -54,7 +59,12 @@ export type LabReminder =
   | { kind: string; status: 'due'; labTypes: LabType[]; lastOn: string | null; dueOn: string; overdue: boolean; source: RuleSource }
   | { kind: string; status: 'stage_unknown'; labTypes: LabType[]; source: RuleSource };
 
-export type TransplantSignal = { kind: string; source: RuleSource };
+export type TransplantSignal = {
+  kind: string;
+  source: RuleSource;
+  /** Weight gain: the window that fired and extra risk signs present (answers, high home BP). */
+  detail?: { kg: number; days: number; gainKg: number; riskSigns: string[] };
+};
 
 export type LabRemindersResult =
   | { status: 'not_applicable' }
@@ -87,6 +97,8 @@ export type LabRemindersInput = {
   bloodPressure: ReadonlyArray<{ on: string; systolic: number; diastolic: number }>;
   /** Body weight records. */
   weights: ReadonlyArray<{ on: string; kg: number }>;
+  /** Intake answers (yes/no) for the weight-gain risk signs. */
+  answers?: Readonly<Record<string, unknown>>;
   today: string;
   allowUnapproved: boolean;
 };
@@ -156,11 +168,21 @@ export function labReminders(r: LabReminderRules | undefined, sources: Parameter
   }
 
   const wg = r.weightGain;
-  if (wg.kg !== null && wg.days !== null && ruleRuns(wg.governance, input.allowUnapproved)) {
-    const inWindow = input.weights.filter((w) => today - toDay(w.on) <= wg.days! && toDay(w.on) <= today).sort((a, b) => a.on.localeCompare(b.on));
-    const first = inWindow[0];
-    const lastW = inWindow[inWindow.length - 1];
-    if (first && lastW && first !== lastW && lastW.kg - first.kg >= wg.kg) signals.push({ kind: 'weight_gain_fast', source: src(wg.governance) });
+  if (wg.windows.length > 0 && ruleRuns(wg.governance, input.allowUnapproved)) {
+    // The newest weight (recorded within the window, so an old episode does not stay) against the lowest earlier one.
+    const sorted = [...input.weights].filter((w) => toDay(w.on) <= today).sort((a, b) => a.on.localeCompare(b.on));
+    const latest = sorted[sorted.length - 1];
+    for (const win of latest ? wg.windows : []) {
+      if (today - toDay(latest!.on) > win.days) continue;
+      const earlier = sorted.filter((w) => w !== latest && toDay(latest!.on) - toDay(w.on) <= win.days && toDay(w.on) < toDay(latest!.on));
+      if (earlier.length === 0) continue;
+      const gainKg = Math.round((latest!.kg - Math.min(...earlier.map((w) => w.kg))) * 10) / 10;
+      if (gainKg < win.kg) continue;
+      const riskSigns = wg.riskAnswers.filter((k) => input.answers?.[k] === true);
+      if (signals.some((x) => x.kind === 'blood_pressure_high')) riskSigns.push('blood_pressure_high');
+      signals.push({ kind: 'weight_gain_fast', source: src(wg.governance), detail: { kg: win.kg, days: win.days, gainKg, riskSigns } });
+      break;
+    }
   }
 
   return { status: 'evaluated', reminders, signals };

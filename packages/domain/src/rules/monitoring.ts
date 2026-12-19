@@ -77,6 +77,15 @@ const monitoringObject = z.strictObject({
   ),
   /** Kidney transplant: lab-due reminders and signals (monitoring v3). */
   labReminders: labRemindersSchema.optional(),
+  /** Hemodialysis weight signals beside the IDWG alert of the nutrition reference (owner 2026-12-20). */
+  hemodialysisWeight: z
+    .strictObject({
+      /** Interdialytic gain per day (IDWG / days between sessions): early warning. */
+      perDay: z.strictObject({ governance: governanceSchema, kgPerDay: z.number().positive() }),
+      /** IDWG % of dry weight: stronger warning. */
+      idwgSevere: z.strictObject({ governance: governanceSchema, percentOfDryWeight: z.number().positive() }),
+    })
+    .optional(),
   pewSignals: z.strictObject({
     ...populationShape,
     message: z.string().min(1),
