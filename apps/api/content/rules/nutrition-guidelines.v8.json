@@ -287,7 +287,8 @@
           "perKg": {
             "min": 0.28,
             "max": 0.43
-          }
+          },
+          "requiresKetoAnalogues": true
         }
       ]
     },

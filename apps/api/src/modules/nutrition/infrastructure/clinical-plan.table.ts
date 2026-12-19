@@ -1,4 +1,4 @@
-import { index, numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { INDIVIDUAL_TARGET_NUTRIENTS, TRANSPLANT_PHASES } from '@clinic/domain';
 import { usersTable } from '../../auth/infrastructure/users.table.js';
 import { patientsTable } from '../../patients/infrastructure/patients.table.js';
@@ -18,6 +18,10 @@ export const individualNutrientTargetsTable = pgTable(
     minPerKg: numeric('min_per_kg', { precision: 5, scale: 2, mode: 'number' }),
     maxPerKg: numeric('max_per_kg', { precision: 5, scale: 2, mode: 'number' }),
     note: text('note'),
+    /** A prescription-only range of the approved reference, when prescribed as it is (owner 2026-12-20). */
+    ruleId: text('rule_id'),
+    /** VLPD: keto-acid analogues confirmed as prescribed. */
+    ketoAnalogues: boolean('keto_analogues'),
     prescribedBy: uuid('prescribed_by')
       .notNull()
       .references(() => usersTable.id),

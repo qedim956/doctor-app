@@ -287,6 +287,23 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     await expect(s.service.review(s.patientId, started.id, { decision: 'approved' }, DOCTOR, NOW)).rejects.toMatchObject({ code: 'plan_reference_outdated' });
   });
 
+  it('prescribed low protein (owner 2026-12-20): the doctor picks an approved range as it is; VLPD only with keto-analogues', async () => {
+    const { targets, patientId } = await setup([PLAN], { dx: ['ckd'] });
+    const view = await targets.targets(patientId, NOW, 'doctor');
+    const options = view.targets.find((t) => t.nutrient === 'protein')?.alternatives.filter((a) => a.kind === 'prescription_only') ?? [];
+    expect(options.map((o) => [o.ruleId, o.perKg, o.requiresKetoAnalogues])).toEqual([
+      ['protein.ckd3_5_nd.low_protein', { min: 0.55, max: 0.6 }, false],
+      ['protein.ckd3_5_nd.vlpd_keto', { min: 0.28, max: 0.43 }, true],
+    ]);
+    const vlpd = { nutrient: 'protein' as const, minPerKg: 0.28, maxPerKg: 0.43, ruleId: 'protein.ckd3_5_nd.vlpd_keto' };
+    await expect(targets.setIndividualTarget(patientId, vlpd, USER, NOW)).rejects.toMatchObject({ code: 'prescription_keto_required' });
+    await expect(targets.setIndividualTarget(patientId, { ...vlpd, minPerKg: 0.3, ketoAnalogues: true }, USER, NOW)).rejects.toMatchObject({ code: 'prescription_rule_unknown' });
+    await expect(targets.setIndividualTarget(patientId, { ...vlpd, ruleId: 'protein.unknown', ketoAnalogues: true }, USER, NOW)).rejects.toMatchObject({ code: 'prescription_rule_unknown' });
+    const after = await targets.setIndividualTarget(patientId, { ...vlpd, ketoAnalogues: true }, USER, NOW);
+    expect(after.targets.find((t) => t.nutrient === 'protein')).toMatchObject({ status: 'prescribed' });
+    expect(after.individualTargets.protein).toMatchObject({ min: 0.28, max: 0.43, ruleId: 'protein.ckd3_5_nd.vlpd_keto', ketoAnalogues: true });
+  });
+
   it('transplant (owner 2026-12-14): no menu until the doctor sets the phase and the protein target', async () => {
     const { service, provider, targets, patientId } = await setup([PLAN], { dx: ['transplant'] });
     await expect(service.generate(patientId, USER, NOW)).rejects.toMatchObject({ code: 'targets_requires_clinician_review' });
