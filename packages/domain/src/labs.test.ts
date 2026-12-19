@@ -20,6 +20,8 @@ describe('toCanonical', () => {
     { type: 'uacr', value: 3, unit: 'mg/mmol', expected: 26.52 },
     { type: 'pcr', value: 300, unit: 'mg/mmol', expected: 2652 },
     { type: 'pcr', value: 3.5, unit: 'g/g', expected: 3500 },
+    { type: 'total_cholesterol', value: 200, unit: 'mg/dL', expected: 5.172 },
+    { type: 'triglycerides', value: 500, unit: 'mg/dL', expected: 5.645 },
     { type: 'pth', value: 10, unit: 'pmol/L', expected: 94.25 },
     { type: 'sodium', value: 140, unit: 'mEq/L', expected: 140 },
     { type: 'bicarbonate', value: 22, unit: 'mEq/L', expected: 22 },

@@ -135,7 +135,7 @@ describe('intake v8: profile matrix', () => {
     const keys = visibleKeys(base, adult('female'));
     expect(keys).toEqual(expect.arrayContaining(['gn.type', 'lab.pcr', 'ckd.stage', 'gn.hyperlipidemia']));
     expect(keys).not.toContain('gn.dyspnea');
-    for (const extra of [{ 'gn.dyspnea': { value: true } }, { 'gn.urine_decreased': { value: true } }]) {
+    for (const extra of [{ 'gn.dyspnea': { value: true } }, { 'gn.urine_decreased': { value: true } }] as Answers[]) {
       const p = progress(schema, { ...base, 'gn.edema': { value: true }, ...extra }, adult('female'));
       expect(p.stops.map((x) => x.status)).toEqual(['requires_clinician_review']);
     }

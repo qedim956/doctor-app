@@ -13,6 +13,11 @@ export const LAB_TYPES = [
   'uacr',
   // Urine protein/creatinine ratio (owner 2026-12-19: GN proteinuria from PCR, not 24-h urine)
   'pcr',
+  // Lipid profile (transplant reminders, owner 2026-12-19)
+  'total_cholesterol',
+  'ldl_cholesterol',
+  'hdl_cholesterol',
+  'triglycerides',
   'uric_acid',
   'pth',
   // Complete blood count (owner, 2026-12-03: asked for transplant patients)
@@ -59,6 +64,11 @@ export const LAB_UNITS: Record<LabType, UnitConfig> = {
   uacr:            { canonical: 'mg/g',   factors: { 'mg/g': 1, 'mg/mmol': 8.84 } },
   // Urine protein/creatinine ratio: 1 mg/mmol = 8.84 mg/g; 1 g/g = 1000 mg/g.
   pcr:             { canonical: 'mg/g',   factors: { 'mg/g': 1, 'mg/mmol': 8.84, 'g/g': 1000 } },
+  // Cholesterol 386.65 g/mol: 1 mg/dL = 0.02586 mmol/L. Triglycerides (as triolein, 885.4 g/mol): 1 mg/dL = 0.01129 mmol/L.
+  total_cholesterol: { canonical: 'mmol/L', factors: { 'mmol/L': 1, 'mg/dL': 0.02586 } },
+  ldl_cholesterol: { canonical: 'mmol/L', factors: { 'mmol/L': 1, 'mg/dL': 0.02586 } },
+  hdl_cholesterol: { canonical: 'mmol/L', factors: { 'mmol/L': 1, 'mg/dL': 0.02586 } },
+  triglycerides:   { canonical: 'mmol/L', factors: { 'mmol/L': 1, 'mg/dL': 0.01129 } },
   uric_acid:       { canonical: 'umol/L', factors: { 'umol/L': 1, 'mg/dL': 59.48 } }, // serum; 168.11 g/mol
   // Intact PTH(1-84), 9425 g/mol: 1 pmol/L = 9.425 pg/mL.
   pth:             { canonical: 'pg/mL',  factors: { 'pg/mL': 1, 'pmol/L': 9.425 } },
