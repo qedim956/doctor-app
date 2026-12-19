@@ -146,4 +146,21 @@ describe('NutritionService.idwgMonitor (hemodialysis monitor)', () => {
       ['2026-11-30', 2.6, false],
     ]);
   });
+
+  it('owner 2026-12-20: ≥ 1 kg per day between sessions (early) and IDWG ≥ 4.5 % of dry weight (stronger)', async () => {
+    const { nutrition, dialysis, patientId } = await setup();
+    await dialysis.addDryWeight(patientId, { weightKg: 70, effectiveFrom: '2026-11-01' }, USER, NOW);
+    await dialysis.addSession(patientId, { sessionDate: '2026-11-20', preWeightKg: 72, postWeightKg: 70 }, USER, NOW);
+    await dialysis.addSession(patientId, { sessionDate: '2026-11-22', preWeightKg: 72.2, postWeightKg: 70 }, USER, NOW); // +2.2 kg in 2 days, 3.1 %
+    await dialysis.addSession(patientId, { sessionDate: '2026-11-25', preWeightKg: 73.2, postWeightKg: 70 }, USER, NOW); // +3.2 kg in 3 days, 4.6 %
+    await dialysis.addSession(patientId, { sessionDate: '2026-11-27', preWeightKg: 71.5 }, USER, NOW); // +1.5 kg in 2 days
+    const m = await nutrition.idwgMonitor(patientId, NOW);
+    expect(m.perDay).toMatchObject({ alertAtKg: 1 });
+    expect(m.severe).toMatchObject({ alertPercent: 4.5 });
+    expect(m.entries.map((e) => [e.sessionDate, e.perDayKg, e.perDayAlert, e.alert, e.severeAlert])).toEqual([
+      ['2026-11-22', 1.1, true, false, false],
+      ['2026-11-25', 1.07, true, true, true],
+      ['2026-11-27', 0.75, false, false, false],
+    ]);
+  });
 });

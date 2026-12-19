@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { loadMonitoringRules } from '../../../common/clinical-rules/guidelines.loader.js';
 import {
   aboveTargetWeightAlert,
   CKD_STAGES,
@@ -135,6 +136,7 @@ export class NutritionService {
   async idwgMonitor(patientId: string, now: Date) {
     const { idwg, currentDryWeightKg } = await this.dialysis.summary(patientId, now);
     const f = this.guidelines.fluid;
+    const hd = hdWeightRules();
     const src = (gov: Parameters<typeof describeRule>[1]) => describeRule(this.guidelines.sources, gov);
     const above = ruleRuns(f.aboveTargetWeight.governance, this.config.allowDraft)
       ? aboveTargetWeightAlert(idwg, f.aboveTargetWeight.alertAboveKg, f.aboveTargetWeight.consecutiveSessions)
@@ -146,11 +148,18 @@ export class NutritionService {
       aboveTargetWeight: { alertAboveKg: f.aboveTargetWeight.alertAboveKg, alert: above, source: src(f.aboveTargetWeight.governance) },
       ruleset: this.rulesetMeta,
       currentDryWeightKg,
+      // Owner 2026-12-20: gain per day between sessions (early warning) and a stronger IDWG warning.
+      perDay: hd && ruleRuns(hd.perDay.governance, this.config.allowDraft) ? { alertAtKg: hd.perDay.kgPerDay, source: src(hd.perDay.governance) } : null,
+      severe: hd && ruleRuns(hd.idwgSevere.governance, this.config.allowDraft) ? { alertPercent: hd.idwgSevere.percentOfDryWeight, source: src(hd.idwgSevere.governance) } : null,
       entries: idwg.map((e) => {
         const rate = ufRate(e.idwgKg, e.durationMinutes, e.dryWeightKg);
+        const perDayKg = e.idwgKg !== null && e.gapDays > 0 ? Math.round((e.idwgKg / e.gapDays) * 100) / 100 : null;
         return {
           ...e,
           alert: idwgAlert(e.percentOfDryWeight, f.idwg.alertPercentOfTargetWeight),
+          severeAlert: hd && ruleRuns(hd.idwgSevere.governance, this.config.allowDraft) ? idwgAlert(e.percentOfDryWeight, hd.idwgSevere.percentOfDryWeight) : false,
+          perDayKg,
+          perDayAlert: hd && perDayKg !== null && ruleRuns(hd.perDay.governance, this.config.allowDraft) ? perDayKg >= hd.perDay.kgPerDay : false,
           ufRateMlPerHourPerKg: rate,
           ufRateAlert: ufRateAlert(rate, f.ufRate.alertAboveMlPerHourPerKg),
         };
@@ -185,4 +194,11 @@ export class NutritionService {
     const oldest = subtractMonths(localDateOf(now, DEFAULT_TIME_ZONE), this.guidelines.fluid.residualUrineFreshness.months);
     return { record: latestUrineOutput, fresh: latestUrineOutput.measuredOn >= oldest };
   }
+}
+
+let hdRules: ReturnType<typeof loadMonitoringRules>['hemodialysisWeight'] | null = null;
+/** Hemodialysis weight signals of the monitoring rules (approved content), loaded once. */
+function hdWeightRules() {
+  hdRules ??= loadMonitoringRules().hemodialysisWeight ?? null;
+  return hdRules;
 }

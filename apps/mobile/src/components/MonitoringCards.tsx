@@ -172,6 +172,12 @@ const TX_KIND: Record<string, MessageKey> = {
   nodat_screening: 'monitoring.txKind_nodat_screening',
   lipids: 'monitoring.txKind_lipids',
 };
+const RISK: Record<string, MessageKey> = {
+  'tx.edema': 'monitoring.txRisk_edema',
+  'tx.urine_decreased': 'monitoring.txRisk_urine',
+  blood_pressure_high: 'monitoring.txRisk_bp',
+};
+
 const TX_SIGNAL: Record<string, MessageKey> = {
   triglycerides_high: 'monitoring.txSignal_triglycerides_high',
   blood_pressure_high: 'monitoring.txSignal_blood_pressure_high',
@@ -216,9 +222,15 @@ export function TransplantLabsCard({ data, viewer }: { data: MonitoringOverview;
             ) : (
               tx.signals.map((s) => (
                 <View key={s.kind} className="flex-row items-start gap-2">
-                  <AppText variant="caption" className="flex-1">
-                    {tr('monitoring.signal', { text: labelOf(TX_SIGNAL, s.kind) })}
-                  </AppText>
+                  <View className="flex-1">
+                    <AppText variant="caption">{tr('monitoring.signal', { text: labelOf(TX_SIGNAL, s.kind) })}</AppText>
+                    {s.detail && (
+                      <AppText variant="caption">{tr('monitoring.txWeightDetail', { gain: s.detail.gainKg, days: s.detail.days, kg: s.detail.kg })}</AppText>
+                    )}
+                    {s.detail && s.detail.riskSigns.length > 0 && (
+                      <AppText variant="caption">{tr('monitoring.txRisk', { list: s.detail.riskSigns.map((r) => tr(RISK[r] ?? 'monitoring.txRisk_bp')).join(', ') })}</AppText>
+                    )}
+                  </View>
                   <RuleInfo sources={[s.source]} />
                 </View>
               ))

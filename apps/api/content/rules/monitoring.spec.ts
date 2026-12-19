@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { addMonths, assessDiary, assessmentsDue, createAssessmentSchema, type DiaryDayInput, monitoringRulesSchema, type PlanValues, type Population, pewSignals, labReminders, type LabRemindersInput } from '@clinic/domain';
 
-// Monitoring rules (monitoring v4) with the real file.
+// Monitoring rules (monitoring v5) with the real file.
 
-const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v4.json', import.meta.url), 'utf8')));
+const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v5.json', import.meta.url), 'utf8')));
 const HD: Population = { profiles: ['hemodialysis'], ckdStage: null };
 const CKD4: Population = { profiles: ['ckd'], ckdStage: 'g4' };
 
@@ -20,7 +20,7 @@ const totals = (protein: number | null, energy: number): PlanValues => ({
 });
 const day = (date: string, protein: number | null = 70, energy = 2100): DiaryDayInput => ({ date, entries: 3, totals: totals(protein, energy) });
 
-describe('monitoring v4: registry', () => {
+describe('monitoring v5: registry', () => {
   it('approved by the clinical owner: intake (2026-12-13), BMI and weight loss (2026-12-14); the albumin message stays off', () => {
     expect(m.status).toBe('approved');
     expect(m.pewSignals.bmi.governance.approval).toBe('approved');
@@ -204,10 +204,21 @@ describe('kidney transplant lab reminders (KDIGO KTR 2009, owner decisions 2026-
     expect(kinds({ labDates: { ...lipids, hdl_cholesterol: [] } })).toContain('lipids:2026-03-03');
   });
 
-  it('triglycerides ≥ 5.65 mmol/L → doctor signal; the weight-gain rule awaits numbers and never runs', () => {
+  it('triglycerides ≥ 5.65 mmol/L → doctor signal; an old weight change gives no signal', () => {
     const r = run({ freshValues: { triglycerides: 6 }, weights: [{ on: '2026-12-10', kg: 70 }, { on: '2026-12-18', kg: 80 }] });
     expect(r.status === 'evaluated' && r.signals.map((s) => s.kind)).toEqual(['triglycerides_high']);
-    expect(m.labReminders?.weightGain).toMatchObject({ kg: null, days: null });
+  });
+
+  it('rapid weight gain (owner 2026-12-20): ≥ 1 kg in 24 h or ≥ 2 kg in 2–3 days; edema / less urine / high BP as risk signs', () => {
+    expect(m.labReminders?.weightGain).toMatchObject({ windows: [{ kg: 1, days: 1 }, { kg: 2, days: 3 }], riskAnswers: ['tx.edema', 'tx.urine_decreased'], governance: { approval: 'approved' } });
+    const r = run({ weights: [{ on: '2026-12-16', kg: 70 }, { on: '2026-12-19', kg: 72 }] });
+    expect(r.status === 'evaluated' && r.signals).toEqual([expect.objectContaining({ kind: 'weight_gain_fast', detail: { kg: 2, days: 3, gainKg: 2, riskSigns: [] } })]);
+  });
+
+  it('hemodialysis (owner 2026-12-20): 1 kg per day between sessions, IDWG ≥ 4.5 % stronger warning', () => {
+    expect(m.hemodialysisWeight).toMatchObject({ perDay: { kgPerDay: 1 }, idwgSevere: { percentOfDryWeight: 4.5 } });
+    expect(m.hemodialysisWeight?.perDay.governance.approval).toBe('approved');
+    expect(m.hemodialysisWeight?.idwgSevere.governance.approval).toBe('approved');
   });
 
   it('home BP (owner 2026-12-20): mean of at least 3 readings in the last 3 days ≥ 130/80 → doctor signal', () => {

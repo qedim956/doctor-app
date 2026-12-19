@@ -17,7 +17,7 @@ export function loadNutritionGuidelines(file = NUTRITION_GUIDELINES_FILE): Nutri
 }
 
 /** Monitoring / assessment rules: kept apart so a change never outdates generated meal plans. */
-export const MONITORING_RULES_FILE = 'content/rules/monitoring.v4.json';
+export const MONITORING_RULES_FILE = 'content/rules/monitoring.v5.json';
 export const MONITORING_RULES = Symbol('MONITORING_RULES');
 
 export function loadMonitoringRules(file = MONITORING_RULES_FILE): MonitoringRules {

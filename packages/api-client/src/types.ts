@@ -265,7 +265,13 @@ export type IdwgMonitor = {
   aboveTargetWeight: { alertAboveKg: number; alert: boolean | null; source: RuleSource };
   ruleset: { key: string; version: number; status: "draft" | "approved" };
   currentDryWeightKg: number | null;
-  entries: Array<IdwgEntry & { alert: boolean; ufRateMlPerHourPerKg: number | null; ufRateAlert: boolean }>;
+  /** Gain per day between sessions: early warning (owner 2026-12-20); null when the rule does not run. */
+  perDay?: { alertAtKg: number; source: RuleSource } | null;
+  /** IDWG % of dry weight: stronger warning (owner 2026-12-20). */
+  severe?: { alertPercent: number; source: RuleSource } | null;
+  entries: Array<
+    IdwgEntry & { alert: boolean; severeAlert?: boolean; perDayKg?: number | null; perDayAlert?: boolean; ufRateMlPerHourPerKg: number | null; ufRateAlert: boolean }
+  >;
 };
 
 type Names = { az: string; ru: string; en: string };

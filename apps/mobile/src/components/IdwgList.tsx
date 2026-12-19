@@ -13,7 +13,7 @@ export function IdwgList({ monitor, showAlerts = true }: { monitor: IdwgMonitor;
         <AppText variant="label" className="flex-1">
           {tr('idwg.title')}
         </AppText>
-        <RuleInfo sources={[monitor.source, monitor.ufRate.source, monitor.aboveTargetWeight.source]} />
+        <RuleInfo sources={[monitor.source, monitor.ufRate.source, monitor.aboveTargetWeight.source, ...(monitor.perDay ? [monitor.perDay.source] : []), ...(monitor.severe ? [monitor.severe.source] : [])]} />
       </View>
       <AppText variant="caption">
         {tr('idwg.dryWeight', {
@@ -35,8 +35,18 @@ export function IdwgList({ monitor, showAlerts = true }: { monitor: IdwgMonitor;
               {e.idwgKg === null ? tr('idwg.noPost') : `+${e.idwgKg} ${tr('units.kg')}`}
               {e.percentOfDryWeight !== null ? ` · ${e.percentOfDryWeight}%` : ''}
             </AppText>
-            {showAlerts && e.alert && <Badge label={`≥${monitor.alertPercent}%`} />}
+            {showAlerts && e.severeAlert && monitor.severe ? (
+              <Badge label={tr('idwg.severe', { percent: monitor.severe.alertPercent })} />
+            ) : (
+              showAlerts && e.alert && <Badge label={`≥${monitor.alertPercent}%`} />
+            )}
           </View>
+          {e.perDayKg != null && (
+            <View className="w-full flex-row items-center justify-end gap-2">
+              <AppText variant="caption">{tr('idwg.perDay', { kg: e.perDayKg })}</AppText>
+              {showAlerts && e.perDayAlert && monitor.perDay && <Badge label={tr('idwg.perDayAlert', { kg: monitor.perDay.alertAtKg })} />}
+            </View>
+          )}
           {e.ufRateMlPerHourPerKg !== null && (
             <View className="w-full flex-row items-center justify-end gap-2">
               <AppText variant="caption">{tr('idwg.uf', { value: e.ufRateMlPerHourPerKg })}</AppText>
@@ -45,7 +55,7 @@ export function IdwgList({ monitor, showAlerts = true }: { monitor: IdwgMonitor;
           )}
         </View>
       ))}
-      {!showAlerts && monitor.entries.some((e) => e.alert || e.ufRateAlert) && (
+      {!showAlerts && monitor.entries.some((e) => e.alert || e.ufRateAlert || e.perDayAlert) && (
         <AppText variant="caption">{tr('idwg.talkToTeam')}</AppText>
       )}
       <Disclaimer />
