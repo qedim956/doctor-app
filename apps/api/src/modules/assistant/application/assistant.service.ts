@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ASSISTANT_LIMITS, type Locale, msg, PAGE_LIMIT_DEFAULT, type PageQuery, toPage } from '@clinic/domain';
+import { ConsentsService } from '../../consents/application/consents.service.js';
 import { FoodsService } from '../../foods/application/foods.service.js';
 import { MealPlansService } from '../../meal-plans/application/meal-plans.service.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
@@ -37,6 +38,7 @@ export class AssistantService {
     private readonly mealPlans: MealPlansService,
     private readonly foods: FoodsService,
     private readonly patients: PatientsService,
+    private readonly consents: ConsentsService,
   ) {}
 
   /** Whether the assistant may answer: the prompt needs the clinical owner's approval (dev flag aside). */
@@ -48,6 +50,7 @@ export class AssistantService {
   async ask(patientId: string, authorUserId: string, question: string, language: Locale, now: Date) {
     await this.patients.get(patientId);
     if (!this.status().available) throw new AssistantError(msg('assistant_not_approved'), 'assistant_not_approved');
+    await this.consents.require(patientId, 'ai_processing');
     if ((await this.repo.countPatientMessagesSince(patientId, new Date(now.getTime() - DAY_MS))) >= ASSISTANT_LIMITS.perDay) {
       throw new AssistantError(msg('assistant_limit', { n: ASSISTANT_LIMITS.perDay }), 'assistant_limit');
     }

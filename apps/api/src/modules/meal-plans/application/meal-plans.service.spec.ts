@@ -1,3 +1,5 @@
+import { ConsentsService } from '../../consents/application/consents.service.js';
+import { InMemoryConsentRepository, loadConsentDocuments } from '../../consents/infrastructure/consent.repositories.js';
 import { InMemoryClinicalPlanRepository } from '../../nutrition/infrastructure/clinical-plan.repositories.js';
 import { StonesService } from '../../stones/application/stones.service.js';
 import { InMemoryStoneRepository } from '../../stones/infrastructure/stones.repositories.js';
@@ -59,7 +61,7 @@ class FakeProvider implements MealPlanProvider {
   }
 }
 
-async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; diabetes?: boolean; allergies?: string } = {}) {
+async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; diabetes?: boolean; allergies?: string; aiConsent?: boolean } = {}) {
   const patients = new PatientsService(new InMemoryPatientRepository());
   const patient = await patients.register({ fullName: 'Test Pasiyent', birthDate: new Date('1960-03-10'), sex: 'male' });
   const labs = new LabsService(new InMemoryLabResultRepository(), patients);
@@ -110,7 +112,9 @@ async function setup(answers: Array<unknown | Error>, opts: { dx?: string[]; dia
   );
   const provider = new FakeProvider(answers);
   const repo = new InMemoryMealPlanRepository();
-  const service = new MealPlansService(repo, provider, loadMealValidationRuleset(), loadMealPlanPrompt(), loadDishTemplates(), targets, new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), questionnaires, patients);
+  const consents = new ConsentsService(new InMemoryConsentRepository(), loadConsentDocuments(), patients);
+  if (opts.aiConsent !== false) await consents.decide(patient.id, USER, { kind: 'ai_processing', version: 1, granted: true }, 'az', NOW);
+  const service = new MealPlansService(repo, provider, loadMealValidationRuleset(), loadMealPlanPrompt(), loadDishTemplates(), targets, new FoodCatalogService(loadMealValidationRuleset(), recipes, foods), questionnaires, patients, consents);
   const generate = async () => {
     const started = await service.generate(patient.id, USER, NOW);
     await service.settled(started.id);
@@ -162,6 +166,12 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     const t = await setup([{ nonsense: true }], { dx: ['ckd'] });
     const r = await t.generate();
     expect(r.plan).toMatchObject({ status: 'generation_failed', errorCode: 'ai_invalid_output', attempts: 2 });
+  });
+
+  it('without consent to AI processing no plan is generated and nothing goes to the provider (§19)', async () => {
+    const { service, provider, patientId } = await setup([PLAN], { dx: ['ckd'], aiConsent: false });
+    await expect(service.generate(patientId, USER, NOW)).rejects.toMatchObject({ code: 'consent_required' });
+    expect(provider.calls).toHaveLength(0);
   });
 
   it('provider error → generation_failed with a stable code; nothing shown to the patient', async () => {

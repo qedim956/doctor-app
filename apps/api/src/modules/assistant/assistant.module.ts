@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConsentsModule } from '../consents/consents.module.js';
 import { FoodsModule } from '../foods/foods.module.js';
 import { MealPlansModule } from '../meal-plans/meal-plans.module.js';
 import { PatientsModule } from '../patients/patients.module.js';
@@ -10,7 +11,7 @@ import { loadAssistantPrompt } from './infrastructure/assistant-prompt.loader.js
 import { DrizzleAssistantRepository } from './infrastructure/assistant.repositories.js';
 
 @Module({
-  imports: [MealPlansModule, FoodsModule, PatientsModule],
+  imports: [ConsentsModule, MealPlansModule, FoodsModule, PatientsModule],
   controllers: [AssistantController],
   providers: [
     AssistantService,
