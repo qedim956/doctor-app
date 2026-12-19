@@ -14,9 +14,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v7) with the real file.
+// The single clinical reference (nutrition-guidelines v8) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v7.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v8.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -36,9 +36,9 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v7: file and registry', () => {
+describe('nutrition-guidelines v8: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
-    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-19' });
+    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-20' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
   });
 
@@ -289,6 +289,10 @@ describe('fluid: the app never calculates a limit', () => {
     expect(resolve(['stones', 'transplant'])).toMatchObject({ status: 'requires_clinician_review' });
     expect(resolve(['stones', 'hemodialysis'])).toMatchObject({ status: 'monitoring' });
     expect(resolve(['stones', 'glomerular'], { 'gn.edema': true })).toMatchObject({ status: 'requires_clinician_review', reason: 'answer_review' });
+    // heart failure (owner 2026-12-20): no automatic fluid advice, the doctor decides
+    expect(resolve(['stones'], { 'stones.heart_failure': true })).toMatchObject({ status: 'requires_clinician_review', reason: 'answer_review' });
+    expect(resolve(['stones'], { 'stones.type': 'cystine', 'stones.heart_failure': true })).toMatchObject({ status: 'requires_clinician_review' });
+    expect(resolve(['stones'], { 'stones.heart_failure': false })).toMatchObject({ status: 'guideline' });
   });
 
   it('monitor thresholds come from the reference', () => {
@@ -372,5 +376,13 @@ describe('glomerular disease (KDIGO 2021 GN + updates; owner decisions 2026-12-1
     const fc = foodChoices(g, { profiles: ['glomerular'], potassiumHigh: false, hba1cPercent: null, stoneType: null, stoneFindings: [], answers: { 'gn.hyperlipidemia': true }, allowUnapproved: false });
     expect(fc.avoid.has('beef_lean_raw')).toBe(true);
     expect(t(gn({ profiles: ['glomerular', 'hemodialysis'], dryWeightKg: 70, proteinuria: { pcrMgPerG: 4000, approximate: null } }), 'protein')).toMatchObject({ min: 70, max: 84 });
+  });
+});
+
+describe('stones + heart failure (owner 2026-12-20)', () => {
+  it('a "yes" to heart failure sends both stone fluid rules to the doctor', () => {
+    const rules = g.fluid.rules.filter((r) => r.parameter === 'urine_volume' && r.profiles.includes('stones'));
+    expect(rules).toHaveLength(2);
+    for (const r of rules) expect(r.reviewIfAnswers).toContainEqual({ field: 'stones.heart_failure', equals: true });
   });
 });

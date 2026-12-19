@@ -5,7 +5,7 @@ import { availableDishes, dishTemplatesSchema, foodChoices, MEAL_TYPES, nutritio
 // The doctor-reviewed dish list (Dr. Leyla Elmarlı Babayeva, 2026-12-09) with the real food and rule files.
 const read = (p: string): unknown => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const t = dishTemplatesSchema.parse(read('./dish-templates.v2.json'));
-const g = nutritionGuidelinesSchema.parse(read('../rules/nutrition-guidelines.v7.json'));
+const g = nutritionGuidelinesSchema.parse(read('../rules/nutrition-guidelines.v8.json'));
 const foods = new Set((read('../foods/foods.v1.json') as { foods: Array<{ key: string }> }).foods.map((f) => f.key));
 
 const forProfiles = (profiles: string[], month: number) => {

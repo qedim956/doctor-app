@@ -18,7 +18,7 @@ const NOW = new Date('2026-12-02T10:00:00.000Z');
 const USER = '11111111-1111-4111-8111-111111111111';
 const DOCTOR = '22222222-2222-4222-8222-222222222222';
 const intake: unknown = JSON.parse(
-  readFileSync(new URL('../../../../content/questionnaires/intake.v8.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../content/questionnaires/intake.v9.json', import.meta.url), 'utf8'),
 );
 
 async function setup(allowDraft = true, asDraft = false) {
@@ -57,7 +57,7 @@ async function setup(allowDraft = true, asDraft = false) {
   return { nutrition, dialysis, diagnoses, urine, patientId: patient.id };
 }
 
-describe('NutritionService.fluidTarget with the real reference (nutrition-guidelines v7)', () => {
+describe('NutritionService.fluidTarget with the real reference (nutrition-guidelines v8)', () => {
   it('hemodialysis: the app calculates no limit → monitoring; urine is shown, not used for a number', async () => {
     const { nutrition, diagnoses, urine, patientId } = await setup();
     await diagnoses(['hemodialysis']);
@@ -66,7 +66,7 @@ describe('NutritionService.fluidTarget with the real reference (nutrition-guidel
     expect(r.resolution).toMatchObject({ status: 'monitoring', reason: 'prescription_only', source: { sourceId: 'UKKA_HD' } });
     expect(r.intakeTarget).toBeNull();
     expect(r.remindToDrink).toBe(false);
-    expect(r).toMatchObject({ ruleset: { key: 'nutrition-guidelines', version: 7, status: 'approved' }, engineVersion: 4 });
+    expect(r).toMatchObject({ ruleset: { key: 'nutrition-guidelines', version: 8, status: 'approved' }, engineVersion: 4 });
     expect(r.inputs.residualUrine).toEqual({ volumeMl: 300, measuredOn: '2026-11-30', fresh: true });
   });
 
