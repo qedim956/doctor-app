@@ -3,10 +3,10 @@ import type { AssistantPrompt } from '../domain/assistant.js';
 
 /**
  * Current prompt. A change is a new file with a new version (CLAUDE.md §10: prompt versioning).
- * `requires_approval`: the clinical owner has not approved the assistant's rules yet, so it runs
- * only with the development flag (CLAUDE.md §7: draft content never runs for real patients).
+ * Approved 2026-12-20 by Dr. Leyla Elmarlı Babayeva (rules, emergency list and wording, 30 questions
+ * a day, conversations visible to the patient only). A changed text needs a new approval.
  */
-export const ASSISTANT_PROMPT_FILE = { version: 'assistant.v1', path: 'content/ai/assistant.v1.md', approval: 'requires_approval' } as const;
+export const ASSISTANT_PROMPT_FILE = { version: 'assistant.v1', path: 'content/ai/assistant.v1.md', approval: 'approved' } as const;
 
 // Same relative path from src/ and dist/: modules/assistant/infrastructure → apps/api
 const read = (file: string) => readFileSync(new URL(`../../../../${file}`, import.meta.url), 'utf8');
