@@ -147,6 +147,13 @@ const fluidRule = z.strictObject({
   reviewIfProfiles: z.array(key).default([]),
 });
 
+/** A protein range used only when the clinician prescribes it; VLPD also needs keto-analogues prescribed. */
+const prescriptionRange = z.strictObject({
+  governance: governanceSchema,
+  perKg: z.strictObject({ min: z.number().positive(), max: z.number().positive() }),
+  requiresKetoAnalogues: z.boolean().optional(),
+});
+
 const guidelinesObject = z.strictObject({
     key: z.literal('nutrition-guidelines'),
     version: z.number().int().positive(),
@@ -170,7 +177,7 @@ const guidelinesObject = z.strictObject({
         alternativeRange: z.strictObject({ governance: governanceSchema, perKg: range }).nullable(),
         /** Applied only when a clinician prescribed it (e.g. low protein, very low protein + keto-analogues). */
         prescriptionOnlyRange: z
-          .union([z.strictObject({ governance: governanceSchema, perKg: range }), z.array(z.strictObject({ governance: governanceSchema, perKg: range })).min(1)])
+          .union([prescriptionRange, z.array(prescriptionRange).min(1)])
           .nullable()
           .transform((v) => (v === null ? [] : Array.isArray(v) ? v : [v])),
       }),

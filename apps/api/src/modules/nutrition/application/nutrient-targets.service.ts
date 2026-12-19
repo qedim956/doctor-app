@@ -14,10 +14,9 @@ import {
   profileGuidance,
   ruleAnswerFields,
   stoneGuidance,
-  type TransplantPhaseInput,
-} from '@clinic/domain';
+  type TransplantPhaseInput, msg } from '@clinic/domain';
 import { NUTRITION_GUIDELINES } from '../../../common/clinical-rules/guidelines.loader.js';
-import { NotFoundError } from '../../../common/errors.js';
+import { DomainError, NotFoundError } from '../../../common/errors.js';
 import { DialysisService } from '../../dialysis/application/dialysis.service.js';
 import { LabsService } from '../../labs/application/labs.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
@@ -174,13 +173,35 @@ export class NutrientTargetsService {
 
   async setIndividualTarget(patientId: string, input: IndividualTargetInput, doctorUserId: string, now: Date) {
     await this.patients.get(patientId);
-    await this.plan.insertTarget(newRow<IndividualTargetRow>({ patientId, nutrient: input.nutrient, minPerKg: input.minPerKg, maxPerKg: input.maxPerKg, note: input.note ?? null, prescribedBy: doctorUserId }, now));
+    // A prescription-only range of the reference is prescribed exactly as approved; VLPD needs keto-analogues (owner 2026-12-20).
+    if (input.ruleId) {
+      const rule = this.guidelines.protein.flatMap((r) => r.prescriptionOnlyRange).find((x) => x.governance.id === input.ruleId);
+      if (input.nutrient !== 'protein' || !rule || rule.perKg.min !== input.minPerKg || rule.perKg.max !== input.maxPerKg) {
+        throw new PrescriptionError(msg('prescription_rule_unknown'), 'prescription_rule_unknown');
+      }
+      if (rule.requiresKetoAnalogues && input.ketoAnalogues !== true) throw new PrescriptionError(msg('prescription_keto_required'), 'prescription_keto_required');
+    }
+    await this.plan.insertTarget(
+      newRow<IndividualTargetRow>(
+        {
+          patientId,
+          nutrient: input.nutrient,
+          minPerKg: input.minPerKg,
+          maxPerKg: input.maxPerKg,
+          note: input.note ?? null,
+          ruleId: input.ruleId ?? null,
+          ketoAnalogues: input.ruleId ? (input.ketoAnalogues ?? false) : null,
+          prescribedBy: doctorUserId,
+        },
+        now,
+      ),
+    );
     return this.targets(patientId, now, 'doctor');
   }
 
   async clearIndividualTarget(patientId: string, nutrient: 'protein' | 'energy', doctorUserId: string, now: Date) {
     await this.patients.get(patientId);
-    await this.plan.insertTarget(newRow<IndividualTargetRow>({ patientId, nutrient, minPerKg: null, maxPerKg: null, note: null, prescribedBy: doctorUserId }, now));
+    await this.plan.insertTarget(newRow<IndividualTargetRow>({ patientId, nutrient, minPerKg: null, maxPerKg: null, note: null, ruleId: null, ketoAnalogues: null, prescribedBy: doctorUserId }, now));
     return this.targets(patientId, now, 'doctor');
   }
 
@@ -200,5 +221,15 @@ export class NutrientTargetsService {
     await this.patients.get(patientId);
     await this.prescriptions.insert(newNutrientPrescription({ patientId, nutrient, maxMg: null, prescribedBy: doctorUserId }, now));
     return this.targets(patientId, now, 'doctor');
+  }
+}
+
+/** A prescribed range that is not the approved one, or VLPD without keto-analogues → 400 with a stable code. */
+export class PrescriptionError extends DomainError {
+  constructor(
+    message: string,
+    override readonly code: 'prescription_rule_unknown' | 'prescription_keto_required',
+  ) {
+    super(message);
   }
 }

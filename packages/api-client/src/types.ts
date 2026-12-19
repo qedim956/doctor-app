@@ -321,7 +321,7 @@ export type NutrientTargets = {
   /** Kidney transplant: phase set by the doctor; `reconfirmDue` after the early period. null without a transplant. */
   transplant: { phase: "early" | "stable" | "dysfunction" | "unknown" | null; note: string | null; setAt: string | null; reconfirmDue: boolean } | null;
   /** Doctor's individual targets per kg of the weight basis. */
-  individualTargets: Partial<Record<"protein" | "energy", { min: number; max: number; note: string | null; at: string }>>;
+  individualTargets: Partial<Record<"protein" | "energy", { min: number; max: number; note: string | null; ruleId?: string | null; ketoAnalogues?: boolean | null; at: string }>>;
   ruleset: { key: string; version: number; status: "draft" | "approved"; approvedBy: string | null };
   engineVersion: number;
   calculatedAt: string;

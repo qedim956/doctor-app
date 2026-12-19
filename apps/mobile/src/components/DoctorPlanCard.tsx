@@ -23,6 +23,7 @@ export function DoctorPlanCard({ patientId, data, onChanged }: { patientId: stri
   const [range, setRange] = useState({ min: '', max: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [keto, setKeto] = useState(false);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -57,6 +58,19 @@ export function DoctorPlanCard({ patientId, data, onChanged }: { patientId: stri
 
   const tx = data.transplant;
   const current = data.individualTargets[nutrient];
+  // Prescription-only protein ranges of the approved reference (owner 2026-12-20): prescribed as they are.
+  const rxOptions = data.targets.find((t) => t.nutrient === 'protein')?.alternatives.filter((a) => a.kind === 'prescription_only' && a.ruleId && a.perKg) ?? [];
+  const rxCurrent = data.individualTargets.protein?.ruleId ? data.individualTargets.protein : null;
+  const prescribe = (o: (typeof rxOptions)[number]) =>
+    void run(() =>
+      api.nutrition.setIndividualTarget(patientId, {
+        nutrient: 'protein',
+        minPerKg: o.perKg!.min,
+        maxPerKg: o.perKg!.max,
+        ruleId: o.ruleId!,
+        ...(o.requiresKetoAnalogues ? { ketoAnalogues: keto } : {}),
+      }),
+    );
   return (
     <Card className="gap-3">
       {error && <ErrorBanner message={error} />}
@@ -74,6 +88,23 @@ export function DoctorPlanCard({ patientId, data, onChanged }: { patientId: stri
           </View>
           <TextField label={tr('plan.txNote')} value={note} onChangeText={setNote} multiline />
           <Button title={tr('plan.txSave')} loading={busy} disabled={!phase} onPress={savePhase} />
+        </View>
+      )}
+      {(rxOptions.length > 0 || rxCurrent) && (
+        <View className="gap-2">
+          <AppText variant="label">{tr('plan.rxTitle')}</AppText>
+          <AppText variant="caption">{tr('plan.rxHint')}</AppText>
+          {rxCurrent && <AppText>{tr('plan.rxCurrent', { min: rxCurrent.min, max: rxCurrent.max })}</AppText>}
+          {rxOptions.some((o) => o.requiresKetoAnalogues) && <Chip label={tr('plan.rxKeto')} selected={keto} onPress={() => setKeto(!keto)} />}
+          {rxOptions.map((o) => (
+            <Button
+              key={o.ruleId}
+              variant="secondary"
+              title={tr('plan.rxPick', { min: o.perKg!.min, max: o.perKg!.max })}
+              disabled={busy || (o.requiresKetoAnalogues === true && !keto)}
+              onPress={() => prescribe(o)}
+            />
+          ))}
         </View>
       )}
       <View className="gap-2">

@@ -37,6 +37,10 @@ export const individualTargetSchema = z
     minPerKg: z.number().positive(msg('value_too_low')),
     maxPerKg: z.number().positive(msg('value_too_low')),
     note: z.string().trim().max(500).optional(),
+    /** A prescription-only range of the approved reference, prescribed as it is (owner 2026-12-20). */
+    ruleId: z.string().regex(/^[a-z0-9_.]+$/).optional(),
+    /** VLPD: the doctor confirms keto-acid analogues are prescribed. */
+    ketoAnalogues: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     const b = PER_KG_BOUNDS[v.nutrient];

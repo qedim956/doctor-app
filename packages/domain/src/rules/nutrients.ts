@@ -75,7 +75,17 @@ export type NutrientTarget = {
   /** lab_high: the latest lab is above the patient's laboratory range → "talk to your doctor". */
   alert: 'lab_high' | null;
   /** Stored alternatives for the clinician (never the default). */
-  alternatives: Array<{ kind: 'alternative' | 'prescription_only' | 'reference'; min: number; max: number; basis: string; source: RuleSource }>;
+  alternatives: Array<{
+    kind: 'alternative' | 'prescription_only' | 'reference';
+    min: number;
+    max: number;
+    basis: string;
+    source: RuleSource;
+    /** Prescription-only ranges: the rule and its range per kg, so the doctor can prescribe it as it is. */
+    ruleId?: string;
+    perKg?: { min: number; max: number };
+    requiresKetoAnalogues?: boolean;
+  }>;
   ruleIds: string[];
   sources: RuleSource[];
   reason: string | null;
@@ -208,6 +218,9 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
         max: round(alt.perKg.max * weight.kg),
         basis: msg('basis_g_per_kg_plain', { range: fmt(alt.perKg.min, alt.perKg.max), kg: weight.kg }),
         source: src(alt.governance),
+        ...(kind === 'prescription_only'
+          ? { ruleId: alt.governance.id, perKg: alt.perKg, requiresKetoAnalogues: 'requiresKetoAnalogues' in alt && alt.requiresKetoAnalogues === true }
+          : {}),
       });
     }
   }

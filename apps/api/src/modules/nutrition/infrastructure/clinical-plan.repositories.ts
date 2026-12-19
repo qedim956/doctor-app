@@ -13,11 +13,13 @@ export type IndividualTargetRow = {
   minPerKg: number | null;
   maxPerKg: number | null;
   note: string | null;
+  ruleId: string | null;
+  ketoAnalogues: boolean | null;
   prescribedBy: string;
   createdAt: Date;
 };
 export type TransplantPhaseRow = { id: string; patientId: string; phase: TransplantPhase; note: string | null; setBy: string; createdAt: Date };
-export type CurrentIndividualTargets = Partial<Record<IndividualNutrient, { min: number; max: number; note: string | null; at: Date }>>;
+export type CurrentIndividualTargets = Partial<Record<IndividualNutrient, { min: number; max: number; note: string | null; ruleId: string | null; ketoAnalogues: boolean | null; at: Date }>>;
 
 export const newRow = <T extends { id: string; createdAt: Date }>(data: Omit<T, 'id' | 'createdAt'>, now: Date): T =>
   ({ ...data, id: randomUUID(), createdAt: now }) as T;
@@ -34,7 +36,7 @@ export interface ClinicalPlanRepository {
 const toCurrent = (rows: Array<IndividualTargetRow | undefined>): CurrentIndividualTargets => {
   const out: CurrentIndividualTargets = {};
   for (const r of rows) {
-    if (r && r.minPerKg !== null && r.maxPerKg !== null) out[r.nutrient] = { min: r.minPerKg, max: r.maxPerKg, note: r.note, at: r.createdAt };
+    if (r && r.minPerKg !== null && r.maxPerKg !== null) out[r.nutrient] = { min: r.minPerKg, max: r.maxPerKg, note: r.note, ruleId: r.ruleId ?? null, ketoAnalogues: r.ketoAnalogues ?? null, at: r.createdAt };
   }
   return out;
 };
