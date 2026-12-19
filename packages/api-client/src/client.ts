@@ -2,6 +2,7 @@ import type {
   ChangePasswordInput,
   AskAssistantInput,
   ConsentDecisionInput,
+  MealSwapInput,
   CreateClinicalNoteInput,
   CreateDialysisSessionInput,
   CreateDryWeightInput,
@@ -34,6 +35,7 @@ import type {
 import { API_PREFIX, type Capability, type Locale, type Page } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
+  MealSwapOptions,
   ConsentsStatus,
   AssistantExchange,
   AssistantPage,
@@ -419,6 +421,12 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
         request<MealPlanDoctorDetail>(`/patients/${patientId}/meal-plans/${planId}`, init),
       review: (patientId: string, planId: string, input: MealPlanReviewInput) =>
         request<MealPlanDoctorDetail>(`/patients/${patientId}/meal-plans/${planId}/review`, post(input)),
+      /** Patient: dishes that can replace one meal of the approved plan. */
+      swapOptions: (patientId: string, planId: string, day: number, mealIndex: number, init?: RequestInit) =>
+        request<MealSwapOptions>(`/patients/${patientId}/meal-plans/${planId}/swap-options?day=${day}&mealIndex=${mealIndex}`, init),
+      /** Patient: swap one meal; returns the plan as the patient now has it. */
+      swap: (patientId: string, planId: string, input: MealSwapInput) =>
+        request<MealPlanDetail>(`/patients/${patientId}/meal-plans/${planId}/swaps`, post(input)),
     },
     recipes: {
       list: (init?: RequestInit) => request<RecipeView[]>("/recipes", init),

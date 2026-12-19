@@ -385,3 +385,17 @@ export const mealPlanReviewSchema = z.object({
   note: z.string().trim().max(500).optional(),
 });
 export type MealPlanReviewInput = z.infer<typeof mealPlanReviewSchema>;
+
+/**
+ * Patient swaps one dish of an approved plan (decision 2026-12-19): only doctor-reviewed dishes,
+ * the whole plan is validated again, the doctor sees every swap; no new approval.
+ */
+export const mealSwapSchema = z.strictObject({
+  day: z.number().int().min(1).max(7),
+  /** Position of the meal within the day, as listed. */
+  mealIndex: z.number().int().min(0).max(5),
+  dishId: z.string().regex(/^[a-z]+\.[a-z0-9_]+$/),
+});
+export type MealSwapInput = z.infer<typeof mealSwapSchema>;
+/** How many alternatives the app offers for one meal (UI limit). */
+export const MEAL_SWAP_MAX_OPTIONS = 8;

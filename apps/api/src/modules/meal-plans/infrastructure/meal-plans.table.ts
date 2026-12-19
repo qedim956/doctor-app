@@ -1,8 +1,8 @@
-import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import type { AiMealPlan, DayTotals, MealPlanOutcome, PlanFinding } from '@clinic/domain';
 import { usersTable } from '../../auth/infrastructure/users.table.js';
 import { patientsTable } from '../../patients/infrastructure/patients.table.js';
-import type { ResolvedDay, TargetsSnapshot } from '../domain/meal-plan.js';
+import type { MealPlanSwap, ResolvedDay, TargetsSnapshot } from '../domain/meal-plan.js';
 
 export const mealPlanGenerationEnum = pgEnum('meal_plan_generation', ['generating', 'done', 'failed']);
 export const mealPlanOutcomeEnum = pgEnum('meal_plan_outcome', ['passed', 'failed', 'requires_review', 'incomplete_data']);
@@ -60,4 +60,30 @@ export const mealPlanReviewsTable = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (t) => [index('meal_plan_reviews_plan_idx').on(t.planId, t.createdAt)],
+);
+
+/** Patient dish swaps in an approved plan (decision 2026-12-19). Insert only; the doctor sees them. */
+export const mealPlanSwapsTable = pgTable(
+  'meal_plan_swaps',
+  {
+    id: uuid('id').primaryKey(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => mealPlansTable.id),
+    day: integer('day').notNull(),
+    mealIndex: integer('meal_index').notNull(),
+    fromDishId: varchar('from_dish_id', { length: 64 }),
+    toDishId: varchar('to_dish_id', { length: 64 }).notNull(),
+    portion: real('portion').notNull(),
+    planMeal: jsonb('plan_meal').$type<MealPlanSwap['planMeal']>().notNull(),
+    resolvedMeal: jsonb('resolved_meal').$type<MealPlanSwap['resolvedMeal']>().notNull(),
+    outcome: mealPlanOutcomeEnum('outcome').notNull(),
+    totals: jsonb('totals').$type<DayTotals[]>().notNull(),
+    findings: jsonb('findings').$type<PlanFinding[]>().notNull(),
+    swappedBy: uuid('swapped_by')
+      .notNull()
+      .references(() => usersTable.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('meal_plan_swaps_plan_idx').on(t.planId, t.createdAt)],
 );
