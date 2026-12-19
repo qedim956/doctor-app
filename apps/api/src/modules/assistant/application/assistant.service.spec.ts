@@ -1,3 +1,5 @@
+import { ConsentsService } from '../../consents/application/consents.service.js';
+import { InMemoryConsentRepository, loadConsentDocuments } from '../../consents/infrastructure/consent.repositories.js';
 import { readFileSync } from 'node:fs';
 import { ASSISTANT_LIMITS } from '@clinic/domain';
 import { loadNutritionGuidelines } from '../../../common/clinical-rules/guidelines.loader.js';
@@ -58,7 +60,7 @@ const sharedFoods = () =>
     return f;
   })());
 
-async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?: boolean; fail?: Error } = {}) {
+async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?: boolean; fail?: Error; aiConsent?: boolean } = {}) {
   const patients = new PatientsService(new InMemoryPatientRepository());
   const patient = await patients.register({ fullName: 'Gizli Ad Soyad', birthDate: new Date('1960-03-10'), sex: 'male' });
   const labs = new LabsService(new InMemoryLabResultRepository(), patients);
@@ -103,6 +105,8 @@ async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?
     new StonesService(new InMemoryStoneRepository(), guidelines, patients),
     new InMemoryClinicalPlanRepository(),
   );
+  const consents = new ConsentsService(new InMemoryConsentRepository(), loadConsentDocuments(), patients);
+  if (opts.aiConsent !== false) await consents.decide(patient.id, USER, { kind: 'ai_processing', version: 1, granted: true }, 'az', NOW);
   const mealPlans = new MealPlansService(
     new InMemoryMealPlanRepository(),
     noMenus,
@@ -113,11 +117,12 @@ async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?
     new FoodCatalogService(loadMealValidationRuleset(), recipes, foods),
     questionnaires,
     patients,
+    consents,
   );
   const provider = new FakeProvider(opts.fail);
   const repo = new InMemoryAssistantRepository();
   const prompt: AssistantPrompt = { ...loadAssistantPrompt(), approval: opts.approval ?? 'approved' };
-  const service = new AssistantService(repo, provider, prompt, targets, mealPlans, foods, patients);
+  const service = new AssistantService(repo, provider, prompt, targets, mealPlans, foods, patients, consents);
   return { service, provider, repo, patientId: patient.id };
 }
 
@@ -179,6 +184,12 @@ describe('AI assistant', () => {
     expect(provider.calls).toHaveLength(0);
     // Yesterday's questions do not count.
     await expect(service.ask(patientId, USER, 'Sabah', 'az', new Date(NOW.getTime() + 86_400_000))).resolves.toBeDefined();
+  });
+
+  it('without consent to AI processing nothing is sent to the provider (CLAUDE.md §19)', async () => {
+    const { service, provider, patientId } = await setup({ aiConsent: false });
+    await expect(service.ask(patientId, USER, 'Salam', 'az', NOW)).rejects.toMatchObject({ code: 'consent_required' });
+    expect(provider.calls).toHaveLength(0);
   });
 
   it('a provider failure stores nothing and keeps the code for the client', async () => {

@@ -22,6 +22,7 @@ import {
   msg,
 } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
+import { ConsentsService } from '../../consents/application/consents.service.js';
 import { NutrientTargetsService } from '../../nutrition/application/nutrient-targets.service.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { QuestionnairesService } from '../../questionnaires/application/questionnaires.service.js';
@@ -80,11 +81,14 @@ export class MealPlansService {
     private readonly catalog: FoodCatalogService,
     private readonly questionnaires: QuestionnairesService,
     private readonly patients: PatientsService,
+    private readonly consents: ConsentsService,
   ) {}
 
   /** Starts a generation job; the plan is returned at once with status "generating". */
   async generate(patientId: string, requestedBy: string, now: Date) {
     await this.patients.get(patientId);
+    // The patient's data goes to an external AI provider only with their consent (CLAUDE.md §10, §19).
+    await this.consents.require(patientId, 'ai_processing');
     const recent = await this.repo.listByPatient(patientId, 5);
     if (recent.some((p) => p.generation === 'generating' && !this.isStale(p, now))) {
       throw new MealPlanError(msg('plan_generating'), 'plan_generating');

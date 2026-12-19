@@ -1,0 +1,37 @@
+{
+  "key": "consents",
+  "version": 1,
+  "status": "draft",
+  "documents": [
+    {
+      "kind": "health_data",
+      "version": 1,
+      "required": true,
+      "title": {
+        "az": "Sağlamlıq məlumatlarımın emalı",
+        "ru": "Обработка моих данных о здоровье",
+        "en": "Processing of my health data"
+      },
+      "body": {
+        "az": "Tətbiq sizə qidalanma dəstəyi vermək üçün daxil etdiyiniz məlumatları saxlayır və emal edir: diaqnozlar, anket cavabları, analizlər, çəki, maye, təzyiq, qlükoza, dializ qeydləri və qida gündəliyi.\n\n- Bu məlumatları yalnız siz və sizin qəbul etdiyiniz həkim görür. Həkim yalnız siz onu seçdikdən və o qəbul etdikdən sonra görə bilər; bağlantını istədiyiniz vaxt silə bilərsiniz.\n- Məlumatlar diaqnoz qoymaq və ya təcili yardımı əvəz etmək üçün istifadə olunmur.\n- Hər giriş və dəyişiklik qeydə alınır (audit).\n- Bu razılıq tətbiqdən istifadə üçün vacibdir. Hesabınızın və məlumatlarınızın silinməsi üçün klinika ilə əlaqə saxlayın.",
+        "ru": "Чтобы помогать вам с питанием, приложение хранит и обрабатывает введённые вами данные: диагнозы, ответы анкеты, анализы, вес, жидкость, давление, глюкозу, записи диализа и дневник питания.\n\n- Эти данные видите только вы и врач, которого вы приняли. Врач видит их только после того, как вы его выбрали и он подтвердил; связь можно удалить в любое время.\n- Данные не используются для постановки диагноза и не заменяют экстренную помощь.\n- Каждый доступ и изменение записываются (аудит).\n- Это согласие необходимо для работы приложения. Для удаления аккаунта и данных свяжитесь с клиникой.",
+        "en": "To support your nutrition, the app stores and processes the data you enter: diagnoses, questionnaire answers, lab results, weight, fluids, blood pressure, glucose, dialysis records and your food diary.\n\n- Only you and the doctor you accepted can see this data. A doctor sees it only after you chose them and they accepted; you can remove the link at any time.\n- The data is not used to diagnose and does not replace emergency care.\n- Every access and change is logged (audit).\n- This consent is needed to use the app. To delete your account and data, contact the clinic."
+      }
+    },
+    {
+      "kind": "ai_processing",
+      "version": 1,
+      "required": false,
+      "title": {
+        "az": "AI ilə menyu və köməkçi",
+        "ru": "Меню и помощник с AI",
+        "en": "AI menus and assistant"
+      },
+      "body": {
+        "az": "Həftəlik menyu hazırlamaq və AI köməkçinin suallarınıza cavab verməsi üçün tətbiq xarici AI xidmətinə (Anthropic, Claude) məlumat göndərir.\n\n- Göndərilənlər: diaqnoz qrupları, təsdiqlənmiş qida hədəfləri, qadağan və məhdud qidalar, allergiya mətniniz, həkimin təsdiqlədiyi menyu və köməkçiyə yazdığınız suallar.\n- Göndərilmir: adınız, telefonunuz, email, ünvan və digər şəxsi identifikatorlar.\n- AI qida dəyərlərini və hədəfləri təyin etmir; menyunu tətbiq yoxlayır və həkim təsdiqləyir.\n- Bu razılıq könüllüdür. Verməsəniz, AI menyu və köməkçi bağlı qalır; qalan funksiyalar işləyir. İstədiyiniz vaxt geri götürə bilərsiniz.",
+        "ru": "Чтобы составлять недельное меню и чтобы AI-помощник отвечал на ваши вопросы, приложение отправляет данные во внешний сервис AI (Anthropic, Claude).\n\n- Отправляется: группы диагнозов, утверждённые цели питания, запрещённые и ограниченные продукты, ваш текст об аллергии, меню, утверждённое врачом, и вопросы, которые вы пишете помощнику.\n- Не отправляется: имя, телефон, email, адрес и другие личные идентификаторы.\n- AI не определяет пищевую ценность и цели; меню проверяет приложение и утверждает врач.\n- Это согласие добровольное. Без него меню AI и помощник недоступны; остальные функции работают. Его можно отозвать в любое время.",
+        "en": "To build your weekly menu and for the AI assistant to answer your questions, the app sends data to an external AI service (Anthropic, Claude).\n\n- Sent: diagnosis groups, approved nutrition targets, excluded and limited foods, your allergy text, the menu your doctor approved and the questions you write to the assistant.\n- Not sent: your name, phone, email, address or other personal identifiers.\n- The AI does not set nutrient values or targets; the app checks the menu and the doctor approves it.\n- This consent is voluntary. Without it, AI menus and the assistant stay off; everything else works. You can withdraw it at any time."
+      }
+    }
+  ]
+}

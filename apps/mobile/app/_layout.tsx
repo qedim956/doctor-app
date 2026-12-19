@@ -1,8 +1,10 @@
 import '../global.css';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import type { ConsentsStatus } from '@clinic/api-client';
+import { ConsentsView } from '../src/components/ConsentsView';
 import { AppText, Button } from '../src/components/ui';
 import { I18nProvider, useI18n } from '../src/i18n/I18nProvider';
 import { AuthProvider, useAuth } from '../src/lib/auth/AuthProvider';
@@ -25,6 +27,16 @@ function RootNavigator() {
   }, []);
   const segments = useSegments();
   const launchChecked = useRef(false);
+  // A patient without the required consent sees only the consent texts (CLAUDE.md §19).
+  // null = not known yet: the gate stays up until the server says the consent is there.
+  const gatePatientId = status === 'signedIn' && user?.role === 'patient' && !user.mustChangePassword ? user.patientId : null;
+  const [consentOk, setConsentOk] = useState<{ patientId: string; ok: boolean } | null>(null);
+  const onConsents = useCallback(
+    (s: ConsentsStatus) => {
+      if (gatePatientId) setConsentOk({ patientId: gatePatientId, ok: !s.missingRequired });
+    },
+    [gatePatientId],
+  );
 
   // Once per launch: a signed-out user who has not finished onboarding resumes it,
   // whatever screen the router opened first.
@@ -61,6 +73,14 @@ function RootNavigator() {
   const isPatient = signedIn && !mustChange && user.role === 'patient';
   const isDoctor = signedIn && !mustChange && user.role === 'doctor';
 
+  if (isPatient && user.patientId && !(consentOk?.patientId === user.patientId && consentOk.ok)) {
+    return (
+      <View className="flex-1 bg-background pt-12">
+        <ConsentsView patientId={user.patientId} gate onChanged={onConsents} />
+      </View>
+    );
+  }
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={isPatient}>
@@ -73,6 +93,7 @@ function RootNavigator() {
         <Stack.Screen name="diary-add" options={{ headerShown: true, title: t('screens.diaryAdd') }} />
         <Stack.Screen name="shopping" options={{ headerShown: true, title: t('screens.shopping') }} />
         <Stack.Screen name="assistant" options={{ headerShown: true, title: t('screens.assistant') }} />
+        <Stack.Screen name="consents" options={{ headerShown: true, title: t('screens.consents') }} />
       </Stack.Protected>
       <Stack.Protected guard={isDoctor}>
         <Stack.Screen name="clinician" />

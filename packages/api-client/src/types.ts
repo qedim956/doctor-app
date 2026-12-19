@@ -1,4 +1,4 @@
-import type { Capability, Locale, MealPhoto, ShoppingLine } from "@clinic/domain";
+import type { Capability, ConsentKind, Locale, MealPhoto, ShoppingLine } from "@clinic/domain";
 import type {
   Answers,
   AssessmentDue,
@@ -196,6 +196,15 @@ export type IncomingLinkRequest = {
 };
 
 /** A doctor's note about a patient (doctors only). */
+/** GET/POST /patients/:id/consents — texts in the request language and the patient's decisions. */
+export type ConsentsStatus = {
+  /** draft: the texts await legal review. */
+  status: "draft" | "approved";
+  version: number;
+  documents: Array<{ kind: ConsentKind; version: number; required: boolean; title: string; body: string; granted: boolean; decidedAt: string | null }>;
+  missingRequired: boolean;
+};
+
 /** GET/POST /patients/:id/assistant/messages — the patient's AI assistant conversation. */
 export type AssistantMessage = { id: string; role: "patient" | "assistant"; text: string; createdAt: string };
 export type AssistantPage = {
