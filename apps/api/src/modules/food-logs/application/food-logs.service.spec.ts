@@ -37,7 +37,7 @@ async function setup({ verify = true } = {}) {
   const patient = await patients.register({ fullName: 'Test', birthDate: new Date('1960-03-10'), sex: 'male' });
   const labs = new LabsService(new InMemoryLabResultRepository(), patients);
   const questionnaires = new QuestionnairesService(new InMemoryQuestionnaireVersionRepository(), new InMemoryQuestionnaireAnswerRepository(), { allowDraft: true }, patients, labs);
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v9.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v10.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   await questionnaires.save(
     patient.id,
