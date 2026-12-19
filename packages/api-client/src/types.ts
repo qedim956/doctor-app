@@ -196,6 +196,17 @@ export type IncomingLinkRequest = {
 };
 
 /** A doctor's note about a patient (doctors only). */
+/** GET/POST /patients/:id/assistant/messages — the patient's AI assistant conversation. */
+export type AssistantMessage = { id: string; role: "patient" | "assistant"; text: string; createdAt: string };
+export type AssistantPage = {
+  items: AssistantMessage[];
+  nextCursor: string | null;
+  /** False while the assistant awaits clinical approval (questions are refused). */
+  available: boolean;
+  promptVersion: string;
+};
+export type AssistantExchange = { question: AssistantMessage; answer: AssistantMessage };
+
 export type ClinicalNote = {
   id: string;
   patientId: string;

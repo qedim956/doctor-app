@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ApiError, type FluidsToday, type FluidTarget, type FoodLogDay, type LabsSummary, type Patient, type QuestionnaireState } from '@clinic/api-client';
+import { AssistantEntry } from '../../src/components/AssistantEntry';
 import { BmiCard } from '../../src/components/BmiCard';
 import { TransplantLabsCard, useMonitoring } from '../../src/components/MonitoringCards';
 import { type IconName, IconBubble, RingGauge } from '../../src/components/charts';
@@ -100,6 +101,8 @@ export default function HomeScreen() {
 
       {error && <ErrorBanner message={error} />}
       {!summary && !error && <ActivityIndicator color={colors.primary} />}
+
+      <AssistantEntry />
 
       {/* Kidney transplant: labs due */}
       {monitoring.data && <TransplantLabsCard data={monitoring.data} viewer="patient" />}
