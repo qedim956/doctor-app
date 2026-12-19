@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { FoodCategory, FoodNutrient } from './foods.js';
 import type { NutrientTarget } from './rules/nutrients.js';
-import { type NutritionGuidelines, ruleRuns } from './rules/guidelines.js';
+import { answerMatches, type NutritionGuidelines, ruleRuns } from './rules/guidelines.js';
 import { msg } from './text.js';
 import { choiceFor, type FoodChoice } from './rules/food-choice.js';
 
@@ -166,7 +166,8 @@ export type PlanFinding = {
     | 'bread_limit'
     | 'protein_repeat'
     | 'snack_repeat'
-    | 'carb_share';
+    | 'carb_share'
+    | 'fat_share';
   day?: number;
   nutrient?: PlanNutrient;
   value?: number;
@@ -245,7 +246,7 @@ export function validateMealPlan(
   catalog: Map<string, CatalogEntry>,
   targets: NutrientTarget[],
   ruleset: MealValidationRuleset,
-  ctx: { allergiesText: string | null; foodChoice?: FoodChoice; extraFindings?: PlanFinding[]; profiles?: readonly string[]; allowUnapproved?: boolean },
+  ctx: { allergiesText: string | null; foodChoice?: FoodChoice; extraFindings?: PlanFinding[]; profiles?: readonly string[]; answers?: Readonly<Record<string, unknown>>; allowUnapproved?: boolean },
 ): { outcome: MealPlanOutcome; findings: PlanFinding[]; days: DayTotals[] } {
   const findings: PlanFinding[] = [...(ctx.extraFindings ?? [])];
 
@@ -331,6 +332,23 @@ export function validateMealPlan(
         const pct = round1(((c.g ?? 0) / total) * 100);
         if (pct > max) findings.push({ severity: 'fail', code: 'carb_share', day: d.day, nutrient: 'carbohydrate_g', message: msg('finding_carb_share', { day: d.day, meal: c.type, pct, max }) });
       }
+    }
+  }
+
+  // Fat share of the day's energy (e.g. GN with high cholesterol, KDIGO 2021 PP 1.14.5).
+  const fat = ruleset.fatShare;
+  if (fat && ruleRuns(fat.governance, ctx.allowUnapproved ?? false) && fat.profiles.some((p) => ctx.profiles?.includes(p)) && (!fat.requireAnswers || fat.requireAnswers.some((c) => answerMatches(c, ctx.answers)))) {
+    for (const d of plan.days) {
+      const sum = (k: 'fat_g' | 'energy_kcal') =>
+        d.meals.flatMap((m) => m.items).reduce<number | null>((s, i) => {
+          const v = catalog.get(i.ref)?.values[k];
+          return s === null || v === null || v === undefined ? null : s + v * factor(i.unit, i.amount);
+        }, 0);
+      const f = sum('fat_g');
+      const e = sum('energy_kcal');
+      if (f === null || e === null || e <= 0) continue; // unknown values are reported above per day
+      const pct = round1(((f * 9) / e) * 100);
+      if (pct > fat.maxPercent) findings.push({ severity: 'fail', code: 'fat_share', day: d.day, nutrient: 'fat_g', message: msg('finding_fat_share', { day: d.day, pct, max: fat.maxPercent }) });
     }
   }
 

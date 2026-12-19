@@ -1,4 +1,4 @@
-import { type NutritionGuidelines, ruleRuns } from './guidelines.js';
+import { type AnswerCondition, answerMatches, type NutritionGuidelines, ruleRuns } from './guidelines.js';
 
 // Food choice by pathway (CLAUDE.md §7, §11): which foods a menu must not use or should avoid,
 // from clinician-approved named lists. Rules awaiting approval do not run for patients.
@@ -30,7 +30,7 @@ export type FoodChoiceContext = {
   allowUnapproved: boolean;
 };
 
-type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[]; hba1cPercent?: number; stoneTypes?: string[]; requireFindings?: readonly string[]; excludeProfiles?: string[]; requireAnswers?: Array<{ field: string; anyOf: string[] }>; review?: string[] }> };
+type FoodChoiceRules = { foodChoice: Array<Pick<NutritionGuidelines['foodChoice'][number], 'governance' | 'profiles' | 'when' | 'exclude' | 'avoid'> & { match?: 'any' | 'all'; prefer?: string[]; hba1cPercent?: number; stoneTypes?: string[]; requireFindings?: readonly string[]; excludeProfiles?: string[]; requireAnswers?: AnswerCondition[]; review?: string[] }> };
 
 export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodChoice {
   const exclude = new Map<string, string[]>();
@@ -52,7 +52,7 @@ export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodCho
     if (r.stoneTypes && !(ctx.stoneType && r.stoneTypes.includes(ctx.stoneType))) continue;
     if (r.requireFindings && !r.requireFindings.some((f) => ctx.stoneFindings?.includes(f))) continue;
     if (r.excludeProfiles?.some(has)) continue;
-    if (r.requireAnswers && !r.requireAnswers.some((q) => answerIncludes(ctx.answers?.[q.field], q.anyOf))) continue;
+    if (r.requireAnswers && !r.requireAnswers.some((q) => answerMatches(q, ctx.answers))) continue;
     ruleIds.push(r.governance.id);
     for (const k of r.exclude) add(exclude, k, r.governance.id);
     for (const k of r.review ?? []) add(review, k, r.governance.id);
@@ -63,9 +63,6 @@ export function foodChoices(g: FoodChoiceRules, ctx: FoodChoiceContext): FoodCho
   for (const k of preferred) avoid.delete(k);
   return { exclude, review, avoid, ruleIds };
 }
-
-const answerIncludes = (v: unknown, anyOf: readonly string[]) =>
-  Array.isArray(v) ? v.some((x) => typeof x === 'string' && anyOf.includes(x)) : typeof v === 'string' && anyOf.includes(v);
 
 /** The strictest action over the entry's foods (a recipe with one excluded ingredient is excluded). */
 export function choiceFor(entry: { foodKeys: readonly string[] }, c: FoodChoice): { action: FoodChoiceAction; ruleIds: string[] } | null {

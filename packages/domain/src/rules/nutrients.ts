@@ -1,5 +1,6 @@
 import type { StopState } from '../safety.js';
 import {
+  answerMatches,
   type CkdStage,
   describeRule,
   type Governance,
@@ -30,6 +31,10 @@ export type NutrientContext = {
   transplantPhase?: TransplantPhase | null;
   /** Stone findings the doctor confirmed (24-h urine, conditions). */
   stoneFindings?: readonly string[];
+  /** Intake answer values by field (rules with `requireAnswers` / `excludeAnswers`). */
+  answers?: Readonly<Record<string, unknown>>;
+  /** Glomerular disease: protein/creatinine ratio (fresh lab, mg/g) or the approximate answer. */
+  proteinuria?: { pcrMgPerG: number | null; approximate: 'nephrotic' | 'not_nephrotic' | null };
   heightCm: number | null;
   weightKg: number | null;
   /** Hemodialysis: the clinician's target (dry) weight in effect today. */
@@ -82,6 +87,8 @@ export type NutrientTargets =
   | { status: 'ready'; weight: WeightBasis | null; targets: NutrientTarget[] }
   | { status: 'incomplete_data' | StopState; weight: null; targets: [] };
 
+/** Unit conversion (mg → g), not a clinical value. */
+const MG_PER_G = 1e3;
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 const fmt = (min: number, max: number) => (min === max ? `${min}` : `${min}–${max}`);
 
@@ -130,7 +137,7 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
   if (stop) return { status: stop.status, weight: null, targets: [] };
   if (!ctx.diagnosesAnswered) return { status: 'incomplete_data', weight: null, targets: [] };
 
-  const pop: PatientPopulation = { profiles: ctx.profiles, ckdStage: ctx.ckdStage };
+  const pop: PatientPopulation = { profiles: ctx.profiles, ckdStage: ctx.ckdStage, answers: ctx.answers };
   const has = (p: string) => ctx.profiles.includes(p);
   // Transplant (not on dialysis): the doctor-set phase decides (owner decisions 2026-12-14). Phase not set,
   // unknown, or graft dysfunction → no automatic targets: the doctor assesses first.
@@ -190,8 +197,11 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
       ...(r?.alternativeRange ? [['alternative', r.alternativeRange] as const] : []),
       ...(r?.prescriptionOnlyRange ?? []).map((p) => ['prescription_only', p] as const),
     ];
+    const gnMin = has('glomerular') && g.glomerular && ruleRuns(g.glomerular.minProteinPerKg.governance, ctx.allowUnapproved) ? g.glomerular.minProteinPerKg.perKg : null;
     for (const [kind, alt] of ranges) {
       if (!ruleRuns(alt.governance, ctx.allowUnapproved)) continue;
+      // Glomerular disease: no alternative below the safe minimum (KDIGO 2021 PP 1.14.3).
+      if (gnMin !== null && alt.perKg.min < gnMin) continue;
       protein.alternatives.push({
         kind,
         min: round(alt.perKg.min * weight.kg),
@@ -209,6 +219,73 @@ export function computeNutrientTargets(g: NutritionGuidelines, ctx: NutrientCont
     protein.ruleIds.push(albuminRule.governance.id);
     protein.sources.push(src(albuminRule.governance));
     protein.reason = msg('reason_albumin_low');
+  }
+
+  // Glomerular disease (KDIGO 2021 Ch. 1, owner decisions 2026-12-19); not on dialysis or after a transplant.
+  if (has('glomerular') && !has('hemodialysis') && !tx && g.glomerular && ruleRuns(g.glomerular.governance, ctx.allowUnapproved)) {
+    const G = g.glomerular;
+    const lowGfr = ctx.ckdStage === null ? null : G.lowGfrStages.includes(ctx.ckdStage);
+    const pr = ctx.proteinuria;
+    const nephrotic = pr?.pcrMgPerG != null ? pr.pcrMgPerG >= G.nephroticPcrMgPerG : pr?.approximate ? pr.approximate === 'nephrotic' : null;
+    const bmi = ctx.heightCm && ctx.weightKg ? ctx.weightKg / (ctx.heightCm / 100) ** 2 : null;
+    // Merge with a target from another module: never averaged; different numbers → the doctor (CLAUDE.md §25).
+    const place = (t: NutrientTarget) => {
+      const i = targets.findIndex((x) => x.nutrient === t.nutrient);
+      if (i < 0) return void targets.push(t);
+      const cur = targets[i]!;
+      if (cur.status === 'prescribed') return;
+      const both = { ruleIds: [...cur.ruleIds, ...t.ruleIds], sources: [...cur.sources, ...t.sources] };
+      if (cur.status === 'ready' && t.status === 'ready') {
+        targets[i] = cur.min === t.min && cur.max === t.max ? { ...cur, ...both } : { ...base(t.nutrient, t.unit), ...both, status: 'requires_clinician_review', reason: REASON.conflict };
+      } else if (cur.status === 'ready') targets[i] = t;
+    };
+    const ruleMeta = (gov: Governance) => ({ ruleIds: [gov.id], sources: [src(gov)] });
+
+    // Protein: nephrotic range by PCR; otherwise the CKD stage rules (owner: option A).
+    {
+      const t = base('protein', 'g');
+      if (nephrotic === null) place({ ...t, ...ruleMeta(G.nephroticProtein.governance), status: 'incomplete_data', reason: msg('missing_pcr') });
+      else if (lowGfr === null) place({ ...t, ...ruleMeta(G.nephroticProtein.governance), status: 'incomplete_data', reason: REASON.stage });
+      else if (!weight) place({ ...t, status: 'incomplete_data', reason: noWeight });
+      else if (nephrotic) {
+        const rule = lowGfr ? G.lowGfrProtein : G.nephroticProtein;
+        // The measured loss is added only from an exact ratio (g/g ≈ g/day), never from a range answer.
+        const add = !lowGfr && pr?.pcrMgPerG != null ? round(Math.min(pr.pcrMgPerG / MG_PER_G, G.nephroticProtein.addBackMaxG), 1) : 0;
+        if (!ruleRuns(rule.governance, ctx.allowUnapproved)) place({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
+        else {
+          place({
+            ...t,
+            ...ruleMeta(rule.governance),
+            min: round(rule.perKg.min * weight.kg + add),
+            max: round(rule.perKg.max * weight.kg + add),
+            basis: msg(add > 0 ? 'basis_gn_protein_loss' : 'basis_g_per_kg_plain', { range: fmt(rule.perKg.min, rule.perKg.max), kg: weight.kg, add }),
+          });
+        }
+      } else {
+        const simulated: PatientPopulation = { ...pop, profiles: [...ctx.profiles, 'ckd', ...(has('diabetes') ? ['dkd'] : [])] };
+        const live = g.protein.filter((r) => ruleRuns(r.governance, ctx.allowUnapproved) && matchPopulation(r, simulated) === 'match');
+        if (live.length === 0) place({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
+        else if (new Set(live.map((r) => JSON.stringify(r.perKg))).size > 1) place({ ...t, ...meta(live), status: 'requires_clinician_review', reason: REASON.conflict });
+        else {
+          const r = live[0]!;
+          place({ ...t, ...meta([r]), min: round(r.perKg.min * weight.kg), max: round(r.perKg.max * weight.kg), basis: msg('basis_g_per_kg_plain', { range: fmt(r.perKg.min, r.perKg.max), kg: weight.kg }) });
+        }
+      }
+    }
+
+    // Energy: 35 kcal/kg (eGFR < 60: 30–35); BMI ≥ the obesity limit: the reduced range on the capped weight.
+    {
+      const t = base('energy', 'kcal');
+      const obese = bmi !== null && bmi >= G.obesity.bmiAtLeast && ruleRuns(G.obesity.governance, ctx.allowUnapproved);
+      if (!weight) place({ ...t, status: 'incomplete_data', reason: noWeight });
+      else if (!obese && lowGfr === null) place({ ...t, ...ruleMeta(G.energy.governance), status: 'incomplete_data', reason: REASON.stage });
+      else if (!ruleRuns(G.energy.governance, ctx.allowUnapproved) && !obese) place({ ...t, status: 'requires_clinician_review', reason: REASON.uncovered });
+      else {
+        const gov = obese ? G.obesity.governance : G.energy.governance;
+        const r = obese ? G.obesity.kcalPerKg : lowGfr ? G.energy.lowGfrKcalPerKg : G.energy.kcalPerKg;
+        place({ ...t, ...ruleMeta(gov), min: round(r.min * weight.kg), max: round(r.max * weight.kg), basis: msg('basis_kcal_per_kg', { range: fmt(r.min, r.max), kg: weight.kg, weight: weight.label }) });
+      }
+    }
   }
 
   // Early post-transplant: protein and energy only from the doctor; the literature orientation is shown, never enforced.
@@ -334,12 +411,13 @@ export type Guidance = StoneGuidance;
 /** Guidance texts by profile (e.g. transplant food safety), filtered by the doctor-set transplant phase. */
 export function profileGuidance(
   g: NutritionGuidelines,
-  ctx: { profiles: readonly string[]; transplantPhase?: TransplantPhase | null; allowUnapproved: boolean },
+  ctx: { profiles: readonly string[]; transplantPhase?: TransplantPhase | null; answers?: Readonly<Record<string, unknown>>; allowUnapproved: boolean },
 ): Guidance[] {
   return g.guidance
     .filter((r) => ruleRuns(r.governance, ctx.allowUnapproved))
     .filter((r) => r.profiles.some((p) => ctx.profiles.includes(p)))
     .filter((r) => !r.transplantPhases || (ctx.transplantPhase != null && (r.transplantPhases as readonly string[]).includes(ctx.transplantPhase)))
+    .filter((r) => !r.requireAnswers || r.requireAnswers.some((c) => answerMatches(c, ctx.answers)))
     .map((r) => ({ ruleId: r.governance.id, audience: r.audience, text: r.text, requiresReview: false, source: describeRule(g.sources, r.governance) }));
 }
 

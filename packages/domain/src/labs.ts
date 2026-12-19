@@ -11,6 +11,8 @@ export const LAB_TYPES = [
   'hba1c',
   'fasting_glucose',
   'uacr',
+  // Urine protein/creatinine ratio (owner 2026-12-19: GN proteinuria from PCR, not 24-h urine)
+  'pcr',
   'uric_acid',
   'pth',
   // Complete blood count (owner, 2026-12-03: asked for transplant patients)
@@ -55,6 +57,8 @@ export const LAB_UNITS: Record<LabType, UnitConfig> = {
   fasting_glucose: { canonical: 'mmol/L', factors: { 'mmol/L': 1, 'mg/dL': 0.05551 } },
   // Urine albumin/creatinine ratio: 1 mg/mmol = 8.84 mg/g (creatinine 113.12 g/mol).
   uacr:            { canonical: 'mg/g',   factors: { 'mg/g': 1, 'mg/mmol': 8.84 } },
+  // Urine protein/creatinine ratio: 1 mg/mmol = 8.84 mg/g; 1 g/g = 1000 mg/g.
+  pcr:             { canonical: 'mg/g',   factors: { 'mg/g': 1, 'mg/mmol': 8.84, 'g/g': 1000 } },
   uric_acid:       { canonical: 'umol/L', factors: { 'umol/L': 1, 'mg/dL': 59.48 } }, // serum; 168.11 g/mol
   // Intact PTH(1-84), 9425 g/mol: 1 pmol/L = 9.425 pg/mL.
   pth:             { canonical: 'pg/mL',  factors: { 'pg/mL': 1, 'pmol/L': 9.425 } },
