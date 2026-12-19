@@ -124,6 +124,8 @@ const errors = {
   consent_required: { az: 'Bunun üçün AI emalına razılıq lazımdır (Profil → Razılıqlar).', ru: 'Для этого нужно согласие на обработку AI (Профиль → Согласия).', en: 'This needs consent to AI processing (Profile → Consents).' },
   consent_version_outdated: { az: 'Razılıq mətni yenilənib. Yeni mətni oxuyun.', ru: 'Текст согласия обновлён. Прочитайте новый текст.', en: 'The consent text was updated. Read the new text.' },
   consent_required_withdraw: { az: 'Bu razılıq tətbiqdən istifadə üçün vacibdir; geri götürmək üçün həkiminizlə və ya klinika ilə əlaqə saxlayın.', ru: 'Это согласие необходимо для работы приложения; чтобы отозвать его, свяжитесь с врачом или клиникой.', en: 'This consent is needed to use the app; to withdraw it, contact your doctor or the clinic.' },
+  swap_meal_not_found: { az: 'Bu yemək menyuda tapılmadı.', ru: 'Это блюдо не найдено в меню.', en: 'This meal was not found in the menu.' },
+  swap_no_fit: { az: 'Bu yemək həmin günün hədəflərinə uyğun gəlmir. Başqa variant seçin.', ru: 'Это блюдо не подходит под цели этого дня. Выберите другой вариант.', en: "This dish does not fit that day's targets. Choose another option." },
   plan_generating: { az: 'Menyu artıq hazırlanır.', ru: 'Меню уже составляется.', en: 'A menu is already being prepared.' },
   plan_limit: { az: 'Gündə ən çox {n} menyu hazırlamaq olar.', ru: 'В день можно составить не более {n} меню.', en: 'At most {n} menus can be prepared per day.' },
   targets_need_doctor: { az: 'Bəzi qida hədəflərini əvvəlcə həkim təyin etməlidir.', ru: 'Некоторые цели питания сначала должен назначить врач.', en: 'Some nutrition targets must first be set by a doctor.' },
