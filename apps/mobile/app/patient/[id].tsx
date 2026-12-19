@@ -30,7 +30,7 @@ import { DoctorStonesCard } from '../../src/components/DoctorStonesCard';
 import { DoctorPlanCard } from '../../src/components/DoctorPlanCard';
 import { DoctorMealPlans } from '../../src/components/DoctorMealPlans';
 import { FoodDiaryDay } from '../../src/components/FoodDiaryDay';
-import { DiaryAssessmentCard, DoctorAssessmentsPanel, useMonitoring } from '../../src/components/MonitoringCards';
+import { DiaryAssessmentCard, DoctorAssessmentsPanel, TransplantLabsCard, useMonitoring } from '../../src/components/MonitoringCards';
 import { intlTag, txt } from '../../src/i18n/translate';
 import { useI18n } from '../../src/i18n/I18nProvider';
 
@@ -243,6 +243,7 @@ export default function PatientDetailScreen() {
       {monitoring.data && <DiaryAssessmentCard data={monitoring.data} />}
       <FoodDiaryDay patientId={id} editable={false} />
       {monitoring.data && <DoctorAssessmentsPanel patientId={id} data={monitoring.data} onChanged={monitoring.load} />}
+      {monitoring.data && <TransplantLabsCard data={monitoring.data} viewer="doctor" />}
 
       {/* Fluids */}
       <AppText variant="heading">{t('doctor.fluidToday')}</AppText>

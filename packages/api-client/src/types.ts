@@ -4,6 +4,7 @@ import type {
   AssessmentDue,
   AssessmentKind,
   DiaryAssessment,
+  LabRemindersResult,
   PewSignals,
   SgaRating,
   DiaryProgress,
@@ -383,6 +384,8 @@ export type MonitoringOverview = {
   diary: DiaryAssessment;
   reminders: AssessmentDue[];
   pew: PewSignals;
+  /** Kidney transplant: lab-due reminders and signals (both viewers). */
+  transplant: LabRemindersResult;
   /** Doctor only. */
   lastSga?: { rating: SgaRating | null; assessedOn: string; note: string | null } | null;
   ruleset: { key: string; version: number; status: "draft" | "approved" };

@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ApiError, type FluidsToday, type FluidTarget, type FoodLogDay, type LabsSummary, type Patient, type QuestionnaireState } from '@clinic/api-client';
 import { BmiCard } from '../../src/components/BmiCard';
+import { TransplantLabsCard, useMonitoring } from '../../src/components/MonitoringCards';
 import { type IconName, IconBubble, RingGauge } from '../../src/components/charts';
 import { AppText, Badge, Button, Card, ErrorBanner, Screen } from '../../src/components/ui';
 import { api } from '../../src/lib/api';
@@ -39,6 +40,7 @@ export default function HomeScreen() {
   const [fluidTarget, setFluidTarget] = useState<FluidTarget | null>(null);
   const [diary, setDiary] = useState<FoodLogDay | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const monitoring = useMonitoring(patientId);
 
   const load = useCallback(async () => {
     try {
@@ -98,6 +100,9 @@ export default function HomeScreen() {
 
       {error && <ErrorBanner message={error} />}
       {!summary && !error && <ActivityIndicator color={colors.primary} />}
+
+      {/* Kidney transplant: labs due */}
+      {monitoring.data && <TransplantLabsCard data={monitoring.data} viewer="patient" />}
 
       {/* Today */}
       {fluids && (
