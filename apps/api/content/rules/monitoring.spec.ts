@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { addMonths, assessDiary, assessmentsDue, createAssessmentSchema, type DiaryDayInput, monitoringRulesSchema, type PlanValues, type Population, pewSignals, labReminders, type LabRemindersInput } from '@clinic/domain';
 
-// Monitoring rules (monitoring v3) with the real file.
+// Monitoring rules (monitoring v4) with the real file.
 
-const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v3.json', import.meta.url), 'utf8')));
+const m = monitoringRulesSchema.parse(JSON.parse(readFileSync(new URL('./monitoring.v4.json', import.meta.url), 'utf8')));
 const HD: Population = { profiles: ['hemodialysis'], ckdStage: null };
 const CKD4: Population = { profiles: ['ckd'], ckdStage: 'g4' };
 
@@ -20,7 +20,7 @@ const totals = (protein: number | null, energy: number): PlanValues => ({
 });
 const day = (date: string, protein: number | null = 70, energy = 2100): DiaryDayInput => ({ date, entries: 3, totals: totals(protein, energy) });
 
-describe('monitoring v3: registry', () => {
+describe('monitoring v4: registry', () => {
   it('approved by the clinical owner: intake (2026-12-13), BMI and weight loss (2026-12-14); the albumin message stays off', () => {
     expect(m.status).toBe('approved');
     expect(m.pewSignals.bmi.governance.approval).toBe('approved');
@@ -204,10 +204,23 @@ describe('kidney transplant lab reminders (KDIGO KTR 2009, owner decisions 2026-
     expect(kinds({ labDates: { ...lipids, hdl_cholesterol: [] } })).toContain('lipids:2026-03-03');
   });
 
-  it('triglycerides ≥ 5.65 mmol/L → doctor signal; BP and weight-gain rules await numbers and never run', () => {
-    const r = run({ freshValues: { triglycerides: 6 }, bloodPressure: Array.from({ length: 10 }, () => ({ on: '2026-12-18', systolic: 160, diastolic: 100 })), weights: [{ on: '2026-12-10', kg: 70 }, { on: '2026-12-18', kg: 80 }] });
+  it('triglycerides ≥ 5.65 mmol/L → doctor signal; the weight-gain rule awaits numbers and never runs', () => {
+    const r = run({ freshValues: { triglycerides: 6 }, weights: [{ on: '2026-12-10', kg: 70 }, { on: '2026-12-18', kg: 80 }] });
     expect(r.status === 'evaluated' && r.signals.map((s) => s.kind)).toEqual(['triglycerides_high']);
-    expect(m.labReminders?.bloodPressure.governance.approval).toBe('requires_approval');
     expect(m.labReminders?.weightGain).toMatchObject({ kg: null, days: null });
+  });
+
+  it('home BP (owner 2026-12-20): mean of at least 3 readings in the last 3 days ≥ 130/80 → doctor signal', () => {
+    const bp = (on: string, systolic: number, diastolic = 75) => ({ on, systolic, diastolic });
+    const sig = (bloodPressure: LabRemindersInput['bloodPressure']) => {
+      const r = run({ bloodPressure });
+      return r.status === 'evaluated' ? r.signals.map((s) => s.kind) : [];
+    };
+    expect(m.labReminders?.bloodPressure).toMatchObject({ minReadings: 3, days: 3, governance: { approval: 'approved' } });
+    expect(sig([bp('2026-12-17', 140), bp('2026-12-18', 135), bp('2026-12-19', 130)])).toContain('blood_pressure_high');
+    expect(sig([bp('2026-12-18', 150), bp('2026-12-19', 150)])).not.toContain('blood_pressure_high'); // only 2 readings
+    expect(sig([bp('2026-12-16', 150), bp('2026-12-18', 150), bp('2026-12-19', 150)])).not.toContain('blood_pressure_high'); // one is older than 3 days
+    expect(sig([bp('2026-12-17', 125), bp('2026-12-18', 128), bp('2026-12-19', 126)])).not.toContain('blood_pressure_high');
+    expect(sig([bp('2026-12-17', 120, 82), bp('2026-12-18', 120, 80), bp('2026-12-19', 120, 81)])).toContain('blood_pressure_high'); // diastolic
   });
 });
