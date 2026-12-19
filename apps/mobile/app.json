@@ -35,6 +35,12 @@
           "color": "#0E7490"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "823d0c79-8eec-43bb-aef2-22ffd0cfbaf0"
+      }
+    },
+    "owner": "gadim426"
   }
 }
