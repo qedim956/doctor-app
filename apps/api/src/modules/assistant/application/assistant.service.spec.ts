@@ -71,7 +71,7 @@ async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?
     patients,
     labs,
   );
-  await questionnaires.publish(read('../../../../content/questionnaires/intake.v8.json'), NOW);
+  await questionnaires.publish(read('../../../../content/questionnaires/intake.v9.json'), NOW);
   const { version } = await questionnaires.state(patient.id, 'intake', NOW);
   await questionnaires.save(
     patient.id,
@@ -127,8 +127,8 @@ async function setup(opts: { approval?: AssistantPrompt['approval']; allowDraft?
 }
 
 describe('AI assistant', () => {
-  it('the prompt awaits clinical approval: it does not answer without the development flag (CLAUDE.md §7)', async () => {
-    expect(ASSISTANT_PROMPT_FILE.approval).toBe('requires_approval');
+  it('a prompt awaiting clinical approval does not answer without the development flag (CLAUDE.md §7); assistant.v1 is approved', async () => {
+    expect(ASSISTANT_PROMPT_FILE.approval).toBe('approved');
     const { service, provider, patientId } = await setup({ approval: 'requires_approval' });
     await expect(service.ask(patientId, USER, 'Nə yeyə bilərəm?', 'az', NOW)).rejects.toMatchObject({ code: 'assistant_not_approved' });
     expect(provider.calls).toHaveLength(0);

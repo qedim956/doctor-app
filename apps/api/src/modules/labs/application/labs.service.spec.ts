@@ -27,20 +27,14 @@ async function setup(windows?: Parameters<typeof makeService>[2]) {
 }
 
 describe('LabsService.summary: eGFR gate K4 (CLAUDE.md §25)', () => {
-  it('a patient gets the latest labs but no eGFR until the gate is approved', async () => {
+  it('gate K4 approved (2026-12-20): patient and doctor get eGFR with its KDIGO category', async () => {
     const { service, patientId } = await setup();
-    const s = await service.summary(patientId, { role: 'patient' }, NOW);
-    expect(s.latest).toHaveLength(1);
-    expect(s.egfr).toBeNull();
-    expect(s).toMatchObject({ egfrHiddenReason: 'pending_clinical_approval' });
-    expect(JSON.stringify(s)).not.toContain('CKD-EPI');
-  });
-
-  it('a doctor gets eGFR, marked as not yet approved', async () => {
-    const { service, patientId } = await setup();
-    const s = await service.summary(patientId, { role: 'doctor' }, NOW);
-    expect(s.egfr).toMatchObject({ formula: 'CKD-EPI 2021' });
-    expect(s).toMatchObject({ egfrApproved: false });
+    for (const role of ['patient', 'doctor'] as const) {
+      const s = await service.summary(patientId, { role }, NOW);
+      expect(s.latest).toHaveLength(1);
+      expect(s.egfr).toMatchObject({ formula: 'CKD-EPI 2021', stage: expect.stringMatching(/^g(1|2|3a|3b|4|5)$/) });
+      expect(s).toMatchObject({ egfrApproved: true });
+    }
   });
 });
 

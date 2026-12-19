@@ -3,7 +3,7 @@ import type { ConditionId } from './options';
 
 export type SpecialtyId = 'endocrinologist' | 'nephrologist' | 'cardiologist' | 'pulmonologist';
 
-// TODO(K21): condition → specialty mapping awaits approval by the clinical owner.
+// K21: condition → specialty mapping approved 2026-12-20 by Dr. Leyla Elmarlı Babayeva.
 // Onboarding conditions are self-reported interests, not clinical diagnoses (intake v5 stays the source).
 const SPECIALTY_BY_CONDITION: Record<ConditionId, SpecialtyId | null> = {
   diabetes: 'endocrinologist',

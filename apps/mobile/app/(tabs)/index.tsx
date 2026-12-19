@@ -183,6 +183,22 @@ export default function HomeScreen() {
         </Card>
       )}
 
+      {summary?.egfr && (
+        <Card className="gap-2">
+          <View className="flex-row items-center gap-3">
+            <IconBubble name="water" tone="primary" />
+            <AppText variant="heading" className="flex-1">
+              {t('home.egfr')}
+            </AppText>
+            {summary.egfr.inputFreshness !== 'fresh' && <Badge label={t('common.stale')} />}
+          </View>
+          <AppText className="font-semibold">{t('home.egfrValue', { value: summary.egfr.value })}</AppText>
+          {summary.egfr.stage && <AppText>{t('home.egfrStage', { stage: summary.egfr.stage.toUpperCase().replace('A', 'a').replace('B', 'b') })}</AppText>}
+          {summary.egfr.inputFreshness !== 'fresh' && <AppText variant="caption">{t('home.egfrStale')}</AppText>}
+          <AppText variant="caption">{t('home.egfrNote')}</AppText>
+        </Card>
+      )}
+
       {summary && summary.latest.length > 0 && (
         <Card className="gap-3">
           <View className="flex-row items-center gap-3">

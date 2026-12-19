@@ -14,7 +14,7 @@ import {
 
 // Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v7.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v8.json', import.meta.url), 'utf8')));
 const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({

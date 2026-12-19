@@ -15,7 +15,7 @@ import {
 // no irrelevant question and no question asked twice.
 
 const raw: unknown = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./intake.v8.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./intake.v9.json', import.meta.url)), 'utf8'),
 );
 const { schema, warnings } = defineQuestionnaire(raw);
 
@@ -30,9 +30,9 @@ function visibleKeys(answers: Answers, known: Answers) {
 
 const adult = (sex: 'male' | 'female'): Answers => ({ 'core.sex': v(sex), 'core.age': v(50) });
 
-describe('intake v8 (draft) definition', () => {
-  it('is approved by the clinical owner after the item-by-item review (2026-12-03; prediabetes 2026-12-13/14; GN 2026-12-19)', () => {
-    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-19' });
+describe('intake v9 (draft) definition', () => {
+  it('is approved by the clinical owner after the item-by-item review (2026-12-03; prediabetes 2026-12-13/14; GN 2026-12-19; heart failure 2026-12-20)', () => {
+    expect(schema).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-20' });
   });
 
   it('warns for every asked field: no rules engine yet, so used_by_rules is empty (§6.1.1)', () => {
@@ -68,7 +68,7 @@ function subsets(values: string[]): string[][] {
   return out;
 }
 
-describe('intake v8: every combination of diabetes × diagnoses', () => {
+describe('intake v9: every combination of diabetes × diagnoses', () => {
   const diabetesAnswers: Array<Answer> = [v(true), v(false), { unknown: true }];
   const combos = subsets(diagnosisValues);
 
@@ -94,7 +94,7 @@ describe('intake v8: every combination of diabetes × diagnoses', () => {
   }
 });
 
-describe('intake v8: profile matrix', () => {
+describe('intake v9: profile matrix', () => {
   const step1 = (diabetes: boolean): Answers => ({
     'core.height': v(170),
     'core.weight': v(70),
@@ -113,6 +113,7 @@ describe('intake v8: profile matrix', () => {
       'stones.urine_ph',
       'stones.urate',
       'stones.fluid_intake',
+      'stones.heart_failure',
     ]);
   });
 
@@ -239,7 +240,7 @@ describe('intake v8: profile matrix', () => {
   });
 });
 
-describe('intake v8: prediabetes (owner decision 2026-12-13)', () => {
+describe('intake v9: prediabetes (owner decision 2026-12-13)', () => {
   it('asked only without diabetes; opens the prediabetes profile, never a pathway on its own', () => {
     const field = schema.fields.find((f) => f.key === 'core.prediabetes');
     expect(field).toMatchObject({ kind: 'yes_no', when: { field: 'core.has_diabetes', equals: false } });
@@ -247,7 +248,7 @@ describe('intake v8: prediabetes (owner decision 2026-12-13)', () => {
   });
 });
 
-describe('intake v8: transplant protocol (owner decisions 2026-12-14)', () => {
+describe('intake v9: transplant protocol (owner decisions 2026-12-14)', () => {
   const tx = (more: Answers): Answers => ({ ...adult('male'), 'core.has_diabetes': v(false), ...dx('transplant'), ...more });
 
   it('dialysis after transplant opens the hemodialysis profile; NODAT opens diabetes', () => {
@@ -267,5 +268,13 @@ describe('intake v8: transplant protocol (owner decisions 2026-12-14)', () => {
     expect(visibleKeys(tx({}), {})).not.toContain('tx.dyspnea');
     expect(visibleKeys(tx({ 'tx.edema': v(true) }), {})).toContain('tx.dyspnea');
     expect(visibleKeys(tx({ 'core.has_diabetes': v(true) }), {})).not.toContain('tx.nodat');
+  });
+});
+
+describe('intake v9: heart failure question for stones (owner 2026-12-20)', () => {
+  it('is asked in the stones module', () => {
+    const stones = schema.modules.find((m) => m.key === 'stones');
+    expect(stones?.pages.flatMap((p) => p.fields)).toContain('stones.heart_failure');
+    expect(schema.fields.find((f) => f.key === 'stones.heart_failure')).toMatchObject({ kind: 'yes_no', allowUnknown: true });
   });
 });

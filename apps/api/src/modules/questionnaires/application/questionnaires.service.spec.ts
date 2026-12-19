@@ -19,7 +19,7 @@ import {
 const NOW = new Date('2026-12-01T10:00:00.000Z');
 const USER = '11111111-1111-4111-8111-111111111111';
 const intake: unknown = JSON.parse(
-  readFileSync(new URL('../../../../content/questionnaires/intake.v8.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../content/questionnaires/intake.v9.json', import.meta.url), 'utf8'),
 );
 
 async function setup(options: { allowDraft?: boolean; asDraft?: boolean; labs?: Array<{ type: 'creatinine' | 'potassium'; takenAt: string }> } = {}) {
@@ -52,13 +52,13 @@ describe('QuestionnairesService.state', () => {
 
   it('serves the approved version without the development flag', async () => {
     const { service, patientId } = await setup({ allowDraft: false });
-    expect((await service.state(patientId, 'intake', NOW)).version).toMatchObject({ version: 8, status: 'approved' });
+    expect((await service.state(patientId, 'intake', NOW)).version).toMatchObject({ version: 9, status: 'approved' });
   });
 
   it('serves the draft in development, marked as draft', async () => {
     const { service, patientId } = await setup({ asDraft: true });
     const s = await service.state(patientId, 'intake', NOW);
-    expect(s.version).toMatchObject({ key: 'intake', version: 8, status: 'draft' });
+    expect(s.version).toMatchObject({ key: 'intake', version: 9, status: 'draft' });
     expect(s.answers).toEqual({});
     expect(s.progress.complete).toBe(false);
   });

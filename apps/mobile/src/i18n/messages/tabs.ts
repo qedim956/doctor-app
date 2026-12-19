@@ -21,6 +21,11 @@ export const home = defineMessages(
     dialysisSub: 'Quru çəki, seanslar, 24 saatlıq sidik',
     open: 'Aç',
     recentLabs: 'Son analizlər',
+    egfr: 'eGFR (böyrəklərin süzmə sürəti)',
+    egfrValue: '{value} ml/dəq/1.73 m²',
+    egfrStage: 'KDIGO kateqoriyası: {stage}',
+    egfrStale: 'Kreatinin analizi köhnədir — yeni analiz verin.',
+    egfrNote: 'Kreatinin, yaş və cinsdən hesablanır (CKD-EPI 2021). Mənasını həkiminizlə müzakirə edin.',
   },
   {
     ru: {
@@ -43,6 +48,11 @@ export const home = defineMessages(
       dialysisSub: 'Сухой вес, сеансы, суточная моча',
       open: 'Открыть',
       recentLabs: 'Последние анализы',
+      egfr: 'СКФ (скорость фильтрации почек)',
+      egfrValue: '{value} мл/мин/1,73 м²',
+      egfrStage: 'Категория KDIGO: {stage}',
+      egfrStale: 'Анализ креатинина устарел — сдайте новый.',
+      egfrNote: 'Рассчитана по креатинину, возрасту и полу (CKD-EPI 2021). Обсудите её значение с врачом.',
     },
     en: {
       morning: 'Good morning',
@@ -64,6 +74,11 @@ export const home = defineMessages(
       dialysisSub: 'Dry weight, sessions, 24-hour urine',
       open: 'Open',
       recentLabs: 'Recent lab results',
+      egfr: 'eGFR (kidney filtration rate)',
+      egfrValue: '{value} mL/min/1.73 m²',
+      egfrStage: 'KDIGO category: {stage}',
+      egfrStale: 'The creatinine result is old — please take a new test.',
+      egfrNote: 'Calculated from creatinine, age and sex (CKD-EPI 2021). Discuss what it means with your doctor.',
     },
   },
 );
