@@ -15,6 +15,7 @@ export * from "./safety.js";
 export * from "./care-team.js";
 export * from "./registration.schema.js";
 export * from "./clinical-note.schema.js";
+export * from "./assistant.js";
 export * from "./questionnaire/index.js";
 export * from "./rules/guidelines.js";
 export * from "./rules/monitoring.js";
