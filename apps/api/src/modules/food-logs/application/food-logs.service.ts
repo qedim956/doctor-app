@@ -87,6 +87,7 @@ export class FoodLogsService {
       amount: input.amount,
       unit: input.unit,
       values: scaled(entry, input.amount, input.unit),
+      waterMl: entry.kind === 'food' && entry.waterPer100g != null && input.unit === 'g' ? round1((entry.waterPer100g * input.amount) / 100) : null,
       source: input.source,
       planId: input.planId ?? null,
       createdBy: userId,
@@ -127,6 +128,21 @@ export class FoodLogsService {
         const { start, end } = dayRange(date, DEFAULT_TIME_ZONE);
         const entries = await this.repo.listBetween(patientId, start, end);
         return { date, entries: entries.length, totals: sum(entries) };
+      }),
+    );
+  }
+
+  /**
+   * Water from the food diary on one local day (K14, owner 2026-12-20). Unknown water is never
+   * counted as 0: those entries are only counted so the app can say they are left out.
+   */
+  async waterOfDays(patientId: string, dates: string[]) {
+    return Promise.all(
+      dates.map(async (date) => {
+        const { start, end } = dayRange(date, DEFAULT_TIME_ZONE);
+        const entries = await this.repo.listBetween(patientId, start, end);
+        const known = entries.filter((e) => e.waterMl !== null);
+        return { date, ml: Math.round(known.reduce((a, e) => a + (e.waterMl ?? 0), 0)), unknownEntries: entries.length - known.length };
       }),
     );
   }

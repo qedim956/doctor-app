@@ -127,6 +127,11 @@ export type CatalogEntry = {
   values: PlanValues;
   /** Food keys inside: the food itself, or the recipe's ingredients (for food-choice rules). */
   foodKeys: string[];
+  /**
+   * Water per unit (g per 100 g of a food; 1 g = 1 mL) for the fluid count (K14, owner 2026-12-20).
+   * Foods only: a recipe's water changes with cooking and is unknown (CLAUDE.md §9). Absent/null = unknown.
+   */
+  waterPer100g?: number | null;
   /** Raw foods to buy per unit (per gram of a food, per serving of a recipe); absent = unknown. */
   buy?: ShoppingLine[];
 };

@@ -23,6 +23,8 @@ export const foodLogsTable = pgTable(
     unit: portionUnitEnum('unit').notNull(),
     /** Values for this amount at the time of writing (snapshot for traceability). */
     values: jsonb('values').$type<PlanValues>().notNull(),
+    /** Water in this amount, mL (K14); null = unknown. */
+    waterMl: real('water_ml'),
     source: foodLogSourceEnum('source').notNull(),
     planId: uuid('plan_id'),
     createdBy: uuid('created_by')

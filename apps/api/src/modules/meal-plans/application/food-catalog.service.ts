@@ -32,7 +32,7 @@ export class FoodCatalogService {
       for (const k of PLAN_NUTRIENTS) values[k] = f.per100g[k] ?? null;
       const protein = f.per100g.protein_g;
       values.animal_protein_g = isAnimalCategory(this.ruleset, f.category) ? (protein ?? null) : 0;
-      map.set(`food:${f.key}`, { ref: `food:${f.key}`, kind: 'food', usable: true, names: f.names, category: f.category, values, foodKeys: [f.key], buy: [{ key: f.key, names: f.names, grams: 1 }] });
+      map.set(`food:${f.key}`, { ref: `food:${f.key}`, kind: 'food', usable: true, names: f.names, category: f.category, values, waterPer100g: f.per100g.water_g ?? null, foodKeys: [f.key], buy: [{ key: f.key, names: f.names, grams: 1 }] });
     }
     for (const r of recipes) {
       const values = emptyPlanValues();

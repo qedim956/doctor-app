@@ -12,6 +12,8 @@ export type FoodLogEntry = {
   unit: 'serving' | 'g';
   /** For this amount; null = unknown. */
   values: PlanValues;
+  /** Water in this amount (mL) at the time of writing; null = unknown (recipes, foods without data). */
+  waterMl: number | null;
   source: FoodLogSource;
   planId: string | null;
   createdBy: string;

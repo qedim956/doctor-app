@@ -513,7 +513,7 @@ These need explicit decisions by the clinical owner (nephrologist) and clinical 
 | K3 | Lab freshness windows. **Decided 2026-12-01:** max 3 months for every current type; a new type needs its own value. **2026-12-05 (governance review):** to be replaced by parameter-specific windows; current value marked `reconfirm` (`freshness.labs`). **2026-12-13:** owner: at least 3 months for every type (approved) | `packages/domain/src/lab-dates.ts` |
 | K4 | eGFR formula (CKD-EPI 2021) and CKD staging shown to patients. **Approved 2026-12-20 by Dr. Leyla Elmarlı Babayeva:** patients see eGFR and the KDIGO G category (Home card) | `apps/api/src/modules/labs/domain/clinical-gates.ts` |
 | K13 / K17 / K20 | Hemodialysis / peritoneal dialysis / DKD questionnaire modules | intake |
-| K14 | Water content of foods counted as fluid | fluids, food DB |
+| K14 | Water content of foods counted as fluid. **Decided 2026-12-20 by Dr. Leyla Elmarlı Babayeva (option B): counted.** Food diary entries store their water (mL = g, from the verified food's `water_g`, migration 0037); recipes' water is unknown (cooking changes it, §9) and is never counted as 0 — the app says how many entries were left out. Drinks and food water are shown as separate lines; their sum counts against a fluid target. Menu soups/kefir ml unchanged | fluids, food DB |
 | K16 | Triggers for `requires_clinician_review` | questionnaire, rules engine |
 | K11 | Main guideline list for each module (e.g. KDIGO, ADA) the rules and questions are based on | rules engine, intake `source` |
 | — | Guideline sources and versions per pathway | rules engine |

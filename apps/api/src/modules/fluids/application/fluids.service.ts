@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { FoodLogsService } from '../../food-logs/application/food-logs.service.js';
 import { DEFAULT_TIME_ZONE, dayRange, type FluidSource, localDateOf, msg } from '@clinic/domain';
 import { NotFoundError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
@@ -13,7 +14,14 @@ export class FluidsService {
   constructor(
     @Inject(FLUID_INTAKE_REPOSITORY) private readonly repo: FluidIntakeRepository,
     private readonly patients: PatientsService,
+    @Optional() private readonly foodLogs?: FoodLogsService,
   ) {}
+
+  /** Food water per day (K14); null when the food diary is not wired (unit tests). */
+  private async foodWater(patientId: string, dates: string[]) {
+    if (!this.foodLogs) return null;
+    return new Map((await this.foodLogs.waterOfDays(patientId, dates)).map((d) => [d.date, d]));
+  }
 
   async add(
     patientId: string,
@@ -49,8 +57,11 @@ export class FluidsService {
     const { start, end } = dayRange(date, DEFAULT_TIME_ZONE);
     const entries = await this.repo.listByPatientBetween(patientId, start, end);
     const totalMl = entries.reduce((sum, e) => sum + e.amountMl, 0);
+    // K14 (owner 2026-12-20): water of logged foods counts too, shown as its own line.
+    const food = (await this.foodWater(patientId, [date]))?.get(date) ?? null;
+    const foodWater = food ? { ml: food.ml, unknownEntries: food.unknownEntries } : null;
 
-    return { date, totalMl, entries };
+    return { date, totalMl, foodWater, allMl: totalMl + (foodWater?.ml ?? 0), entries };
   }
 
   /** Daily totals of the last `days` local days, oldest first (derived, never stored). */
@@ -69,6 +80,11 @@ export class FluidsService {
       const d = localDateOf(e.consumedAt, DEFAULT_TIME_ZONE);
       totals.set(d, (totals.get(d) ?? 0) + e.amountMl);
     }
-    return dates.map((date) => ({ date, totalMl: totals.get(date) ?? 0 }));
+    const food = await this.foodWater(patientId, dates);
+    return dates.map((date) => {
+      const totalMl = totals.get(date) ?? 0;
+      const foodMl = food?.get(date)?.ml ?? 0;
+      return { date, totalMl, foodWaterMl: food ? foodMl : null, allMl: totalMl + foodMl };
+    });
   }
 }
