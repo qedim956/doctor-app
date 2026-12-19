@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type CreateBloodPressureInput, type CreateGlucoseInput, type PageQuery, toPage, msg } from '@clinic/domain';
+import { type CreateBloodPressureInput, type CreateGlucoseInput, type CreateUrinePhInput, type PageQuery, toPage, msg } from '@clinic/domain';
 import { DomainError } from '../../../common/errors.js';
 import { PatientsService } from '../../patients/application/patients.service.js';
 import { newVitalRecord, VITALS_REPOSITORY, type VitalsRepository } from '../domain/vital-records.js';
@@ -41,6 +41,21 @@ export class VitalsService {
   async glucose(patientId: string, page: PageQuery) {
     await this.patients.get(patientId);
     return toPage(await this.repo.glucose(patientId, page), page.limit, (r) => ({ at: r.measuredAt.toISOString(), id: r.id }));
+  }
+
+  /** Home urine pH (kidney stones): stored and shown to the doctor; no thresholds or alerts (owner 2026-12-20). */
+  async addUrinePh(patientId: string, input: CreateUrinePhInput, userId: string, now: Date) {
+    await this.patients.get(patientId);
+    const measuredAt = this.measuredAt(input.measuredAt, now);
+    const row = newVitalRecord({ value: input.value }, { patientId, enteredBy: userId, measuredAt }, now);
+    await this.repo.insertUrinePh(row);
+    return row;
+  }
+
+  /** Newest first, one page. */
+  async urinePh(patientId: string, page: PageQuery) {
+    await this.patients.get(patientId);
+    return toPage(await this.repo.urinePh(patientId, page), page.limit, (r) => ({ at: r.measuredAt.toISOString(), id: r.id }));
   }
 
   private measuredAt(iso: string, now: Date) {

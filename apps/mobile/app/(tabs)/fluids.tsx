@@ -5,7 +5,8 @@ import { createFluidIntakeSchema } from '@clinic/domain';
 import type { FluidTarget, FluidsToday } from '@clinic/api-client';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { WeightCard } from '../../src/components/WeightCard';
-import { BloodPressureCard, GlucoseCard } from '../../src/components/VitalsCards';
+import { BloodPressureCard, GlucoseCard, UrinePhCard } from '../../src/components/VitalsCards';
+import { INTAKE_KEY } from '../../src/lib/questionnaire';
 import { WeekBars } from '../../src/components/charts';
 import {
   type ReminderState,
@@ -40,6 +41,14 @@ function timeOf(iso: string) {
 export default function FluidsScreen() {
   const { t } = useI18n();
   const patientId = usePatientId();
+  // Urine pH log only for kidney stones (owner decision 2026-12-20).
+  const [stones, setStones] = useState(false);
+  useEffect(() => {
+    void api.questionnaires
+      .get(patientId, INTAKE_KEY)
+      .then((q) => setStones(q.progress.profiles.includes('stones')))
+      .catch(() => setStones(false));
+  }, [patientId]);
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
   const [target, setTarget] = useState<FluidTarget | null>(null);
@@ -256,6 +265,7 @@ export default function FluidsScreen() {
       <WeightCard patientId={patientId} editable />
       <BloodPressureCard patientId={patientId} editable />
       <GlucoseCard patientId={patientId} editable />
+      {stones && <UrinePhCard patientId={patientId} editable />}
     </Screen>
   );
 }

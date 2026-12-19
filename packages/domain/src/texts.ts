@@ -122,6 +122,7 @@ const errors = {
   ai_refused: { az: 'AI bu suala cavab vermədi. Sualı başqa cür yazın və ya həkiminizə müraciət edin.', ru: 'AI не ответил на этот вопрос. Сформулируйте иначе или обратитесь к врачу.', en: 'The AI did not answer this question. Rephrase it or ask your doctor.' },
   ai_truncated: { az: 'AI cavabı yarımçıq qaldı. Yenidən cəhd edin.', ru: 'Ответ AI оборвался. Попробуйте ещё раз.', en: 'The AI answer was cut off. Try again.' },
   push_title: { az: 'NefroDoc', ru: 'NefroDoc', en: 'NefroDoc' },
+  urine_ph_range: { az: 'pH {min}–{max} arasında, bir onluq rəqəmlə olmalıdır.', ru: 'pH должен быть от {min} до {max}, с одним знаком после запятой.', en: 'pH must be between {min} and {max}, with one decimal.' },
   prescription_rule_unknown: { az: 'Bu reseptli aralıq təsdiqlənmiş qaydalarda yoxdur və ya rəqəmləri uyğun gəlmir.', ru: 'Такого диапазона по назначению нет в утверждённых правилах или числа не совпадают.', en: 'This prescription-only range is not in the approved rules, or its numbers do not match.' },
   prescription_keto_required: { az: 'Çox aşağı zülal yalnız keto-turşu analoqları təyin olunubsa seçilə bilər.', ru: 'Очень низкобелковую диету можно выбрать, только если назначены кетоаналоги.', en: 'A very low protein diet can be chosen only when keto-acid analogues are prescribed.' },
   push_plan_approved: { az: 'Həkiminiz yeni menyunu təsdiqlədi.', ru: 'Врач утвердил новое меню.', en: 'Your doctor approved a new menu.' },
