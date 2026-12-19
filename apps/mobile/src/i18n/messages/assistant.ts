@@ -1,0 +1,45 @@
+import { defineMessages } from '../define';
+
+export const assistant = defineMessages(
+  {
+    open: 'AI qidalanma köməkçisi',
+    openHint: 'Qidalanma barədə sual verin',
+    disclaimer: 'Köməkçi həkim deyil. Diaqnoz qoymur, dərman və hədəfləri dəyişmir. Təcili halda 103 və ya 112-yə zəng edin.',
+    empty: 'Məsələn: «Səhər yeməyində çörəyi nə ilə əvəz edim?»',
+    placeholder: 'Sualınızı yazın…',
+    send: 'Göndər',
+    thinking: 'Köməkçi yazır…',
+    notApproved: 'AI köməkçi hələ həkim tərəfindən təsdiqlənməyib. Təsdiqdən sonra açılacaq.',
+    you: 'Siz',
+    ai: 'Köməkçi',
+    older: 'Əvvəlki mesajlar',
+  },
+  {
+    ru: {
+      open: 'AI-помощник по питанию',
+      openHint: 'Задайте вопрос о питании',
+      disclaimer: 'Помощник — не врач. Он не ставит диагноз и не меняет лекарства и цели. В экстренном случае звоните 103 или 112.',
+      empty: 'Например: «Чем заменить хлеб на завтрак?»',
+      placeholder: 'Напишите вопрос…',
+      send: 'Отправить',
+      thinking: 'Помощник пишет…',
+      notApproved: 'AI-помощник ещё не утверждён врачом. Он откроется после утверждения.',
+      you: 'Вы',
+      ai: 'Помощник',
+      older: 'Предыдущие сообщения',
+    },
+    en: {
+      open: 'AI nutrition assistant',
+      openHint: 'Ask a question about your nutrition',
+      disclaimer: 'The assistant is not a doctor. It does not diagnose or change medicines or targets. In an emergency call 103 or 112.',
+      empty: 'For example: "What can I eat instead of bread at breakfast?"',
+      placeholder: 'Write your question…',
+      send: 'Send',
+      thinking: 'The assistant is writing…',
+      notApproved: 'The AI assistant has not been approved by a doctor yet. It opens after approval.',
+      you: 'You',
+      ai: 'Assistant',
+      older: 'Earlier messages',
+    },
+  },
+);

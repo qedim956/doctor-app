@@ -1,3 +1,4 @@
+import { AssistantEntry } from '../../src/components/AssistantEntry';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -67,6 +68,7 @@ export default function MealsScreen() {
     <Screen>
       {error && <ErrorBanner message={error} />}
       <PatientMealPlanCard patientId={patientId} canGenerate={targets?.status === 'ready'} />
+      <AssistantEntry />
       {targets && <NutrientTargetsCard data={targets} />}
       <AppText variant="heading">{t('meals.national')}</AppText>
       {!recipes && !error && <ActivityIndicator color={colors.primary} />}

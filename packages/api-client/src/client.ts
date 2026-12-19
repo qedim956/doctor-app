@@ -1,5 +1,6 @@
 import type {
   ChangePasswordInput,
+  AskAssistantInput,
   CreateClinicalNoteInput,
   CreateDialysisSessionInput,
   CreateDryWeightInput,
@@ -32,6 +33,8 @@ import type {
 import { API_PREFIX, type Capability, type Locale, type Page } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
+  AssistantExchange,
+  AssistantPage,
   AssessmentView,
   AuthTokens,
   AuthUser,
@@ -428,6 +431,14 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Doctor only: SGA rating is entered, never calculated. */
       addAssessment: (patientId: string, input: CreateAssessmentInput) =>
         request<AssessmentView>(`/patients/${patientId}/monitoring/assessments`, post(input)),
+    },
+    assistant: {
+      /** The patient's own conversation, newest first. */
+      list: (patientId: string, page: PageParams = {}, init?: RequestInit) =>
+        request<AssistantPage>(`/patients/${patientId}/assistant/messages${pageQuery(page)}`, init),
+      /** One question; the answer comes back in the same response. */
+      ask: (patientId: string, input: AskAssistantInput) =>
+        request<AssistantExchange>(`/patients/${patientId}/assistant/messages`, post(input)),
     },
     notes: {
       /** Doctors linked to the patient only. Newest first. */

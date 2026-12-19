@@ -2,6 +2,7 @@ import type { Locale } from '@clinic/domain';
 import { dialysis, questionnaire } from './forms';
 import { auth, doctorProfile, screens } from './auth';
 import { bmi, fluidTarget, idwg, plan, rule, targets, weight } from './clinical';
+import { assistant } from './assistant';
 import { common } from './common';
 import { doctor } from './doctor';
 import { labType, reminders } from './labs';
@@ -10,7 +11,7 @@ import { diaryAdd, doctors, labs, nutrient, recipe } from './screens';
 import { foodDiary, mealPlan, monitoring, stones, vitals } from './tracking';
 import { diary, fluids, home, meals, units } from './tabs';
 
-const NAMESPACES = { common, auth, screens, doctorProfile, tabs, diagnosis, profile, labType, reminders, home, meals, units, diary, fluids, nutrient, labs, doctors, diaryAdd, recipe, questionnaire, dialysis, targets, plan, fluidTarget, bmi, rule, weight, idwg, vitals, monitoring, foodDiary, mealPlan, stones, doctor };
+const NAMESPACES = { common, auth, screens, doctorProfile, tabs, diagnosis, profile, labType, reminders, home, meals, units, diary, fluids, nutrient, labs, doctors, diaryAdd, recipe, questionnaire, dialysis, targets, plan, fluidTarget, bmi, rule, weight, idwg, vitals, monitoring, foodDiary, mealPlan, stones, doctor, assistant };
 
 type Namespaces = typeof NAMESPACES;
 export type Messages = { [K in keyof Namespaces]: Namespaces[K]['az'] };

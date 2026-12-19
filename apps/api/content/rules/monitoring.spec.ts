@@ -165,7 +165,7 @@ describe('kidney transplant lab reminders (KDIGO KTR 2009, owner decisions 2026-
   const run = (over: Partial<LabRemindersInput>) => labReminders(m.labReminders, m.sources, base(over));
   const kinds = (over: Partial<LabRemindersInput>) => {
     const r = run(over);
-    return r.status === 'evaluated' ? r.reminders.map((x) => (x.status === 'due' ? `${x.kind}:${x.dueOn}` : `${x.kind}:stage_unknown`)) : r.status;
+    return r.status === 'evaluated' ? r.reminders.map((x) => (x.status === 'due' ? `${x.kind}:${x.dueOn}` : `${x.kind}:stage_unknown`)) : [r.status];
   };
 
   it('only for transplant without dialysis; no transplant date → no reminder (doctor note)', () => {
