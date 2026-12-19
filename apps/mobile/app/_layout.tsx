@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '../src/lib/auth/AuthProvider';
 import { loadOnboarding, useOnboarding } from '../src/onboarding/state';
 import { themeVars } from '../src/theme/theme';
 import { useTheme } from '../src/theme/useTheme';
+import { listenForPushTaps, registerForPush } from '../src/lib/push';
 
 /**
  * Mutually exclusive states, enforced by Stack.Protected: signed out → welcome (patient or
@@ -18,7 +19,7 @@ import { useTheme } from '../src/theme/useTheme';
  * doctor → doctor area.
  */
 function RootNavigator() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { status, user, retry } = useAuth();
   const { colors } = useTheme();
   const onboarding = useOnboarding();
@@ -27,6 +28,15 @@ function RootNavigator() {
   }, []);
   const segments = useSegments();
   const launchChecked = useRef(false);
+  // Server push (CLAUDE.md §18): register this device for the signed-in account, in the UI language.
+  const pushUser = status === 'signedIn' && user && !user.mustChangePassword ? user : null;
+  useEffect(() => {
+    if (!pushUser) return;
+    void registerForPush(locale);
+    let stop: (() => void) | undefined;
+    void listenForPushTaps(pushUser.role === 'doctor' ? 'doctor' : 'patient').then((s) => (stop = s));
+    return () => stop?.();
+  }, [pushUser?.id, pushUser?.role, locale]);
   // A patient without the required consent sees only the consent texts (CLAUDE.md §19).
   // null = not known yet: the gate stays up until the server says the consent is there.
   const gatePatientId = status === 'signedIn' && user?.role === 'patient' && !user.mustChangePassword ? user.patientId : null;

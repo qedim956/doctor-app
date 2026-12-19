@@ -3,6 +3,7 @@ import type {
   AskAssistantInput,
   ConsentDecisionInput,
   MealSwapInput,
+  RegisterPushTokenInput,
   CreateClinicalNoteInput,
   CreateDialysisSessionInput,
   CreateDryWeightInput,
@@ -441,6 +442,11 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Doctor only: SGA rating is entered, never calculated. */
       addAssessment: (patientId: string, input: CreateAssessmentInput) =>
         request<AssessmentView>(`/patients/${patientId}/monitoring/assessments`, post(input)),
+    },
+    notifications: {
+      /** Registers this device for server push (generic texts only, CLAUDE.md §18). */
+      registerPushToken: (input: RegisterPushTokenInput) => request<void>("/notifications/push-tokens", post(input)),
+      unregisterPushToken: (token: string) => request<void>("/notifications/push-tokens/unregister", post({ token })),
     },
     consents: {
       /** The patient's own consents; texts in the UI language. */
