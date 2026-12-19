@@ -1,6 +1,7 @@
 import type {
   ChangePasswordInput,
   AskAssistantInput,
+  ConsentDecisionInput,
   CreateClinicalNoteInput,
   CreateDialysisSessionInput,
   CreateDryWeightInput,
@@ -33,6 +34,7 @@ import type {
 import { API_PREFIX, type Capability, type Locale, type Page } from "@clinic/domain";
 import { ApiError, NetworkError, type FieldError } from "./errors.js";
 import type {
+  ConsentsStatus,
   AssistantExchange,
   AssistantPage,
   AssessmentView,
@@ -431,6 +433,11 @@ export function createApiClient(baseUrl: string, options: ApiClientOptions = {})
       /** Doctor only: SGA rating is entered, never calculated. */
       addAssessment: (patientId: string, input: CreateAssessmentInput) =>
         request<AssessmentView>(`/patients/${patientId}/monitoring/assessments`, post(input)),
+    },
+    consents: {
+      /** The patient's own consents; texts in the UI language. */
+      get: (patientId: string, init?: RequestInit) => request<ConsentsStatus>(`/patients/${patientId}/consents`, init),
+      decide: (patientId: string, input: ConsentDecisionInput) => request<ConsentsStatus>(`/patients/${patientId}/consents`, post(input)),
     },
     assistant: {
       /** The patient's own conversation, newest first. */

@@ -113,6 +113,7 @@ export default function ProfileScreen() {
           onPress={() => router.push('/doctors')}
         />
         {profiles.includes('hemodialysis') && <Row icon="water-pump" title={t('profile.dialysis')} subtitle={t('profile.dialysisSub')} onPress={() => router.push('/dialysis')} />}
+        <Row icon="shield-check-outline" title={t('profile.consents')} subtitle={t('profile.consentsSub')} onPress={() => router.push('/consents')} />
       </Card>
 
       <Card className="gap-2">
