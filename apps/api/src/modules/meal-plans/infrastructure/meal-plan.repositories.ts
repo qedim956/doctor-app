@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, desc, eq, gt, gte, inArray, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, ne, or } from 'drizzle-orm';
 import { type Db, DB } from '../../../db/db.module.js';
-import type { GenerationResult, MealPlanRepository, MealPlanReview, StoredMealPlan } from '../domain/meal-plan.js';
-import { mealPlanReviewsTable, mealPlansTable } from './meal-plans.table.js';
+import type { GenerationResult, MealPlanRepository, MealPlanReview, MealPlanSwap, StoredMealPlan } from '../domain/meal-plan.js';
+import { mealPlanReviewsTable, mealPlansTable, mealPlanSwapsTable } from './meal-plans.table.js';
 
 const latestPerPlan = (reviews: MealPlanReview[]) => {
   const map = new Map<string, MealPlanReview>();
@@ -51,11 +51,19 @@ export class DrizzleMealPlanRepository implements MealPlanRepository {
     const rows = await this.db.select().from(mealPlanReviewsTable).where(inArray(mealPlanReviewsTable.planId, planIds));
     return latestPerPlan(rows);
   }
+  async insertSwap(swap: MealPlanSwap) {
+    await this.db.insert(mealPlanSwapsTable).values(swap);
+  }
+  async listSwaps(planId: string) {
+    const t = mealPlanSwapsTable;
+    return this.db.select().from(t).where(eq(t.planId, planId)).orderBy(asc(t.createdAt), asc(t.id));
+  }
 }
 
 export class InMemoryMealPlanRepository implements MealPlanRepository {
   readonly plans: StoredMealPlan[] = [];
   readonly reviews: MealPlanReview[] = [];
+  readonly swaps: MealPlanSwap[] = [];
   async insert(plan: StoredMealPlan) {
     this.plans.push({ ...plan });
   }
@@ -82,5 +90,11 @@ export class InMemoryMealPlanRepository implements MealPlanRepository {
   }
   async latestReviews(planIds: string[]) {
     return latestPerPlan(this.reviews.filter((r) => planIds.includes(r.planId)));
+  }
+  async insertSwap(swap: MealPlanSwap) {
+    this.swaps.push(swap);
+  }
+  async listSwaps(planId: string) {
+    return this.swaps.filter((x) => x.planId === planId).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   }
 }

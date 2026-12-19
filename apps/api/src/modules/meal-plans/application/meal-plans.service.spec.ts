@@ -198,6 +198,80 @@ describe('MealPlansService (CLAUDE.md §10, §11)', () => {
     expect(current).not.toHaveProperty('findings');
   });
 
+  describe('dish swaps (decision 2026-12-19: automatic, doctor sees, no new approval)', () => {
+    // Lunch and dinner of a day have different main proteins; every dish within the weekly limits.
+    const B2 = ['b.eggs_cucumber', 'b.veg_omelet', 'b.kuku_zucchini', 'b.oats_apple', 'b.oat_pancake', 'b.zucchini_egg_roll', 'b.pepper_baked_egg'];
+    const L2 = ['l.chicken_bulgur_soup', 'l.beef_veg_soup', 'l.sturgeon_buckwheat', 'l.chicken_kebab_veg', 'l.kalam_dolma', 'l.chicken_vegetable_bowl', 'l.beef_veg_stew'];
+    const D2 = ['d.beef_lula', 'd.chicken_buckwheat', 'd.beef_sac', 'd.salmon_veg', 'd.chicken_guvec', 'd.beef_pepper_skewers', 'd.sturgeon_cabbage'];
+    const S2 = ['s.apple', 's.pear', 's.apple', 's.pear', 's.apple_walnut', 's.apple', 's.pear'];
+    const PLAN2: AiMenu = {
+      language: 'az',
+      days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ day: i + 1, meals: [meal('breakfast', B2[i]!), meal('lunch', L2[i]!), meal('dinner', D2[i]!), meal('snack', S2[i]!)] })),
+    };
+    const BEEF_LUNCH = ['l.beef_veg_soup', 'l.yarpaq_dolma_bulgur', 'l.kalam_dolma', 'l.beef_veg_stew', 'l.beef_eggplant_rolls', 'l.beef_cabbage_rolls', 'l.beef_buckwheat_pilaf', 'xh.dusbere'];
+
+    /** An approved plan; the targets are loosened to "monitoring" so only the swap rules are tested here. */
+    async function approved(tight?: 'sodium') {
+      const s = await setup([PLAN2], { dx: ['ckd'] });
+      const { started } = await s.generate();
+      const stored = s.repo.plans[0]!;
+      stored.targets.targets = stored.targets.targets.map((t) =>
+        tight && t.nutrient === tight ? { ...t, status: 'ready' as const, min: null, max: 1 } : { ...t, status: 'monitoring' as const, min: null, max: null },
+      );
+      stored.outcome = 'requires_review';
+      stored.findings = [];
+      await s.service.review(s.patientId, started.id, { decision: 'approved' }, DOCTOR, NOW);
+      return { ...s, planId: started.id };
+    }
+
+    it('only in an approved plan', async () => {
+      const s = await setup([PLAN2], { dx: ['ckd'] });
+      const { started } = await s.generate();
+      await expect(s.service.swapOptions(s.patientId, started.id, 1, 1, NOW)).rejects.toThrow(NotFoundError);
+    });
+
+    it('options: same meal type, not the current dish, and the day keeps different main proteins at lunch and dinner', async () => {
+      const s = await approved();
+      const o = await s.service.swapOptions(s.patientId, s.planId, 1, 1, NOW);
+      expect(o).toMatchObject({ mealType: 'lunch', currentDishId: 'l.chicken_bulgur_soup' });
+      expect(o.options.length).toBeGreaterThan(0);
+      const ids = o.options.map((x) => x.dishId);
+      expect(ids.every((id) => id.startsWith('l.') || id.startsWith('xd.') || id.startsWith('xh.'))).toBe(true);
+      expect(ids).not.toContain('l.chicken_bulgur_soup');
+      // Day 1 dinner is beef: a beef lunch would break the rule.
+      expect(ids.some((id) => BEEF_LUNCH.includes(id))).toBe(false);
+      // Lunch dishes used elsewhere this week would exceed the weekly limit (1).
+      expect(ids.some((id) => L2.includes(id))).toBe(false);
+    });
+
+    it('swap: applied for the patient, insert only, shown to the doctor with who and when', async () => {
+      const s = await approved();
+      const { options } = await s.service.swapOptions(s.patientId, s.planId, 1, 1, NOW);
+      const pick = options[0]!;
+      const after = await s.service.swap(s.patientId, s.planId, { day: 1, mealIndex: 1, dishId: pick.dishId }, USER, NOW);
+      const lunch = after.days?.find((d) => d.day === 1)?.meals[1];
+      expect(lunch).toMatchObject({ dishId: pick.dishId, mealType: 'lunch', steps: [] });
+      expect(lunch?.items.length).toBeGreaterThan(0);
+      expect(s.repo.swaps).toHaveLength(1);
+      expect(s.repo.plans[0]!.resolved!.find((d) => d.day === 1)!.meals[1]!.dishId).toBe('l.chicken_bulgur_soup'); // the approved plan is unchanged
+      const doctor = await s.service.getForDoctor(s.patientId, s.planId, NOW);
+      expect(doctor.swaps).toEqual([expect.objectContaining({ day: 1, mealIndex: 1, fromDishId: 'l.chicken_bulgur_soup', toDishId: pick.dishId, swappedBy: USER })]);
+      expect((await s.service.current(s.patientId, NOW))?.days?.find((d) => d.day === 1)?.meals[1]?.dishId).toBe(pick.dishId);
+    });
+
+    it('a swap that breaks a limit is refused (nothing fits a sodium limit of 1 mg)', async () => {
+      const s = await approved('sodium');
+      expect((await s.service.swapOptions(s.patientId, s.planId, 1, 1, NOW)).options).toEqual([]);
+      await expect(s.service.swap(s.patientId, s.planId, { day: 1, mealIndex: 1, dishId: 'l.chicken_stuffed_pepper' }, USER, NOW)).rejects.toMatchObject({ code: 'swap_no_fit' });
+      expect(s.repo.swaps).toHaveLength(0);
+    });
+
+    it('a meal that does not exist → not found', async () => {
+      const s = await approved();
+      await expect(s.service.swapOptions(s.patientId, s.planId, 1, 5, NOW)).rejects.toMatchObject({ message: expect.stringContaining('swap_meal_not_found') });
+    });
+  });
+
   it('a plan built from an earlier clinical reference is hidden from the patient and cannot be approved', async () => {
     const s = await setup([PLAN], { dx: ['ckd'] });
     const { started } = await s.generate();

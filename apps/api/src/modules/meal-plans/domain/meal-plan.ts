@@ -58,6 +58,26 @@ export type MealPlanReview = {
   createdAt: Date;
 };
 
+/** A patient's dish swap in an approved plan (decision 2026-12-19). Insert only; applied in order. */
+export type MealPlanSwap = {
+  id: string;
+  planId: string;
+  day: number;
+  mealIndex: number;
+  fromDishId: string | null;
+  toDishId: string;
+  portion: number;
+  /** The new meal as validated (references and amounts) and as shown (names, values). */
+  planMeal: AiMealPlan['days'][number]['meals'][number];
+  resolvedMeal: ResolvedDay['meals'][number];
+  /** Whole-plan result after this swap. */
+  outcome: MealPlanOutcome;
+  totals: DayTotals[];
+  findings: PlanFinding[];
+  swappedBy: string;
+  createdAt: Date;
+};
+
 export type GenerationResult = Pick<
   StoredMealPlan,
   'generation' | 'errorCode' | 'outcome' | 'plan' | 'resolved' | 'totals' | 'findings' | 'model' | 'attempts' | 'inputTokens' | 'outputTokens' | 'finishedAt'
@@ -75,6 +95,9 @@ export interface MealPlanRepository {
   insertReview(review: MealPlanReview): Promise<void>;
   /** Latest review per plan. */
   latestReviews(planIds: string[]): Promise<Map<string, MealPlanReview>>;
+  insertSwap(swap: MealPlanSwap): Promise<void>;
+  /** Oldest first. */
+  listSwaps(planId: string): Promise<MealPlanSwap[]>;
 }
 
 /** One proposal from the LLM. `raw` is untrusted until it passes the schema. */

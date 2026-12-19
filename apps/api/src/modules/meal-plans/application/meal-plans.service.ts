@@ -13,6 +13,9 @@ import {
   type Answer,
   type CatalogEntry,
   MEAL_PLAN_SCHEMA_VERSION,
+  MEAL_SWAP_MAX_OPTIONS,
+  type MealSwapInput,
+  type AiMenu,
   type MealValidationRuleset,
   type PlanFinding,
   planGenerationBlock,
@@ -34,6 +37,7 @@ import {
   type MealPlanProvider,
   type MealPlanRepository,
   type MealPlanReview,
+  type MealPlanSwap,
   type ResolvedDay,
   type StoredMealPlan,
   type TargetsSnapshot,
@@ -397,14 +401,19 @@ export class MealPlansService {
 
   async getForDoctor(patientId: string, planId: string, now: Date) {
     const { p, review } = await this.load(patientId, planId);
-    return this.doctorDetail(p, review, now);
+    const swaps = await this.repo.listSwaps(p.id);
+    // The doctor sees the plan as the patient has it now, and every swap (who, when, what).
+    return {
+      ...this.doctorDetail(withSwaps(p, swaps), review, now),
+      swaps: swaps.map((x) => ({ day: x.day, mealIndex: x.mealIndex, fromDishId: x.fromDishId, toDishId: x.toDishId, portion: x.portion, outcome: x.outcome, swappedBy: x.swappedBy, swappedAt: x.createdAt })),
+    };
   }
 
   /** The patient sees only plans the doctor approved. */
   async getForPatient(patientId: string, planId: string, now: Date) {
     const { p, review } = await this.load(patientId, planId);
     if (review?.decision !== 'approved' || this.outdated(p)) throw new NotFoundError(msg('plan_not_found'));
-    return this.patientDetail(p, review, now);
+    return this.patientDetail(withSwaps(p, await this.repo.listSwaps(p.id)), review, now);
   }
 
   /** The newest plan the doctor approved, or null. */
@@ -412,7 +421,136 @@ export class MealPlansService {
     const plans = await this.repo.listByPatient(patientId, 20);
     const reviews = await this.repo.latestReviews(plans.map((p) => p.id));
     const p = plans.find((x) => reviews.get(x.id)?.decision === 'approved' && !this.outdated(x));
-    return p ? this.patientDetail(p, reviews.get(p.id), now) : null;
+    return p ? this.patientDetail(withSwaps(p, await this.repo.listSwaps(p.id)), reviews.get(p.id), now) : null;
+  }
+
+  /**
+   * Doctor-reviewed dishes that can take the place of one meal (decision 2026-12-19): the same
+   * meal type, allowed foods only, and the whole plan still passing validation with it.
+   */
+  async swapOptions(patientId: string, planId: string, day: number, mealIndex: number, now: Date) {
+    const ctx = await this.swapContext(patientId, planId, day, mealIndex, now);
+    const options: Array<{ dishId: string; name: string; portion: number }> = [];
+    for (const d of ctx.dishes) {
+      if (options.length >= MEAL_SWAP_MAX_OPTIONS) break;
+      if (d.id === ctx.currentDishId || !d.mealTypes.includes(ctx.mealType)) continue;
+      const fit = this.fitSwap(ctx, d);
+      if (fit) options.push({ dishId: d.id, name: d.name.az, portion: fit.portion });
+    }
+    return { day, mealIndex, mealType: ctx.mealType, currentDishId: ctx.currentDishId, options };
+  }
+
+  /** Applies a swap that passes validation; insert only, the doctor sees it. */
+  async swap(patientId: string, planId: string, input: MealSwapInput, userId: string, now: Date) {
+    const ctx = await this.swapContext(patientId, planId, input.day, input.mealIndex, now);
+    const dish = ctx.dishes.find((d) => d.id === input.dishId && d.mealTypes.includes(ctx.mealType));
+    const fit = dish && dish.id !== ctx.currentDishId ? this.fitSwap(ctx, dish) : null;
+    if (!dish || !fit) throw new MealPlanError(msg('swap_no_fit'), 'swap_no_fit');
+    await this.repo.insertSwap({
+      id: randomUUID(),
+      planId,
+      day: input.day,
+      mealIndex: input.mealIndex,
+      fromDishId: ctx.currentDishId,
+      toDishId: dish.id,
+      portion: fit.portion,
+      planMeal: fit.planMeal,
+      resolvedMeal: fit.resolvedMeal,
+      outcome: fit.result.outcome,
+      totals: fit.result.days,
+      findings: fit.result.findings,
+      swappedBy: userId,
+      createdAt: now,
+    });
+    return this.getForPatient(patientId, planId, now);
+  }
+
+  /** Everything a swap check needs: the plan as the patient has it, current food lists, the dishes. */
+  private async swapContext(patientId: string, planId: string, day: number, mealIndex: number, now: Date) {
+    const { p, review } = await this.load(patientId, planId);
+    if (review?.decision !== 'approved' || this.outdated(p) || !p.plan || !p.resolved) throw new NotFoundError(msg('plan_not_found'));
+    const plan = withSwaps(p, await this.repo.listSwaps(p.id));
+    const resolvedDay = plan.resolved!.find((d) => d.day === day);
+    const planDay = plan.plan!.days.find((d) => d.day === day);
+    const meal = resolvedDay?.meals[mealIndex];
+    if (!resolvedDay || !planDay || !meal || !planDay.meals[mealIndex]) throw new NotFoundError(msg('swap_meal_not_found'));
+    // Current food lists and labs (stricter if they changed since approval); the approved targets.
+    const t = await this.targetsService.targets(patientId, now);
+    const potassiumHigh = t.targets.some((x) => x.nutrient === 'potassium' && x.alert === 'lab_high');
+    const choice = this.targetsService.foodChoice({
+      profiles: t.inputs.profiles,
+      potassiumHigh,
+      hba1cPercent: t.inputs.hba1cPercent,
+      stoneType: t.inputs.stoneType,
+      stoneFindings: t.inputs.stoneFindings,
+      answers: t.inputs.answers,
+    });
+    const catalog = await this.catalog.build();
+    const allowed = (k: string) => {
+      const e = catalog.get(`food:${k}`);
+      const action = e ? choiceFor(e, choice)?.action : undefined;
+      return !!e?.usable && action !== 'exclude' && action !== 'review';
+    };
+    const dishes = availableDishes(this.dishTemplates, { allowed, month: bakuMonth(now), potassiumHigh, allowUnapproved: this.targetsService.allowDraft });
+    return {
+      plan,
+      day,
+      mealIndex,
+      mealType: meal.mealType,
+      currentDishId: meal.dishId ?? null,
+      dishes,
+      catalog,
+      allowed,
+      choice,
+      profiles: t.inputs.profiles,
+      answers: t.inputs.answers,
+      allergies: await this.patientAllergies(patientId, now),
+    };
+  }
+
+  /** The first portion (1, then 0.75, 1.25) at which the plan with this dish does not fail validation. */
+  private fitSwap(ctx: Awaited<ReturnType<MealPlansService['swapContext']>>, dish: DishTemplate) {
+    const diabetes = ctx.profiles.includes('diabetes') || ctx.profiles.includes('dkd');
+    const ai = ctx.plan.plan!;
+    for (const portion of [1, 0.75, 1.25]) {
+      const menu: AiMenu = {
+        language: ai.language,
+        days: [{ day: ctx.day, meals: [{ meal_type: ctx.mealType, dish_id: dish.id, portion, use: [], dish_name: dish.name.az, photo: 'stew', steps: [], preparation_note: '' }] }],
+      };
+      const one = expandMenu(menu, ctx.dishes, ctx.allowed, (k) => NO_SCALE_UP.has(ctx.catalog.get(`food:${k}`)?.category ?? ''));
+      const planMeal = one.plan.days[0]?.meals[0];
+      if (!planMeal || one.findings.some((f) => f.severity === 'fail')) return null;
+      const next: AiMealPlan = {
+        ...ai,
+        days: ai.days.map((d) => (d.day === ctx.day ? { ...d, meals: d.meals.map((m, i) => (i === ctx.mealIndex ? planMeal : m)) } : d)),
+      };
+      // Which dish each meal is (variety and protein rules), with this meal replaced.
+      const dishIds = ctx.plan.resolved!.flatMap((d) =>
+        d.meals.flatMap((m, i) => {
+          const id = d.day === ctx.day && i === ctx.mealIndex ? dish.id : m.dishId;
+          return id ? [{ day: d.day, mealType: m.mealType, dishId: id }] : [];
+        }),
+      );
+      const rules = menuRuleFindings(next, dishIds, this.dishTemplates.rules, { diabetes, isBread: (ref) => ctx.catalog.get(ref)?.category === 'bread', dishes: ctx.dishes });
+      const result = validateMealPlan(next, ctx.catalog, ctx.plan.targets.targets, this.ruleset, {
+        allergiesText: ctx.allergies,
+        foodChoice: ctx.choice,
+        extraFindings: rules,
+        profiles: ctx.profiles,
+        answers: ctx.answers,
+        allowUnapproved: this.targetsService.allowDraft,
+      });
+      if (result.outcome === 'failed') continue;
+      const [resolvedMeal] = this.resolve(
+        { language: ai.language, days: [{ day: ctx.day, meals: [planMeal] }] },
+        ctx.catalog,
+        one.dishIds,
+      )[0]!.meals;
+      // No AI-written photo or steps for a swapped dish: the app shows its ingredients.
+      const { photo: _photo, ...shown } = resolvedMeal!;
+      return { portion, planMeal, resolvedMeal: { ...shown, steps: [] }, result };
+    }
+    return null;
   }
 
   /** Doctor's decision (CLAUDE.md §13): recorded who/when; a failed plan cannot be approved. */
@@ -429,4 +567,19 @@ export class MealPlansService {
     await this.repo.insertReview({ id: randomUUID(), planId, decision: input.decision, note: input.note?.trim() || null, reviewedBy: doctorUserId, createdAt: now });
     return this.getForDoctor(patientId, planId, now);
   }
+}
+
+/** The plan as the patient has it: the approved plan with every swap applied in order. */
+function withSwaps(p: StoredMealPlan, swaps: readonly MealPlanSwap[]): StoredMealPlan {
+  if (swaps.length === 0 || !p.plan || !p.resolved) return p;
+  const plan = structuredClone(p.plan);
+  const resolved = structuredClone(p.resolved);
+  for (const x of swaps) {
+    const pd = plan.days.find((d) => d.day === x.day);
+    const rd = resolved.find((d) => d.day === x.day);
+    if (pd && pd.meals[x.mealIndex]) pd.meals[x.mealIndex] = x.planMeal;
+    if (rd && rd.meals[x.mealIndex]) rd.meals[x.mealIndex] = x.resolvedMeal;
+  }
+  const last = swaps[swaps.length - 1]!;
+  return { ...p, plan, resolved, totals: last.totals, findings: last.findings, outcome: last.outcome };
 }
