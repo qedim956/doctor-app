@@ -189,6 +189,9 @@ export const fluids = defineMessages(
     amountPlaceholder: 'məs. 180',
     add: 'Əlavə et',
     todayEntries: 'Bugünkü qeydlər',
+    foodWater: 'Qidalardan su: {ml} ml',
+    foodWaterUnknown: '{n} qeydin su miqdarı məlum deyil, sayılmadı',
+    allToday: 'Cəmi (içilən + qida): {ml} ml',
   },
   {
     ru: {
@@ -212,6 +215,9 @@ export const fluids = defineMessages(
       amountPlaceholder: 'напр. 180',
       add: 'Добавить',
       todayEntries: 'Записи за сегодня',
+      foodWater: 'Вода из еды: {ml} мл',
+      foodWaterUnknown: 'Вода в {n} записях неизвестна, не учтена',
+      allToday: 'Всего (питьё + еда): {ml} мл',
     },
     en: {
       stopTitle: 'Stop drinking',
@@ -234,6 +240,9 @@ export const fluids = defineMessages(
       amountPlaceholder: 'e.g. 180',
       add: 'Add',
       todayEntries: "Today's entries",
+      foodWater: 'Water from food: {ml} mL',
+      foodWaterUnknown: 'Water of {n} entries unknown, not counted',
+      allToday: 'Total (drinks + food): {ml} mL',
     },
   },
 );

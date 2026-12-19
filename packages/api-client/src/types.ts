@@ -121,9 +121,17 @@ export type FluidIntake = {
 
 export type FluidsToday = {
   date: string; // 'YYYY-MM-DD', local day in Asia/Baku
+  /** Drinks only (the entries). */
   totalMl: number;
+  /** K14: water of logged foods (mL); unknownEntries = diary entries whose water is unknown (not counted). */
+  foodWater?: { ml: number; unknownEntries: number } | null;
+  /** Drinks + food water: what counts against a fluid target. */
+  allMl?: number;
   entries: FluidIntake[]; // newest first
 };
+
+/** Drinks + food water (K14), falling back to drinks for an older API. */
+export const fluidAllMl = (d: { totalMl: number; allMl?: number }) => d.allMl ?? d.totalMl;
 
 export type LabsSummary = {
   latest: LabResult[];

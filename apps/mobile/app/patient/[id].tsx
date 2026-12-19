@@ -5,6 +5,7 @@ import { bmiCategory, createClinicalNoteSchema, derivedBmi } from '@clinic/domai
 import {
   ApiError,
   type ClinicalNote,
+  fluidAllMl,
   type FluidTarget,
   type IdwgMonitor,
   type NutrientTargets,
@@ -247,11 +248,18 @@ export default function PatientDetailScreen() {
 
       {/* Fluids */}
       <AppText variant="heading">{t('doctor.fluidToday')}</AppText>
-      <FluidTargetCard target={fluidTarget} totalMl={fluids.totalMl} />
+      <FluidTargetCard target={fluidTarget} totalMl={fluidAllMl(fluids)} />
       <Card>
         <AppText>
-          {fluids.totalMl} ml · {fluids.entries.length} qeyd
+          {t('fluids.drankToday')}: {fluids.totalMl} ml · {t('fluids.entries', { n: fluids.entries.length })}
         </AppText>
+        {fluids.foodWater && (
+          <>
+            <AppText variant="caption">{t('fluids.foodWater', { ml: fluids.foodWater.ml })}</AppText>
+            {fluids.foodWater.unknownEntries > 0 && <AppText variant="caption">{t('fluids.foodWaterUnknown', { n: fluids.foodWater.unknownEntries })}</AppText>}
+            <AppText className="font-semibold">{t('fluids.allToday', { ml: fluidAllMl(fluids) })}</AppText>
+          </>
+        )}
       </Card>
       <DoctorFluidPanel patientId={id} target={fluidTarget} onChanged={load} />
       {(idwg.entries.length > 0 || idwg.currentDryWeightKg !== null) && <IdwgList monitor={idwg} />}

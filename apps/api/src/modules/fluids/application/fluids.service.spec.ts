@@ -44,7 +44,7 @@ describe('FluidsService', () => {
   });
 
   it('returns an empty day with total 0', async () => {
-    expect(await service.today(patientId, NOW)).toEqual({ date: '2026-11-30', totalMl: 0, entries: [] });
+    expect(await service.today(patientId, NOW)).toEqual({ date: '2026-11-30', totalMl: 0, foodWater: null, allMl: 0, entries: [] });
   });
 
   it("does not mix other patients' entries", async () => {
@@ -114,7 +114,7 @@ describe('FluidsService.week', () => {
     const week = await service.week(p.id, now);
     expect(week).toHaveLength(7);
     expect(week[0]?.date).toBe('2026-11-27');
-    expect(week.at(-1)).toEqual({ date: '2026-12-03', totalMl: 550 });
+    expect(week.at(-1)).toEqual({ date: '2026-12-03', totalMl: 550, foodWaterMl: null, allMl: 550 });
     expect(week.find((d) => d.date === '2026-11-30')?.totalMl).toBe(200);
     expect(week.find((d) => d.date === '2026-12-01')?.totalMl).toBe(0);
   });

@@ -86,6 +86,19 @@ describe('FoodLogsService (CLAUDE.md §12)', () => {
     await expect(service.void(patientId, '00000000-0000-4000-8000-000000000000', USER, NOW)).rejects.toThrow(NotFoundError);
   });
 
+  it('K14 (owner 2026-12-20): water of logged foods per day; recipe water is unknown, never 0', async () => {
+    const { service, add, patientId } = await setup();
+    const potato = await add({ ref: 'food:potato_raw', amount: 200, unit: 'g', mealType: 'lunch' });
+    expect(potato.waterMl).toBe(158.5); // 79.25 g / 100 g × 2
+    const plov = await add({ ref: 'recipe:plov_lamb', amount: 1, unit: 'serving', mealType: 'dinner' });
+    expect(plov.waterMl).toBeNull();
+    await add({ ref: 'food:cucumber_raw', amount: 100, unit: 'g', mealType: 'dinner' });
+    expect(await service.waterOfDays(patientId, ['2026-12-03', '2026-12-02'])).toEqual([
+      { date: '2026-12-03', ml: 254, unknownEntries: 1 },
+      { date: '2026-12-02', ml: 0, unknownEntries: 0 },
+    ]);
+  });
+
   it('progress against the targets: protein range and the sodium maximum (2300 mg)', async () => {
     const { service, add, patientId } = await setup();
     await add({ ref: 'recipe:plov_lamb', amount: 1, unit: 'serving', mealType: 'lunch' });

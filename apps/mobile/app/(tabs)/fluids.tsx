@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Switch, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { createFluidIntakeSchema } from '@clinic/domain';
-import type { FluidTarget, FluidsToday } from '@clinic/api-client';
+import { fluidAllMl, type FluidTarget, type FluidsToday } from '@clinic/api-client';
 import { FluidTargetCard } from '../../src/components/FluidTargetCard';
 import { WeightCard } from '../../src/components/WeightCard';
 import { BloodPressureCard, GlucoseCard, UrinePhCard } from '../../src/components/VitalsCards';
@@ -52,7 +52,7 @@ export default function FluidsScreen() {
   const { colors } = useTheme();
   const [today, setToday] = useState<FluidsToday | null>(null);
   const [target, setTarget] = useState<FluidTarget | null>(null);
-  const [week, setWeek] = useState<Array<{ date: string; totalMl: number }> | null>(null);
+  const [week, setWeek] = useState<Array<{ date: string; totalMl: number; allMl?: number }> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<number | 'custom' | null>(null);
@@ -72,7 +72,7 @@ export default function FluidsScreen() {
       setToday(t);
       setTarget(goal);
       setLoadError(null);
-      setReminders(await syncFluidReminders(goal, t.totalMl).catch(() => null));
+      setReminders(await syncFluidReminders(goal, fluidAllMl(t)).catch(() => null));
       return { today: t, target: goal };
     } catch (e) {
       setLoadError(errorMessage(e));
@@ -161,11 +161,11 @@ export default function FluidsScreen() {
   return (
     <Screen>
       {loadError && <ErrorBanner message={loadError} />}
-      {today && target && <FluidTargetCard target={target} totalMl={today.totalMl} />}
+      {today && target && <FluidTargetCard target={target} totalMl={fluidAllMl(today)} />}
       {week && (
         <Card className="gap-3">
           <AppText variant="heading">{t('fluids.last7')}</AppText>
-          <WeekBars days={week.map((d) => ({ date: d.date, value: d.totalMl }))} target={target?.intakeTarget?.ml ?? null} unit="ml" />
+          <WeekBars days={week.map((d) => ({ date: d.date, value: fluidAllMl(d) }))} target={target?.intakeTarget?.ml ?? null} unit="ml" />
         </Card>
       )}
       {reminders !== null && reminders !== 'not_applicable' && (
@@ -195,6 +195,13 @@ export default function FluidsScreen() {
           <AppText variant="caption">
             {today.entries.length === 0 ? t('fluids.noEntries') : t('fluids.entries', { n: today.entries.length })}
           </AppText>
+        )}
+        {today?.foodWater && (
+          <View className="mt-2 gap-0.5">
+            <AppText variant="caption">{t('fluids.foodWater', { ml: today.foodWater.ml })}</AppText>
+            {today.foodWater.unknownEntries > 0 && <AppText variant="caption">{t('fluids.foodWaterUnknown', { n: today.foodWater.unknownEntries })}</AppText>}
+            <AppText className="font-semibold">{t('fluids.allToday', { ml: fluidAllMl(today) })}</AppText>
+          </View>
         )}
       </Card>
 
