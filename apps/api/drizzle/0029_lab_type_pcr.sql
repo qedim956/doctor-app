@@ -1,0 +1,1 @@
+ALTER TYPE "public"."lab_type" ADD VALUE 'pcr' BEFORE 'uric_acid';

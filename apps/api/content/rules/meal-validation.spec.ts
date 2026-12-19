@@ -14,7 +14,7 @@ import {
 
 // Menu Validation Engine (CLAUDE.md §11) with the real clinical reference (±10 % for energy only).
 
-const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v6.json', import.meta.url), 'utf8')));
+const guidelines = nutritionGuidelinesSchema.parse(JSON.parse(readFileSync(new URL('./nutrition-guidelines.v7.json', import.meta.url), 'utf8')));
 const ruleset: MealValidationRuleset = { ...guidelines.mealValidation, key: guidelines.key, version: guidelines.version };
 
 const v = (o: Partial<PlanValues>): PlanValues => ({
@@ -51,7 +51,7 @@ const SODIUM = target({ nutrient: 'sodium', unit: 'mg', max: 2300 });
 const run = (p: AiMealPlan, targets: NutrientTarget[], allergiesText: string | null = null) =>
   validateMealPlan(p, catalog, targets, ruleset, { allergiesText });
 
-describe('meal validation (nutrition-guidelines v6)', () => {
+describe('meal validation (nutrition-guidelines v7)', () => {
   it('±10 % for energy only, hard max limits, doctor approval always', () => {
     expect(ruleset).toMatchObject({ tolerancePercent: 10, toleranceAppliesTo: ['energy'], doctorApproval: 'always', requiredMeals: ['breakfast', 'lunch', 'dinner'] });
   });
@@ -197,5 +197,19 @@ describe('owner decisions 2026-12-14', () => {
     expect(codes([20, 50, 20, 10], ['diabetes'])).toBe(7); // lunch 50 % every day
     expect(codes([30, 30, 20, 20], ['diabetes'])).toBe(7); // snack 20 %
     expect(codes([20, 50, 20, 10], ['ckd'])).toBe(0); // diabetes only
+  });
+});
+
+describe('glomerular disease (owner decisions 2026-12-19)', () => {
+  it('with hyperlipidemia fat is at most 30 % of the day energy (KDIGO 2021 PP 1.14.5)', () => {
+    // 10 g fat = 90 kcal; energy per 100 g varies
+    const cat = (kcal: number) => new Map<string, CatalogEntry>([entry('food:grain', v({ fat_g: 10, energy_kcal: kcal }))]);
+    const meal = { meal_type: 'lunch' as const, dish_name: 'X', photo: 'stew' as const, steps: [], items: [{ ref: 'food:grain', amount: 100, unit: 'g' as const }], preparation_note: '' };
+    const count = (kcal: number, answers: Record<string, unknown>) =>
+      validateMealPlan(plan(() => [meal]), cat(kcal), [], ruleset, { allergiesText: null, profiles: ['glomerular'], answers }).findings.filter((f) => f.code === 'fat_share').length;
+    expect(count(400, { 'gn.hyperlipidemia': true })).toBe(0); // 22.5 %
+    expect(count(200, { 'gn.hyperlipidemia': true })).toBe(7); // 45 % every day
+    expect(count(200, { 'gn.hyperlipidemia': false })).toBe(0);
+    expect(count(200, {})).toBe(0);
   });
 });

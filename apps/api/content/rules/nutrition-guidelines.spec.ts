@@ -14,9 +14,9 @@ import {
   resolveFluid,
 } from '@clinic/domain';
 
-// The single clinical reference (nutrition-guidelines v6) with the real file.
+// The single clinical reference (nutrition-guidelines v7) with the real file.
 
-const raw = readFileSync(new URL('./nutrition-guidelines.v6.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('./nutrition-guidelines.v7.json', import.meta.url), 'utf8');
 const g = nutritionGuidelinesSchema.parse(JSON.parse(raw));
 
 const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
@@ -36,9 +36,9 @@ const ctx = (over: Partial<NutrientContext>): NutrientContext => ({
 const targets = (over: Partial<NutrientContext>) => computeNutrientTargets(g, ctx(over));
 const t = (over: Partial<NutrientContext>, n: string) => targets(over).targets.find((x) => x.nutrient === n);
 
-describe('nutrition-guidelines v6: file and registry', () => {
+describe('nutrition-guidelines v7: file and registry', () => {
   it('parses, is approved and every rule cites a known source', () => {
-    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-14' });
+    expect(g).toMatchObject({ status: 'approved', approvedBy: 'Dr. Leyla Elmarlı Babayeva', approvedAt: '2026-12-19' });
     for (const gov of allGovernance(g)) expect(g.sources[gov.source]).toBeDefined();
   });
 
@@ -56,7 +56,7 @@ describe('nutrition-guidelines v6: file and registry', () => {
     expect(raw).not.toContain('residual_urine_plus'); // urine + 500 ml allowance
     expect(raw).not.toContain('kcalPerKgByActivity'); // 25/30/35 by activity
     // < 2300 mg (KDOQI 2020); < 2000 mg only for diabetes + CKD (KDIGO 2022, owner decision 2026-12-13).
-    expect(g.sodium.map((r) => [r.governance.id, r.maxMg])).toEqual([['sodium.ckd3_5', 2300], ['sodium.ckd3_5_diabetes', 2000], ['sodium.dialysis', 2300], ['sodium.dialysis_diabetes', 2000], ['sodium.transplant', 2300], ['sodium.stones', 1970], ['sodium.stones.cystine', 2000]]);
+    expect(g.sodium.map((r) => [r.governance.id, r.maxMg])).toEqual([['sodium.ckd3_5', 2300], ['sodium.ckd3_5_diabetes', 2000], ['sodium.dialysis', 2300], ['sodium.dialysis_diabetes', 2000], ['sodium.transplant', 2300], ['sodium.stones', 1970], ['sodium.stones.cystine', 2000], ['sodium.glomerular.edema_bp', 2000], ['sodium.glomerular.base', 2300]]);
   });
 
   it('the engines hold no clinical numbers (comments aside)', () => {
@@ -316,5 +316,61 @@ describe('low albumin (owner decision 2026-12-13, variant A)', () => {
     expect(t({ profiles: ['hemodialysis'], dryWeightKg: 70, albuminLow: true }, 'protein')).toMatchObject({ status: 'ready', min: 84, max: 84, ruleIds: ['protein.dialysis', 'protein.albumin_low'] });
     expect(t({ profiles: ['hemodialysis'], dryWeightKg: 70 }, 'protein')).toMatchObject({ min: 70, max: 84 });
     expect(t({ profiles: ['ckd'], ckdStage: 'g3a', albuminLow: true }, 'protein')).toMatchObject({ min: 56, max: 56, ruleIds: ['protein.ckd3_5_nd_no_diabetes'] });
+  });
+});
+
+describe('glomerular disease (KDIGO 2021 GN + updates; owner decisions 2026-12-19)', () => {
+  const gn = (over: Partial<NutrientContext>) => ({ profiles: ['glomerular'], ckdStage: 'g2' as const, proteinuria: { pcrMgPerG: null, approximate: null }, ...over });
+
+  it('protein needs the protein/creatinine ratio and the stage; nothing is guessed', () => {
+    expect(t(gn({}), 'protein')).toMatchObject({ status: 'incomplete_data', min: null });
+    expect(t(gn({ ckdStage: null, proteinuria: { pcrMgPerG: 4000, approximate: null } }), 'protein')).toMatchObject({ status: 'incomplete_data', min: null });
+  });
+
+  it('nephrotic (PCR ≥ 3000 mg/g), eGFR ≥ 60: 0.8–1.0 g/kg + the measured loss, at most 5 g; a range answer adds nothing', () => {
+    expect(t(gn({ proteinuria: { pcrMgPerG: 4000, approximate: null } }), 'protein')).toMatchObject({ status: 'ready', min: 60, max: 74 });
+    expect(t(gn({ proteinuria: { pcrMgPerG: 9000, approximate: null } }), 'protein')).toMatchObject({ min: 61, max: 75 });
+    expect(t(gn({ proteinuria: { pcrMgPerG: null, approximate: 'nephrotic' } }), 'protein')).toMatchObject({ min: 56, max: 70 });
+  });
+
+  it('nephrotic, eGFR < 60: 0.8 g/kg, no add-back, no alternative below 0.6', () => {
+    const p = t(gn({ ckdStage: 'g3b', proteinuria: { pcrMgPerG: 4000, approximate: null } }), 'protein');
+    expect(p).toMatchObject({ status: 'ready', min: 56, max: 56 });
+    const both = t(gn({ profiles: ['glomerular', 'ckd'], ckdStage: 'g4', proteinuria: { pcrMgPerG: 4000, approximate: null } }), 'protein');
+    expect(both).toMatchObject({ status: 'ready', min: 56, max: 56 });
+    expect(both!.alternatives.every((a) => a.min >= 0.6 * 70)).toBe(true);
+  });
+
+  it('not nephrotic: the CKD stage rules (option A)', () => {
+    expect(t(gn({ ckdStage: 'g3a', proteinuria: { pcrMgPerG: 1200, approximate: null } }), 'protein')).toMatchObject({ status: 'ready', min: 56, max: 56 });
+    expect(t(gn({ ckdStage: 'g2', proteinuria: { pcrMgPerG: null, approximate: 'not_nephrotic' } }), 'protein')).toMatchObject({ status: 'requires_clinician_review' });
+  });
+
+  it('energy 35 kcal/kg (eGFR < 60: 30–35); BMI ≥ 30: 25–30 kcal/kg on the BMI-25 weight', () => {
+    expect(t(gn({}), 'energy')).toMatchObject({ min: 2450, max: 2450 });
+    expect(t(gn({ ckdStage: 'g3a' }), 'energy')).toMatchObject({ min: 2100, max: 2450 });
+    // 170 cm, 100 kg: BMI 34.6 → weight basis 72.3 kg
+    expect(t(gn({ heightCm: 170, weightKg: 100 }), 'energy')).toMatchObject({ min: 1808, max: 2169, ruleIds: ['energy.glomerular.obesity'] });
+    // with CKD: 25–35 vs 30–35 → the doctor
+    expect(t(gn({ profiles: ['glomerular', 'ckd'], ckdStage: 'g3a' }), 'energy')).toMatchObject({ status: 'requires_clinician_review' });
+  });
+
+  it('sodium < 2000 mg only with edema or blood pressure ≥ 140; otherwise 2300', () => {
+    expect(t(gn({}), 'sodium')).toMatchObject({ max: 2300 });
+    expect(t(gn({ answers: { 'gn.edema': true } }), 'sodium')).toMatchObject({ max: 2000 });
+    expect(t(gn({ answers: { 'gn.blood_pressure_sys': 'bp_140_159' } }), 'sodium')).toMatchObject({ max: 2000 });
+    expect(t(gn({ answers: { 'gn.blood_pressure_sys': 'bp_lt_140', 'gn.edema': false } }), 'sodium')).toMatchObject({ max: 2300 });
+  });
+
+  it('lupus nephritis: calcium 1000–1200 mg; with CKD 3–4 (800–1000) the doctor decides', () => {
+    expect(t(gn({ answers: { 'gn.type': 'lupus' } }), 'calcium')).toMatchObject({ min: 1000, max: 1200 });
+    expect(t(gn({}), 'calcium')).toBeUndefined();
+    expect(t(gn({ profiles: ['glomerular', 'ckd'], ckdStage: 'g3a', answers: { 'gn.type': 'lupus' } }), 'calcium')).toMatchObject({ status: 'requires_clinician_review' });
+  });
+
+  it('hyperlipidemia: red meat "avoid"; on hemodialysis the GN rules do not apply', () => {
+    const fc = foodChoices(g, { profiles: ['glomerular'], potassiumHigh: false, hba1cPercent: null, stoneType: null, stoneFindings: [], answers: { 'gn.hyperlipidemia': true }, allowUnapproved: false });
+    expect(fc.avoid.has('beef_lean_raw')).toBe(true);
+    expect(t(gn({ profiles: ['glomerular', 'hemodialysis'], dryWeightKg: 70, proteinuria: { pcrMgPerG: 4000, approximate: null } }), 'protein')).toMatchObject({ min: 70, max: 84 });
   });
 });

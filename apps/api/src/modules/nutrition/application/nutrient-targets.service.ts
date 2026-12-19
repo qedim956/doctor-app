@@ -12,6 +12,7 @@ import {
   type IndividualTargetInput,
   phosphorusSourceOf,
   profileGuidance,
+  ruleAnswerFields,
   stoneGuidance,
   type TransplantPhaseInput,
 } from '@clinic/domain';
@@ -37,7 +38,7 @@ import {
 import { NUTRITION_CONFIG, type NutritionConfig } from './nutrition.service.js';
 
 /** Bump when the calculation changes (CLAUDE.md §8). v2: nutrition-guidelines reference (2026-12-05). v3: several prescription-only protein ranges, HbA1c and stone type in food choice, protein at the range maximum when albumin is low (2026-12-13). v4: stone-type sodium and animal-protein rules, stone guidance (2026-12-14). v5: doctor-confirmed stone findings (2026-12-14). v6: transplant phase, doctor's individual protein/energy, HbA1c no longer relieves (2026-12-14). */
-export const NUTRIENT_ENGINE_VERSION = 6;
+export const NUTRIENT_ENGINE_VERSION = 7;
 
 const num = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'number' ? a.value : null);
 const str = (a: Answer | undefined) => (a && 'value' in a && typeof a.value === 'string' ? a.value : null);
@@ -84,6 +85,15 @@ export class NutrientTargetsService {
     const albumin = latestLabs.find((x) => x.type === 'albumin' && x.freshness === 'fresh');
     const albuminLow = !!albumin && albumin.referenceLow !== null && albumin.value < albumin.referenceLow;
     const stage = str(answers['ckd.stage']);
+    // Only the answers the rules read (requireAnswers / excludeAnswers), never the whole questionnaire.
+    const ruleAnswers: Record<string, unknown> = {};
+    for (const f of ruleAnswerFields(this.guidelines)) {
+      const a = answers[f];
+      if (a && 'value' in a) ruleAnswers[f] = a.value; // "Bilmirəm" / approximate answers never meet a condition
+    }
+    // Glomerular disease: urine protein/creatinine ratio, fresh lab first, else the approximate range answer.
+    const pcr = latestLabs.find((x) => x.type === 'pcr' && x.freshness === 'fresh');
+    const pcrAnswer = str(answers['lab.pcr']);
     const inputs = {
       profiles: state?.progress.profiles ?? [],
       stops: state?.progress.stops ?? [],
@@ -103,7 +113,11 @@ export class NutrientTargetsService {
       prescriptions,
       individualTargets: Object.fromEntries(Object.entries(individual).map(([k, v]) => [k, { min: v.min, max: v.max }])),
       transplantPhase: phase?.phase ?? null,
-      immunoDrugs: strs(answers['tx.immuno_drugs']),
+      answers: ruleAnswers,
+      proteinuria: {
+        pcrMgPerG: pcr ? pcr.value : null,
+        approximate: pcrAnswer === 'pcr_gte_3000' ? ('nephrotic' as const) : pcrAnswer === 'pcr_lt_3000' ? ('not_nephrotic' as const) : null,
+      },
       allowUnapproved: this.config.allowDraft,
     };
     const g = this.guidelines;
@@ -113,7 +127,7 @@ export class NutrientTargetsService {
         : computeNutrientTargets(g, inputs);
     // Doctor-only reminders (e.g. drugs) are left out of the patient's own view.
     const guidance = stoneGuidance(g, { profiles: inputs.profiles, stoneType: inputs.stoneType, stoneFindings, allowUnapproved: this.config.allowDraft });
-    const general = profileGuidance(g, { profiles: inputs.profiles, transplantPhase: inputs.transplantPhase, allowUnapproved: this.config.allowDraft });
+    const general = profileGuidance(g, { profiles: inputs.profiles, transplantPhase: inputs.transplantPhase, answers: ruleAnswers, allowUnapproved: this.config.allowDraft });
     const forAudience = <T extends { audience: string }>(xs: T[]) => (audience === 'doctor' ? xs : xs.filter((x) => x.audience === 'patient'));
     return {
       ...result,
@@ -139,9 +153,8 @@ export class NutrientTargetsService {
   }
 
   /** Food-choice lists for a menu: approved rules only, unless the development flag (CLAUDE.md §7). */
-  foodChoice(ctx: { profiles: readonly string[]; potassiumHigh: boolean; hba1cPercent: number | null; stoneType: string | null; stoneFindings: readonly string[]; immunoDrugs?: readonly string[] }): FoodChoice {
-    const { immunoDrugs, ...rest } = ctx;
-    return foodChoices(this.guidelines, { ...rest, answers: { 'tx.immuno_drugs': immunoDrugs ?? [] }, allowUnapproved: this.config.allowDraft });
+  foodChoice(ctx: { profiles: readonly string[]; potassiumHigh: boolean; hba1cPercent: number | null; stoneType: string | null; stoneFindings: readonly string[]; answers?: Readonly<Record<string, unknown>> }): FoodChoice {
+    return foodChoices(this.guidelines, { ...ctx, allowUnapproved: this.config.allowDraft });
   }
 
   /** Early phase: after `earlyReconfirmMonths` from the transplant date (else from when it was set) the doctor reconfirms; never moved automatically. */
