@@ -163,3 +163,69 @@ export function DoctorAssessmentsPanel({ patientId, data, onChanged }: { patient
     </Card>
   );
 }
+
+const TX_KIND: Record<string, MessageKey> = {
+  creatinine: 'monitoring.txKind_creatinine',
+  urine_protein: 'monitoring.txKind_urine_protein',
+  calcium_phosphorus: 'monitoring.txKind_calcium_phosphorus',
+  pth: 'monitoring.txKind_pth',
+  nodat_screening: 'monitoring.txKind_nodat_screening',
+  lipids: 'monitoring.txKind_lipids',
+};
+const TX_SIGNAL: Record<string, MessageKey> = {
+  triglycerides_high: 'monitoring.txSignal_triglycerides_high',
+  blood_pressure_high: 'monitoring.txSignal_blood_pressure_high',
+  weight_gain_fast: 'monitoring.txSignal_weight_gain_fast',
+};
+/** A kind added to the content before its text shows its key rather than nothing. */
+const labelOf = (map: Record<string, MessageKey>, kind: string) => {
+  const key = map[kind];
+  return key ? tr(key) : kind;
+};
+
+/** Kidney transplant: which labs are due (KDIGO KTR 2009). Reminders only, never a diagnosis; signals go to the doctor, the patient sees "talk to your doctor". */
+export function TransplantLabsCard({ data, viewer }: { data: MonitoringOverview; viewer: 'patient' | 'doctor' }) {
+  const tx = data.transplant;
+  if (tx.status === 'not_applicable') return null;
+  return (
+    <Card className="gap-2">
+      <AppText variant="heading">{tr('monitoring.txLabs')}</AppText>
+      {tx.status === 'no_transplant_date' ? (
+        <AppText variant="caption">{tr('monitoring.txNoDate')}</AppText>
+      ) : (
+        <>
+          {tx.reminders.map((x) => (
+            <View key={`${x.kind}-${x.source.ruleId}`} className="flex-row items-start gap-2">
+              <View className="flex-1">
+                <AppText>{labelOf(TX_KIND, x.kind)}</AppText>
+                <AppText variant="caption">
+                  {x.status === 'stage_unknown'
+                    ? tr('monitoring.txStageUnknown')
+                    : x.lastOn
+                      ? tr('monitoring.txLastNext', { last: x.lastOn, next: x.dueOn })
+                      : tr('monitoring.txNotYet', { next: x.dueOn })}
+                </AppText>
+              </View>
+              {x.status === 'due' && x.overdue && <Badge label={tr('monitoring.due')} />}
+              <RuleInfo sources={[x.source]} />
+            </View>
+          ))}
+          {tx.signals.length > 0 &&
+            (viewer === 'patient' ? (
+              <NoticeBanner message={tr('monitoring.txSignalPatient')} />
+            ) : (
+              tx.signals.map((s) => (
+                <View key={s.kind} className="flex-row items-start gap-2">
+                  <AppText variant="caption" className="flex-1">
+                    {tr('monitoring.signal', { text: labelOf(TX_SIGNAL, s.kind) })}
+                  </AppText>
+                  <RuleInfo sources={[s.source]} />
+                </View>
+              ))
+            ))}
+        </>
+      )}
+      <Disclaimer />
+    </Card>
+  );
+}

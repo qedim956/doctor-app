@@ -114,6 +114,7 @@ export class NutrientTargetsService {
       individualTargets: Object.fromEntries(Object.entries(individual).map(([k, v]) => [k, { min: v.min, max: v.max }])),
       transplantPhase: phase?.phase ?? null,
       answers: ruleAnswers,
+      transplantDate: str(answers['tx.date']),
       proteinuria: {
         pcrMgPerG: pcr ? pcr.value : null,
         approximate: pcrAnswer === 'pcr_gte_3000' ? ('nephrotic' as const) : pcrAnswer === 'pcr_lt_3000' ? ('not_nephrotic' as const) : null,

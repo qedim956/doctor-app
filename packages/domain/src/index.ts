@@ -18,6 +18,7 @@ export * from "./clinical-note.schema.js";
 export * from "./questionnaire/index.js";
 export * from "./rules/guidelines.js";
 export * from "./rules/monitoring.js";
+export * from "./rules/lab-reminders.js";
 export * from "./rules/fluid.js";
 export * from "./rules/fluid-reminders.js";
 export * from "./rules/diary-reminders.js";
